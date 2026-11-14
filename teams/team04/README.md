@@ -8,7 +8,7 @@ This folder belongs to your team alone. Do not change anything outside
 | Name | Student ID | GitHub login |
 |---|---|---|
 | Arian Mohseni | 40131902 | ArianArsenal |
-| Mohammad Hossein Fayyaz | 40131031 | _TODO_ |
+| Mohammad Hossein Fayyaz | 40131031 | mHoseinFayaz |
 
 ## Place
 
