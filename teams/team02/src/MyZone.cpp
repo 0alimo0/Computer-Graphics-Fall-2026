@@ -1475,7 +1475,7 @@ private:
         glColor3f(0.35f, 0.22f, 0.12f);
         glPushMatrix();
         glTranslatef(0.0f, 0.0f, 0.0f);
-        shapes::cylinder(0.25f, 0.0f, 12);
+        shapes::cylinder(0.25f, 3.0f, 12);
         glPopMatrix();
 
         // Draw foliage
