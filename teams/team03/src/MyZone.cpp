@@ -4,6 +4,8 @@
 #include "scene/Landscaping.h"
 #include "scene/Layout.h"
 
+#include "buildings/MainLibrary.h"
+
 #include <vector>
 
 namespace team03 {
@@ -19,6 +21,10 @@ public:
 
         gardens_ = createLandscaping(layout_, ground_);
 
+        mainLibrary_ = createMainLibrary(layout_.mainLibrary);
+
+        registerMainLibraryColliders(ctx, mainLibrary_);
+
         ctx.log("Public library initialized");
     }
 
@@ -26,12 +32,18 @@ public:
         drawGround(layout_, ground_);
 
         drawLandscaping(gardens_);
+
+        drawMainLibrary(mainLibrary_);
     }
 
 private:
     SceneLayout layout_{};
+
     GroundPlan ground_;
+
     std::vector<GardenBed> gardens_;
+
+    MainLibraryModel mainLibrary_{};
 };
 
 }  // namespace team03
