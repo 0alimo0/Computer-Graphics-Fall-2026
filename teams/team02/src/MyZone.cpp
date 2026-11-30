@@ -12,7 +12,6 @@
 #include <citylab/CityLab.h>
 #include <algorithm>
 #include <cmath>
-#include <vector>
 
 namespace team02 {
 
@@ -72,55 +71,6 @@ constexpr float kSeatArcEndDeg   = 320.0f;
 // Heights of the chrome rings that hug the dome (metres above the dome base).
 constexpr float kDomeRingHeights[] = {2.0f, 4.0f, 6.0f};
 
-
-// =========================================
-// LANDSCAPE - PROCEDURAL TREE BORDER
-// =========================================
-
-
-
-// Individual tree instance.
-struct TreePlacement {
-    float x;
-    float z;
-    float rotation;
-    float scale;
-};
-
-// Simple rectangular exclusion zone.
-struct ExclusionZone {
-    float minX, minZ;
-    float maxX, maxZ;
-};
-
-// Tree border settings.
-constexpr float kTreeSpacing = 5.5f;
-constexpr float kTreeBorderOffset = 4.5f;
-constexpr float kTreeScale = 1.0f;
-
-// Exclusion zones for structures, paths and plazas.
-// Coordinates are plot-local.
-constexpr ExclusionZone kTreeExclusions[] = {
-
-    // Planetarium and its surrounding area.
-    {-36.0f, -12.0f, -14.0f,  13.0f},
-
-    // Cafe and outdoor seating.
-    { 14.0f,  -9.0f,  36.0f,  20.0f},
-
-    // Main museum building (adjust these bounds to your final museum).
-    {-12.0f, -28.0f,  12.0f,  -8.0f},
-
-    // Atom landmark and plaza.
-    {-20.0f,  24.0f,  -4.0f,  39.0f},
-
-    // Main central walkway.
-    {-27.0f,  13.0f,  27.0f,  19.0f},
-
-    // Main entrance plaza.
-    {-10.0f,  39.0f,  10.0f,  50.0f}
-};
-
 // =========================================
 // CAFE CONSTANTS
 // =========================================
@@ -156,9 +106,6 @@ class MyZone : public Zone {
 public:
     void init(Context& ctx) override {
         // Everything that never moves goes into a display list, built once.
-        // 1. Generate the landscape layout first.
-        generateTreeBorder(ctx.plot());
-
         scenery_ = glGenLists(1);
         glNewList(scenery_, GL_COMPILE);
         drawScenery(ctx.plot());
@@ -175,8 +122,6 @@ public:
         addCafeColliders(ctx);
 
         ctx.log("hello from " + ctx.teamId() + " on plot " + ctx.plot().id);
-
-        
     }
 
     void update(const Frame&) override {}
@@ -284,10 +229,8 @@ private:
 
         drawAtomLandmark();
         drawPlanetarium();
-        drawCafe(); 
 
-        // Landscape.
-        drawTrees();
+        drawCafe(); 
     }
 
 
@@ -1465,181 +1408,9 @@ private:
         drawOutdoorSeating();
     }
 
-    // =========================================
-    // LANDSCAPE - TREES
-    // =========================================
-
-    // Draw one tree in local coordinates.
-    void drawTree() const {
-        // Draw trunk
-        glColor3f(0.35f, 0.22f, 0.12f);
-        glPushMatrix();
-        glTranslatef(0.0f, 0.0f, 0.0f);
-        shapes::cylinder(0.25f, 0.0f, 12);
-        glPopMatrix();
-
-        // Draw foliage
-        glColor3f(0.18f, 0.42f, 0.20f);
-        glPushMatrix();
-        glTranslatef(0.0f, 3.5f, 0.0f);
-        shapes::sphere(1.5f, 16, 12);
-        glPopMatrix();
-    }
-
-    // Base is at y = 0.
-    void drawTrees() const {
-
-        for (const TreePlacement& tree : trees_) {
-
-            glPushMatrix();
-
-            // Level 1: this individual tree's transform.
-            glTranslatef(tree.x, 0.0f, tree.z);
-            glRotatef(tree.rotation, 0.0f, 1.0f, 0.0f);
-            glScalef(tree.scale, tree.scale, tree.scale);
-
-            // Level 2: reusable tree model.
-            drawTree();
-
-            glPopMatrix();
-        }
-    }
+    
 
 
-
-
-    // Draw one tree instance with its own placement transform.
-    void drawTreeInstance(const TreePlacement& tree) const {
-
-        glPushMatrix();
-
-        // Level 1: individual tree transform.
-        glTranslatef(tree.x, 0.0f, tree.z);
-        glRotatef(tree.rotation, 0.0f, 1.0f, 0.0f);
-        glScalef(tree.scale, tree.scale, tree.scale);
-
-        // Level 2/3: reusable tree component.
-        drawTree();
-
-        glPopMatrix();
-    }
-
-    // Check whether a generated tree position is too close to an
-    // exclusion zone. The zones are expanded by a clearance margin
-    // to account for the foliage, not just the trunk.
-    bool isTreePositionBlocked(float x, float z) const {
-
-        constexpr float clearance = 2.8f;
-
-        for (const ExclusionZone& zone : kTreeExclusions) {
-
-            if (x >= zone.minX - clearance &&
-                x <= zone.maxX + clearance &&
-                z >= zone.minZ - clearance &&
-                z <= zone.maxZ + clearance) {
-
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-
-    // Generate one edge of the tree border.
-    void generateTreeEdge(
-        float startX, float startZ,
-        float endX, float endZ,
-        float plotWidth, float plotDepth
-    ) {
-
-        const float dx = endX - startX;
-        const float dz = endZ - startZ;
-
-        const float length = std::sqrt(dx * dx + dz * dz);
-
-        // Number of spaces along this edge.
-        const int count = static_cast<int>(length / kTreeSpacing);
-
-        if (count <= 0)
-            return;
-
-        // Distribute trees evenly instead of clustering at one endpoint.
-        const float actualSpacing = length / count;
-
-        for (int i = 0; i < count; ++i) {
-
-            // Half-spacing offset keeps trees away from the corners.
-            const float distance = actualSpacing * (i + 0.5f);
-
-            const float t = distance / length;
-
-            const float x = startX + dx * t;
-            const float z = startZ + dz * t;
-
-            // Skip positions close to buildings, paths, plazas etc.
-            if (isTreePositionBlocked(x, z))
-                continue;
-
-            // Slight scale variation.
-            const float scaleVariation =
-                (i % 3 == 0) ? 1.10f :
-                (i % 3 == 1) ? 0.95f : 1.00f;
-
-            // Rotation is mostly aesthetic for this tree model.
-            const float rotation = static_cast<float>((i * 37) % 360);
-
-            trees_.push_back({
-                x,
-                z,
-                rotation,
-                kTreeScale * scaleVariation
-            });
-        }
-    }
-
-
-    // Generate a complete perimeter around the plot.
-    void generateTreeBorder(const PlotInfo& plot) {
-
-        trees_.clear();
-
-        const float halfW = plot.width * 0.5f;
-        const float halfD = plot.depth * 0.5f;
-
-        const float insetX = halfW - kTreeBorderOffset;
-        const float insetZ = halfD - kTreeBorderOffset;
-
-        // Left edge.
-        generateTreeEdge(
-            -insetX, -insetZ,
-            -insetX,  insetZ,
-            plot.width, plot.depth
-        );
-
-        // Back edge.
-        generateTreeEdge(
-            -insetX, -insetZ,
-            insetX, -insetZ,
-            plot.width, plot.depth
-        );
-
-        // Right edge.
-        generateTreeEdge(
-            insetX, -insetZ,
-            insetX,  insetZ,
-            plot.width, plot.depth
-        );
-
-        // Front edge.
-        generateTreeEdge(
-            -insetX, insetZ,
-            insetX, insetZ,
-            plot.width, plot.depth
-        );
-    }
-
-    std::vector<TreePlacement> trees_;
     GLuint scenery_ = 0;
 };
 

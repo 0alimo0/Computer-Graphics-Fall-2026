@@ -7,8 +7,8 @@ This folder belongs to your team alone. Do not change anything outside
 
 | Name | Student ID | GitHub login |
 |---|---|---|
-|Delaraam Roohani |40231026 | delaraamroohani |
-|Mahdieh Tahami |40231011 |TahamiMahdieh |
+| | | |
+| | | |
 
 ## Place
 
