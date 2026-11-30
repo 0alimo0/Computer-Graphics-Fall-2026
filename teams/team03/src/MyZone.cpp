@@ -4,7 +4,9 @@
 #include "scene/Landscaping.h"
 #include "scene/Layout.h"
 
+#include "buildings/ChildrenLibrary.h"
 #include "buildings/MainLibrary.h"
+#include "buildings/ReadingPavilion.h"
 
 #include <vector>
 
@@ -21,9 +23,21 @@ public:
 
         gardens_ = createLandscaping(layout_, ground_);
 
+        // Create the main library.
         mainLibrary_ = createMainLibrary(layout_.mainLibrary);
 
+        // Create the reading pavilion.
+        readingPavilion_ = createReadingPavilion(layout_.readingPavilion);
+
+        // Create the children's library.
+        childrenLibrary_ = createChildrenLibrary(layout_.childrenLibrary);
+
+        // Register building colliders.
         registerMainLibraryColliders(ctx, mainLibrary_);
+
+        buildingParts::registerColliders(ctx, readingPavilion_);
+
+        buildingParts::registerColliders(ctx, childrenLibrary_);
 
         ctx.log("Public library initialized");
     }
@@ -34,6 +48,10 @@ public:
         drawLandscaping(gardens_);
 
         drawMainLibrary(mainLibrary_);
+
+        buildingParts::draw(readingPavilion_);
+
+        buildingParts::draw(childrenLibrary_);
     }
 
 private:
@@ -44,6 +62,10 @@ private:
     std::vector<GardenBed> gardens_;
 
     MainLibraryModel mainLibrary_{};
+
+    SecondaryBuildingModel readingPavilion_{};
+
+    SecondaryBuildingModel childrenLibrary_{};
 };
 
 }  // namespace team03
