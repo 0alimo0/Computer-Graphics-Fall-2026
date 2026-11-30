@@ -13,6 +13,7 @@
 #include "objects/HingedParts.h"
 #include "objects/Landmark.h"
 
+#include <stdexcept>
 #include <vector>
 
 namespace team03 {
@@ -49,7 +50,7 @@ public:
         // Create the hinged window.
         childrenWindow_ = createChildrenWindow(childrenLibrary_.placement);
 
-        // Create the bonus geometry.
+        // Create bonus geometry.
         bonusGeometry_ = createBonusGeometry(layout_);
 
         // Register main library colliders.
@@ -72,10 +73,14 @@ public:
         // Register bonus geometry colliders.
         registerBonusColliders(ctx, bonusGeometry_);
 
+        // Compile all static geometry once.
+        compileDisplayList();
+
         ctx.log("Public library initialized");
+        ctx.log("Static geometry compiled into display list");
     }
 
-    void draw(const Context&) const override { drawScene(); }
+    void draw(const Context&) const override { glCallList(displayList_); }
 
 private:
     SceneLayout layout_{};
@@ -98,6 +103,24 @@ private:
 
     BonusGeometryModel bonusGeometry_{};
 
+    GLuint displayList_ = 0;
+
+    // Compile the complete static scene.
+    void compileDisplayList() {
+        displayList_ = glGenLists(1);
+
+        if (displayList_ == 0) {
+            throw std::runtime_error("Failed to create scene display list");
+        }
+
+        glNewList(displayList_, GL_COMPILE);
+
+        drawScene();
+
+        glEndList();
+    }
+
+    // Draw all static scene geometry.
     void drawScene() const {
         // Ground and pedestrian paths.
         drawGround(layout_, ground_);
