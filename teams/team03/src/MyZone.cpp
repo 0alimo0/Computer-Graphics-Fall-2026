@@ -9,6 +9,7 @@
 #include "buildings/MainLibrary.h"
 #include "buildings/ReadingPavilion.h"
 
+#include "objects/BonusGeometry.h"
 #include "objects/HingedParts.h"
 #include "objects/Landmark.h"
 
@@ -24,7 +25,7 @@ public:
         // Create the scene layout.
         layout_ = createLayout(ctx.plot());
 
-        // Create ground and pedestrian paths.
+        // Create the ground and pedestrian paths.
         ground_ = createGroundPlan(layout_);
 
         // Create landscaping.
@@ -48,6 +49,9 @@ public:
         // Create the hinged window.
         childrenWindow_ = createChildrenWindow(childrenLibrary_.placement);
 
+        // Create the bonus geometry.
+        bonusGeometry_ = createBonusGeometry(layout_);
+
         // Register main library colliders.
         registerMainLibraryColliders(ctx, mainLibrary_);
 
@@ -65,10 +69,36 @@ public:
         // Register the rotated window collider.
         registerHingedCollider(ctx, childrenLibrary_.placement, childrenWindow_);
 
+        // Register bonus geometry colliders.
+        registerBonusColliders(ctx, bonusGeometry_);
+
         ctx.log("Public library initialized");
     }
 
-    void draw(const Context&) const override {
+    void draw(const Context&) const override { drawScene(); }
+
+private:
+    SceneLayout layout_{};
+
+    GroundPlan ground_;
+
+    std::vector<GardenBed> gardens_;
+
+    MainLibraryModel mainLibrary_{};
+
+    SecondaryBuildingModel readingPavilion_{};
+
+    SecondaryBuildingModel childrenLibrary_{};
+
+    LibraryRoofModel libraryRoof_{};
+
+    HingedPart mainDoor_{};
+
+    HingedPart childrenWindow_{};
+
+    BonusGeometryModel bonusGeometry_{};
+
+    void drawScene() const {
         // Ground and pedestrian paths.
         drawGround(layout_, ground_);
 
@@ -94,26 +124,10 @@ public:
 
         // Hinged children's library window.
         drawHingedPart(childrenLibrary_.placement, childrenWindow_);
+
+        // Bonus geometry.
+        drawBonusGeometry(bonusGeometry_);
     }
-
-private:
-    SceneLayout layout_{};
-
-    GroundPlan ground_;
-
-    std::vector<GardenBed> gardens_;
-
-    MainLibraryModel mainLibrary_{};
-
-    SecondaryBuildingModel readingPavilion_{};
-
-    SecondaryBuildingModel childrenLibrary_{};
-
-    LibraryRoofModel libraryRoof_{};
-
-    HingedPart mainDoor_{};
-
-    HingedPart childrenWindow_{};
 };
 
 }  // namespace team03
