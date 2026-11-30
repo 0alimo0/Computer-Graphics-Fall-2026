@@ -1,6 +1,7 @@
 #include "ChildrenLibrary.h"
 
 #include "common/Colors.h"
+#include "objects/HingedParts.h"
 #include "scene/Interior.h"
 
 namespace team03 {
@@ -18,6 +19,8 @@ constexpr float WindowBottom = 0.90f;
 constexpr float WindowTop = 3.40f;
 
 constexpr float FrameWidth = 0.25f;
+constexpr float MullionWidth = 0.12f;
+constexpr float OpeningClearance = 0.01f;
 
 constexpr int WindowsPerSide = 2;
 
@@ -31,10 +34,18 @@ constexpr Color RoofColor{0.42f, 0.60f, 0.57f};
 constexpr Color FrameColors[] = {Yellow, Blue, Coral, Green};
 
 void addWindowBay(SecondaryBuildingModel& model, float left, float right, float frontZ, float wallTop,
-                  const Color& frameColor) {
+                  const Color& frameColor, const HingedPart* hingedWindow = nullptr) {
     using buildingParts::addBlock;
 
     const float backZ = frontZ - WallThickness;
+
+    const float innerLeft = left + FrameWidth;
+
+    const float innerRight = right - FrameWidth;
+
+    const float innerBottom = WindowBottom + FrameWidth;
+
+    const float innerTop = WindowTop - FrameWidth;
 
     // Lower wall.
     addBlock(model, left, right, FloorThickness, WindowBottom, backZ, frontZ, colors::White);
@@ -43,22 +54,36 @@ void addWindowBay(SecondaryBuildingModel& model, float left, float right, float 
     addBlock(model, left, right, WindowTop, wallTop, backZ, frontZ, colors::White);
 
     // Left frame.
-    addBlock(model, left, left + FrameWidth, WindowBottom, WindowTop, backZ, frontZ, frameColor);
+    addBlock(model, left, innerLeft, WindowBottom, WindowTop, backZ, frontZ, frameColor);
 
     // Right frame.
-    addBlock(model, right - FrameWidth, right, WindowBottom, WindowTop, backZ, frontZ, frameColor);
+    addBlock(model, innerRight, right, WindowBottom, WindowTop, backZ, frontZ, frameColor);
 
     // Window sill.
-    addBlock(model, left + FrameWidth, right - FrameWidth, WindowBottom, WindowBottom + FrameWidth, backZ, frontZ,
-             frameColor);
+    addBlock(model, innerLeft, innerRight, WindowBottom, innerBottom, backZ, frontZ, frameColor);
 
     // Upper frame.
-    addBlock(model, left + FrameWidth, right - FrameWidth, WindowTop - FrameWidth, WindowTop, backZ, frontZ,
-             frameColor);
+    addBlock(model, innerLeft, innerRight, innerTop, WindowTop, backZ, frontZ, frameColor);
 
-    // Window panel.
-    addBlock(model, left + FrameWidth, right - FrameWidth, WindowBottom + FrameWidth, WindowTop - FrameWidth,
-             frontZ - 0.15f, frontZ - 0.08f, colors::Glass);
+    if (hingedWindow == nullptr) {
+        // Standard fixed window panel.
+        addBlock(model, innerLeft, innerRight, innerBottom, innerTop, frontZ - 0.15f, frontZ - 0.08f, colors::Glass);
+
+        return;
+    }
+
+    // Reserve an opening for the hinged panel.
+    const float openingLeft = hingedWindow->position.x - hingedWindow->dimensions.x / 2.0f - OpeningClearance;
+
+    // Fixed section of the window.
+    addBlock(model, innerLeft, openingLeft - MullionWidth, innerBottom, innerTop, frontZ - 0.15f, frontZ - 0.08f,
+             colors::Glass);
+
+    // Vertical separator.
+    addBlock(model, openingLeft - MullionWidth, openingLeft, innerBottom, innerTop, backZ, frontZ, frameColor);
+
+    // The remaining opening is intentionally empty.
+    // The hinged panel is drawn separately.
 }
 
 }  // namespace
@@ -79,6 +104,8 @@ SecondaryBuildingModel createChildrenLibrary(const BuildingPlacement& placement)
     const float wallTop = height - RoofThickness;
 
     const float halfDoor = DoorWidth / 2.0f;
+
+    const HingedPart hingedWindow = createChildrenWindow(placement);
 
     // 1. Floor.
     addBlock(model, -halfWidth, halfWidth, 0.0f, FloorThickness, -halfDepth, halfDepth, colors::Concrete);
@@ -101,11 +128,16 @@ SecondaryBuildingModel createChildrenLibrary(const BuildingPlacement& placement)
     for (int i = 0; i < WindowsPerSide; ++i) {
         const float left = -halfWidth + WallThickness + i * bayWidth;
 
+        // Standard windows on the left.
         addWindowBay(model, left, left + bayWidth, halfDepth, wallTop, FrameColors[i]);
 
         const float right = halfDoor + i * bayWidth;
 
-        addWindowBay(model, right, right + bayWidth, halfDepth, wallTop, FrameColors[i + WindowsPerSide]);
+        // The rightmost window has a hinged panel.
+        const bool hasHingedPanel = i == WindowsPerSide - 1;
+
+        addWindowBay(model, right, right + bayWidth, halfDepth, wallTop, FrameColors[i + WindowsPerSide],
+                     hasHingedPanel ? &hingedWindow : nullptr);
     }
 
     // 6. Wall above the open entrance.
@@ -120,7 +152,7 @@ SecondaryBuildingModel createChildrenLibrary(const BuildingPlacement& placement)
     // 9. Colored roof layer.
     addBlock(model, -halfWidth, halfWidth, wallTop + 0.20f, height, -halfDepth, halfDepth, RoofColor);
 
-    // 10. Create children's furniture.
+    // 10. Children's furniture.
     model.furniture = createChildrenInterior();
 
     return model;

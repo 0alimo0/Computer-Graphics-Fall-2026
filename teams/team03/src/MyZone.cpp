@@ -9,6 +9,7 @@
 #include "buildings/MainLibrary.h"
 #include "buildings/ReadingPavilion.h"
 
+#include "objects/HingedParts.h"
 #include "objects/Landmark.h"
 
 #include <vector>
@@ -41,6 +42,12 @@ public:
         // Create the custom roof.
         libraryRoof_ = createLibraryRoof(mainLibrary_);
 
+        // Create the hinged door.
+        mainDoor_ = createMainDoor(mainLibrary_.placement);
+
+        // Create the hinged window.
+        childrenWindow_ = createChildrenWindow(childrenLibrary_.placement);
+
         // Register main library colliders.
         registerMainLibraryColliders(ctx, mainLibrary_);
 
@@ -49,8 +56,14 @@ public:
 
         buildingParts::registerColliders(ctx, childrenLibrary_);
 
-        // Register landmark colliders.
+        // Register landmark and plaza colliders.
         registerLandmarkColliders(ctx, layout_.landmark);
+
+        // Register the rotated door collider.
+        registerHingedCollider(ctx, mainLibrary_.placement, mainDoor_);
+
+        // Register the rotated window collider.
+        registerHingedCollider(ctx, childrenLibrary_.placement, childrenWindow_);
 
         ctx.log("Public library initialized");
     }
@@ -73,8 +86,14 @@ public:
         // Custom sawtooth roof.
         drawLibraryRoof(libraryRoof_, mainLibrary_.placement);
 
-        // Open book landmark.
+        // Open-book landmark and plaza furniture.
         drawLandmark(layout_.landmark);
+
+        // Hinged entrance door.
+        drawHingedPart(mainLibrary_.placement, mainDoor_);
+
+        // Hinged children's library window.
+        drawHingedPart(childrenLibrary_.placement, childrenWindow_);
     }
 
 private:
@@ -91,6 +110,10 @@ private:
     SecondaryBuildingModel childrenLibrary_{};
 
     LibraryRoofModel libraryRoof_{};
+
+    HingedPart mainDoor_{};
+
+    HingedPart childrenWindow_{};
 };
 
 }  // namespace team03
