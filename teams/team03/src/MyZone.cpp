@@ -7,6 +7,7 @@
 #include "buildings/ChildrenExterior.h"
 #include "buildings/ChildrenLibrary.h"
 #include "buildings/LibraryRoof.h"
+#include "buildings/MainExterior.h"
 #include "buildings/MainLibrary.h"
 #include "buildings/ReadingPavilion.h"
 
@@ -36,7 +37,7 @@ public:
         // Main library.
         mainLibrary_ = createMainLibrary(layout_.mainLibrary);
 
-        // Redesigned reading pavilion.
+        // Reading pavilion.
         readingPavilion_ = createReadingPavilion(layout_.readingPavilion);
 
         // Children's library.
@@ -56,6 +57,9 @@ public:
 
         // Main library colliders.
         registerMainLibraryColliders(ctx, mainLibrary_);
+
+        // Main exterior entrance colliders.
+        registerMainExteriorColliders(ctx, mainLibrary_.placement);
 
         // Reading pavilion colliders.
         registerReadingPavilionColliders(ctx, readingPavilion_);
@@ -82,6 +86,7 @@ public:
         compileDisplayList();
 
         ctx.log("Public library initialized");
+
         ctx.log("Static geometry compiled into display list");
     }
 
@@ -136,7 +141,10 @@ private:
         // Main library and interior.
         drawMainLibrary(mainLibrary_);
 
-        // Redesigned reading pavilion.
+        // Redesigned main library exterior.
+        drawMainExterior(mainLibrary_.placement);
+
+        // Reading pavilion.
         drawReadingPavilion(readingPavilion_);
 
         // Children's library and interior.
