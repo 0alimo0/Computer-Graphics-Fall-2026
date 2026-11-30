@@ -1,9 +1,10 @@
 #include <citylab/CityLab.h>
 
-#include "common/Colors.h"
-#include "common/Drawing.h"
-#include "common/Types.h"
+#include "scene/Ground.h"
+#include "scene/Landscaping.h"
 #include "scene/Layout.h"
+
+#include <vector>
 
 namespace team03 {
 
@@ -14,25 +15,23 @@ public:
     void init(Context& ctx) override {
         layout_ = createLayout(ctx.plot());
 
+        ground_ = createGroundPlan(layout_);
+
+        gardens_ = createLandscaping(layout_, ground_);
+
         ctx.log("Public library initialized");
     }
 
-    void draw(const Context& ctx) const override { drawGround(); }
+    void draw(const Context&) const override {
+        drawGround(layout_, ground_);
+
+        drawLandscaping(gardens_);
+    }
 
 private:
     SceneLayout layout_{};
-
-    void drawGround() const {
-        glPushMatrix();
-
-        drawing::setColor(colors::Grass);
-
-        glTranslatef(0.0f, 0.01f, 0.0f);
-
-        shapes::plane(layout_.width, layout_.depth);
-
-        glPopMatrix();
-    }
+    GroundPlan ground_;
+    std::vector<GardenBed> gardens_;
 };
 
 }  // namespace team03
