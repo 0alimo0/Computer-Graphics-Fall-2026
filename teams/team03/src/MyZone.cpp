@@ -27,54 +27,55 @@ public:
         // Create the scene layout.
         layout_ = createLayout(ctx.plot());
 
-        // Create ground and pedestrian paths.
+        // Create ground and paths.
         ground_ = createGroundPlan(layout_);
 
         // Create landscaping.
         gardens_ = createLandscaping(layout_, ground_);
 
-        // Create the main library.
+        // Main library.
         mainLibrary_ = createMainLibrary(layout_.mainLibrary);
 
-        // Create the reading pavilion.
+        // Redesigned reading pavilion.
         readingPavilion_ = createReadingPavilion(layout_.readingPavilion);
 
-        // Create the children's library.
+        // Children's library.
         childrenLibrary_ = createChildrenLibrary(layout_.childrenLibrary);
 
-        // Create the custom roof.
+        // Custom library roof.
         libraryRoof_ = createLibraryRoof(mainLibrary_);
 
-        // Create the hinged door.
+        // Hinged entrance door.
         mainDoor_ = createMainDoor(mainLibrary_.placement);
 
-        // Create the hinged window.
+        // Hinged children's window.
         childrenWindow_ = createChildrenWindow(childrenLibrary_.placement);
 
-        // Create bonus geometry.
+        // Bonus geometry.
         bonusGeometry_ = createBonusGeometry(layout_);
 
-        // Register main library colliders.
+        // Main library colliders.
         registerMainLibraryColliders(ctx, mainLibrary_);
 
-        // Register secondary building colliders.
-        buildingParts::registerColliders(ctx, readingPavilion_);
+        // Reading pavilion colliders.
+        registerReadingPavilionColliders(ctx, readingPavilion_);
 
+        // Children's library colliders.
         buildingParts::registerColliders(ctx, childrenLibrary_);
 
-        // Register children's exterior colliders.
+        // Children's exterior colliders.
         registerChildrenExteriorColliders(ctx, childrenLibrary_.placement);
 
-        // Register landmark and plaza colliders.
+        // Landmark and plaza colliders.
         registerLandmarkColliders(ctx, layout_.landmark);
 
-        // Register hinged door collider.
+        // Hinged door collider.
         registerHingedCollider(ctx, mainLibrary_.placement, mainDoor_);
 
-        // Register hinged window collider.
+        // Hinged window collider.
         registerHingedCollider(ctx, childrenLibrary_.placement, childrenWindow_);
 
-        // Register bonus geometry colliders.
+        // Bonus geometry colliders.
         registerBonusColliders(ctx, bonusGeometry_);
 
         // Compile all static geometry once.
@@ -135,13 +136,13 @@ private:
         // Main library and interior.
         drawMainLibrary(mainLibrary_);
 
-        // Reading pavilion.
-        buildingParts::draw(readingPavilion_);
+        // Redesigned reading pavilion.
+        drawReadingPavilion(readingPavilion_);
 
         // Children's library and interior.
         buildingParts::draw(childrenLibrary_);
 
-        // Children's library exterior decorations.
+        // Children's exterior decorations.
         drawChildrenExterior(childrenLibrary_.placement);
 
         // Custom sawtooth roof.
