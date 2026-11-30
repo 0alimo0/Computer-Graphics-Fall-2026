@@ -1,6 +1,7 @@
 #include <citylab/CityLab.h>
 
 #include "scene/Ground.h"
+#include "scene/LandscapeDetails.h"
 #include "scene/Landscaping.h"
 #include "scene/Layout.h"
 
@@ -45,7 +46,7 @@ public:
         // Children's library.
         childrenLibrary_ = createChildrenLibrary(layout_.childrenLibrary);
 
-        // Custom library roof.
+        // Custom sawtooth roof.
         libraryRoof_ = createLibraryRoof(mainLibrary_);
 
         // Hinged entrance door.
@@ -56,6 +57,9 @@ public:
 
         // Bonus geometry.
         bonusGeometry_ = createBonusGeometry(layout_);
+
+        // Landscape detail colliders.
+        registerLandscapeDetailColliders(ctx, layout_);
 
         // Main library colliders.
         registerMainLibraryColliders(ctx, mainLibrary_);
@@ -79,7 +83,8 @@ public:
         registerHingedCollider(ctx, mainLibrary_.placement, mainDoor_);
 
         // Hinged window collider.
-        registerHingedCollider(ctx, childrenLibrary_.placement, childrenWindow_);
+        registerHingedCollider(ctx, childrenWindow_.isDoor ? mainLibrary_.placement : childrenLibrary_.placement,
+                               childrenWindow_);
 
         // Bonus geometry colliders.
         registerBonusColliders(ctx, bonusGeometry_);
@@ -140,6 +145,9 @@ private:
         // Gardens and trees.
         drawLandscaping(gardens_);
 
+        // Outdoor decorations.
+        drawLandscapeDetails(layout_, ground_, gardens_);
+
         // Main library and furniture.
         drawMainLibrary(mainLibrary_);
 
@@ -167,7 +175,7 @@ private:
         // Hinged entrance door.
         drawHingedPart(mainLibrary_.placement, mainDoor_);
 
-        // Hinged children's library window.
+        // Hinged children's window.
         drawHingedPart(childrenLibrary_.placement, childrenWindow_);
 
         // Bonus geometry.
