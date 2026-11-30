@@ -4,6 +4,7 @@
 #include "scene/Landscaping.h"
 #include "scene/Layout.h"
 
+#include "buildings/ChildrenExterior.h"
 #include "buildings/ChildrenLibrary.h"
 #include "buildings/LibraryRoof.h"
 #include "buildings/MainLibrary.h"
@@ -26,7 +27,7 @@ public:
         // Create the scene layout.
         layout_ = createLayout(ctx.plot());
 
-        // Create the ground and pedestrian paths.
+        // Create ground and pedestrian paths.
         ground_ = createGroundPlan(layout_);
 
         // Create landscaping.
@@ -61,13 +62,16 @@ public:
 
         buildingParts::registerColliders(ctx, childrenLibrary_);
 
+        // Register children's exterior colliders.
+        registerChildrenExteriorColliders(ctx, childrenLibrary_.placement);
+
         // Register landmark and plaza colliders.
         registerLandmarkColliders(ctx, layout_.landmark);
 
-        // Register the rotated door collider.
+        // Register hinged door collider.
         registerHingedCollider(ctx, mainLibrary_.placement, mainDoor_);
 
-        // Register the rotated window collider.
+        // Register hinged window collider.
         registerHingedCollider(ctx, childrenLibrary_.placement, childrenWindow_);
 
         // Register bonus geometry colliders.
@@ -131,15 +135,19 @@ private:
         // Main library and interior.
         drawMainLibrary(mainLibrary_);
 
-        // Secondary buildings and interiors.
+        // Reading pavilion.
         buildingParts::draw(readingPavilion_);
 
+        // Children's library and interior.
         buildingParts::draw(childrenLibrary_);
+
+        // Children's library exterior decorations.
+        drawChildrenExterior(childrenLibrary_.placement);
 
         // Custom sawtooth roof.
         drawLibraryRoof(libraryRoof_, mainLibrary_.placement);
 
-        // Open-book landmark and plaza furniture.
+        // Landmark and plaza furniture.
         drawLandmark(layout_.landmark);
 
         // Hinged entrance door.

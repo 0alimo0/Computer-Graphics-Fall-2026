@@ -16,11 +16,11 @@ SceneLayout createLayout(const citylab::PlotInfo& plot) {
     // Main library.
     layout.mainLibrary = {{0.0f, 0.0f, -0.29f * plot.depth}, {40.0f, 10.0f, 28.0f}};
 
-    // Reading pavilion.
-    layout.readingPavilion = {{-0.2875f * plot.width, 0.0f, 0.10f * plot.depth}, {24.0f, 4.5f, 24.0f}};
+    // Reading pavilion - slightly larger.
+    layout.readingPavilion = {{-24.0f, 0.0f, 0.10f * plot.depth}, {28.0f, 4.8f, 28.0f}};
 
-    // Children's library.
-    layout.childrenLibrary = {{0.2875f * plot.width, 0.0f, 0.10f * plot.depth}, {24.0f, 5.0f, 24.0f}};
+    // Children's library - larger and taller.
+    layout.childrenLibrary = {{24.0f, 0.0f, 0.10f * plot.depth}, {28.0f, 6.0f, 28.0f}};
 
     // Central open-book landmark.
     layout.landmark = {{0.0f, 0.0f, 0.31f * plot.depth}, {6.4f, 5.0f, 6.4f}};

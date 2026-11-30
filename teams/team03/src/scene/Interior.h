@@ -2,6 +2,8 @@
 
 #include "objects/Furniture.h"
 
+#include <vector>
+
 namespace team03 {
 
 std::vector<FurnitureInstance> createMainLibraryInterior(int floor);

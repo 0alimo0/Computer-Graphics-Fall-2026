@@ -1,78 +1,168 @@
 #include "Bookshelf.h"
 
-#include "common/Colors.h"
 #include "common/Drawing.h"
 
-#include <citylab/CityLab.h>
+#include <algorithm>
 
 namespace team03 {
 
 namespace {
 
-constexpr Color BookColors[] = {
-    {0.70f, 0.28f, 0.22f}, {0.25f, 0.43f, 0.65f}, {0.76f, 0.65f, 0.30f}, {0.30f, 0.55f, 0.36f}, {0.58f, 0.38f, 0.54f}};
-
-constexpr int ShelfCount = 3;
-constexpr int BooksPerShelf = 5;
-
-constexpr float ShelfSpacing = 0.62f;
-
 void drawLocalBox(const Vec3& position, const Vec3& dimensions, const Color& color) {
     Transform transform;
-
     transform.position = position;
     transform.scale = dimensions;
-
     drawing::drawBox(transform, color);
 }
 
-void drawBook(float x, float width, float height, const Color& color) {
-    // Book cover.
-    drawLocalBox({x, 0.04f + height / 2.0f, 0.04f}, {width, height, 0.28f}, color);
+void drawBookRow(float left, float right, float y, float z, float height, float depth,
+                 const BookshelfPalette& palette) {
+    const Color colors[] = {palette.bookColorA, palette.bookColorB, palette.bookColorC, palette.bookColorD};
 
-    // Visible pages on the upper surface.
-    drawLocalBox({x, 0.04f + height + 0.005f, 0.025f}, {width - 0.04f, 0.01f, 0.22f}, colors::Paper);
+    const float widths[] = {0.09f, 0.11f, 0.08f, 0.13f, 0.10f, 0.12f, 0.09f, 0.10f, 0.14f, 0.08f, 0.11f, 0.09f};
+
+    float x = left;
+    int index = 0;
+
+    while (x + 0.08f < right) {
+        const float width = widths[index % 12];
+        const float h = height - 0.02f * (index % 3);
+
+        if (x + width > right) {
+            break;
+        }
+
+        drawLocalBox({x + width / 2.0f, y + h / 2.0f, z}, {width, h, depth}, colors[index % 4]);
+
+        x += width + 0.02f;
+        ++index;
+    }
 }
 
-void drawShelfRow(int row) {
-    // Horizontal shelf board.
-    drawLocalBox({0.0f, 0.0f, 0.0f}, {2.04f, 0.08f, 0.44f}, colors::LightWood);
+void drawDisplayedBooks(float left, float right, float y, float z, const BookshelfPalette& palette) {
+    const float coverWidth = 0.34f;
+    const float coverHeight = 0.42f;
+    const float coverDepth = 0.06f;
 
-    for (int i = 0; i < BooksPerShelf; ++i) {
-        const float x = -0.8f + i * 0.4f;
+    float x = left;
 
-        const float width = 0.22f + 0.04f * (i % 3);
+    int i = 0;
+    while (x + coverWidth < right) {
+        const Color color = (i % 4 == 0)   ? palette.bookColorA
+                            : (i % 4 == 1) ? palette.bookColorB
+                            : (i % 4 == 2) ? palette.bookColorC
+                                           : palette.bookColorD;
 
-        const float height = 0.34f + 0.07f * ((i + row) % 3);
+        drawLocalBox({x + coverWidth / 2.0f, y + coverHeight / 2.0f, z}, {coverWidth, coverHeight, coverDepth}, color);
 
-        drawBook(x, width, height, BookColors[(i + row) % 5]);
+        x += coverWidth + 0.10f;
+        ++i;
     }
 }
 
 }  // namespace
 
-void drawBookshelf() {
-    // Left and right side panels.
-    for (float x : {-1.06f, 1.06f}) {
-        drawLocalBox({x, 1.02f, 0.0f}, {0.08f, 2.04f, 0.44f}, colors::DarkWood);
+void drawTallBookshelf(const Transform& transform, const BookshelfPalette& palette) {
+    const float width = transform.scale.x;
+    const float height = transform.scale.y;
+    const float depth = transform.scale.z;
+
+    constexpr float sideThickness = 0.08f;
+    constexpr float shelfThickness = 0.07f;
+    constexpr float backThickness = 0.04f;
+
+    glPushMatrix();
+
+    glTranslatef(transform.position.x, transform.position.y, transform.position.z);
+
+    // Side panels.
+    drawLocalBox({-width / 2.0f + sideThickness / 2.0f, height / 2.0f, 0.0f}, {sideThickness, height, depth},
+                 palette.bodyColor);
+
+    drawLocalBox({width / 2.0f - sideThickness / 2.0f, height / 2.0f, 0.0f}, {sideThickness, height, depth},
+                 palette.bodyColor);
+
+    // Back panel.
+    drawLocalBox({0.0f, height / 2.0f, -depth / 2.0f + backThickness / 2.0f},
+                 {width - 2.0f * sideThickness, height, backThickness}, palette.bodyColor);
+
+    // Top and bottom.
+    drawLocalBox({0.0f, shelfThickness / 2.0f, 0.0f}, {width, shelfThickness, depth}, palette.shelfColor);
+
+    drawLocalBox({0.0f, height - shelfThickness / 2.0f, 0.0f}, {width, shelfThickness, depth}, palette.shelfColor);
+
+    // Inner shelves + books.
+    const float innerBottom = shelfThickness;
+    const float innerTop = height - shelfThickness;
+    const float usableHeight = innerTop - innerBottom;
+    const int shelfCount = 4;
+    const float gap = usableHeight / shelfCount;
+
+    for (int i = 1; i < shelfCount; ++i) {
+        const float y = innerBottom + i * gap;
+
+        drawLocalBox({0.0f, y, 0.0f}, {width - 2.0f * sideThickness, shelfThickness, depth - 0.02f},
+                     palette.shelfColor);
     }
 
-    // Rear panel.
-    drawLocalBox({0.0f, 1.02f, -0.19f}, {2.04f, 2.04f, 0.06f}, colors::DarkWood);
-
-    // Top panel.
-    drawLocalBox({0.0f, 2.0f, 0.0f}, {2.04f, 0.08f, 0.44f}, colors::DarkWood);
-
-    // Shelf coordinate systems.
-    for (int row = 0; row < ShelfCount; ++row) {
-        glPushMatrix();
-
-        glTranslatef(0.0f, 0.12f + row * ShelfSpacing, 0.0f);
-
-        drawShelfRow(row);
-
-        glPopMatrix();
+    for (int i = 0; i < shelfCount; ++i) {
+        const float shelfBase = innerBottom + i * gap;
+        drawBookRow(-width / 2.0f + 0.14f, width / 2.0f - 0.14f, shelfBase + 0.02f, 0.06f, gap - 0.12f, 0.18f, palette);
     }
+
+    glPopMatrix();
+}
+
+void drawLowBookshelf(const Transform& transform, const BookshelfPalette& palette) {
+    const float width = transform.scale.x;
+    const float height = transform.scale.y;
+    const float depth = transform.scale.z;
+
+    constexpr float sideThickness = 0.08f;
+    constexpr float shelfThickness = 0.07f;
+    constexpr float backThickness = 0.04f;
+
+    glPushMatrix();
+
+    glTranslatef(transform.position.x, transform.position.y, transform.position.z);
+
+    // Body.
+    drawLocalBox({-width / 2.0f + sideThickness / 2.0f, height / 2.0f, 0.0f}, {sideThickness, height, depth},
+                 palette.bodyColor);
+
+    drawLocalBox({width / 2.0f - sideThickness / 2.0f, height / 2.0f, 0.0f}, {sideThickness, height, depth},
+                 palette.bodyColor);
+
+    drawLocalBox({0.0f, height / 2.0f, -depth / 2.0f + backThickness / 2.0f},
+                 {width - 2.0f * sideThickness, height, backThickness}, palette.bodyColor);
+
+    drawLocalBox({0.0f, shelfThickness / 2.0f, 0.0f}, {width, shelfThickness, depth}, palette.shelfColor);
+
+    drawLocalBox({0.0f, height - shelfThickness / 2.0f, 0.0f}, {width, shelfThickness, depth}, palette.shelfColor);
+
+    // Middle shelf.
+    const float middleY = height * 0.52f;
+    drawLocalBox({0.0f, middleY, 0.0f}, {width - 2.0f * sideThickness, shelfThickness, depth - 0.02f},
+                 palette.shelfColor);
+
+    // Lower books.
+    drawBookRow(-width / 2.0f + 0.14f, width / 2.0f - 0.14f, 0.10f, 0.07f, 0.34f, 0.17f, palette);
+
+    // Upper books.
+    drawBookRow(-width / 2.0f + 0.14f, width / 2.0f - 0.14f, middleY + 0.05f, 0.07f, 0.30f, 0.16f, palette);
+
+    // Front display books on top.
+    drawDisplayedBooks(-width / 2.0f + 0.28f, width / 2.0f - 0.28f, height + 0.02f, depth / 2.0f - 0.08f, palette);
+
+    glPopMatrix();
+}
+
+void registerBookshelfCollider(citylab::Context& ctx, const Transform& transform, const Vec3& origin) {
+    ctx.addCollider({origin.x + transform.position.x - transform.scale.x / 2.0f, origin.y + transform.position.y,
+                     origin.z + transform.position.z - transform.scale.z / 2.0f},
+                    {origin.x + transform.position.x + transform.scale.x / 2.0f,
+                     origin.y + transform.position.y + transform.scale.y,
+                     origin.z + transform.position.z + transform.scale.z / 2.0f});
 }
 
 }  // namespace team03

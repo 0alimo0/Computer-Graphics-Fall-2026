@@ -7,23 +7,31 @@
 
 namespace team03 {
 
-enum class FurnitureType { Table, Chair, Bookshelf };
-
-struct FurnitureInstance {
-    FurnitureType type;
-    Vec3 position;
-
-    float rotation = 0.0f;
-    float scale = 1.0f;
+enum class FurnitureKind {
+    StudyTable,
+    RoundKidsTable,
+    Chair,
+    Stool,
+    ReadingBench,
+    ReceptionDesk,
+    Rug,
+    Cushion,
+    ToyBox,
+    TallBookshelf,
+    LowBookshelf
 };
 
-void drawStudyTable();
+struct FurnitureInstance {
+    FurnitureKind kind;
+    Transform transform;
+    float rotationY = 0.0f;
+    Color primaryColor;
+    Color secondaryColor;
+    bool collidable = true;
+};
 
-void drawChair();
+void drawFurniture(const std::vector<FurnitureInstance>& items);
 
-void drawFurniture(const std::vector<FurnitureInstance>& furniture);
-
-void registerFurnitureColliders(citylab::Context& ctx, const std::vector<FurnitureInstance>& furniture,
-                                const Vec3& origin);
+void registerFurnitureColliders(citylab::Context& ctx, const std::vector<FurnitureInstance>& items, const Vec3& origin);
 
 }  // namespace team03
