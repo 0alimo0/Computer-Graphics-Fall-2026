@@ -7,14 +7,14 @@ This folder belongs to your team alone. Do not change anything outside
 
 | Name | Student ID | GitHub login |
 |---|---|---|
-| | | |
-| | | |
+| Amirhasan Rezaei | 40131016 | amirhasanrezaei |
+| Mohammadhosein Hasanpour | 40131009 | mmdhosi |
 
 ## Place
 
 - Plot: CU-3
-- Place from `city/places.json`:
-- The idea in one paragraph:
+- Place from `city/places.json`: Public Library
+- The idea in one paragraph: TBD
 
 ## Phases
 
