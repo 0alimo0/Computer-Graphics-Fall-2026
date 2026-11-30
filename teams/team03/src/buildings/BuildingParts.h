@@ -2,6 +2,7 @@
 
 #include "common/Drawing.h"
 #include "common/Types.h"
+#include "objects/Furniture.h"
 
 #include <citylab/CityLab.h>
 #include <vector>
@@ -16,7 +17,10 @@ struct BuildingPart {
 
 struct SecondaryBuildingModel {
     BuildingPlacement placement;
+
     std::vector<BuildingPart> parts;
+
+    std::vector<FurnitureInstance> furniture;
 };
 
 namespace buildingParts {
@@ -37,9 +41,13 @@ inline void draw(const SecondaryBuildingModel& model) {
 
     glTranslatef(model.placement.position.x, model.placement.position.y, model.placement.position.z);
 
+    // Draw architectural parts.
     for (const auto& part : model.parts) {
         drawing::drawBox(part.transform, part.color);
     }
+
+    // Draw furniture in the building coordinate system.
+    drawFurniture(model.furniture);
 
     glPopMatrix();
 }
@@ -47,6 +55,7 @@ inline void draw(const SecondaryBuildingModel& model) {
 inline void registerColliders(citylab::Context& ctx, const SecondaryBuildingModel& model) {
     const auto& origin = model.placement.position;
 
+    // Register architectural colliders.
     for (const auto& part : model.parts) {
         if (!part.collidable) {
             continue;
@@ -58,6 +67,9 @@ inline void registerColliders(citylab::Context& ctx, const SecondaryBuildingMode
         ctx.addCollider({origin.x + p.x - s.x / 2.0f, origin.y + p.y - s.y / 2.0f, origin.z + p.z - s.z / 2.0f},
                         {origin.x + p.x + s.x / 2.0f, origin.y + p.y + s.y / 2.0f, origin.z + p.z + s.z / 2.0f});
     }
+
+    // Register furniture colliders.
+    registerFurnitureColliders(ctx, model.furniture, origin);
 }
 
 }  // namespace buildingParts

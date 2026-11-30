@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common/Types.h"
+#include "objects/Furniture.h"
 
 #include <citylab/Context.h>
 #include <array>
@@ -21,6 +22,8 @@ struct MainLibraryModel {
     std::array<std::vector<LibraryPart>, 2> floors;
 
     std::vector<LibraryPart> roof;
+
+    std::array<std::vector<FurnitureInstance>, 2> furniture;
 };
 
 MainLibraryModel createMainLibrary(const BuildingPlacement& placement);

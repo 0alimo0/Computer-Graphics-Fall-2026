@@ -1,6 +1,7 @@
 #include "ReadingPavilion.h"
 
 #include "common/Colors.h"
+#include "scene/Interior.h"
 
 namespace team03 {
 
@@ -83,6 +84,9 @@ SecondaryBuildingModel createReadingPavilion(const BuildingPlacement& placement)
     addBlock(model, 1.5f, halfWidth - ColumnMargin, FloorThickness + RailingHeight - 0.15f,
              FloorThickness + RailingHeight, rearZ - RailingThickness / 2.0f, rearZ + RailingThickness / 2.0f,
              colors::DarkWood);
+
+    // 7. Create the reading pavilion furniture.
+    model.furniture = createReadingInterior();
 
     return model;
 }

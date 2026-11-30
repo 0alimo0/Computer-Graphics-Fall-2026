@@ -1,6 +1,7 @@
 #include "ChildrenLibrary.h"
 
 #include "common/Colors.h"
+#include "scene/Interior.h"
 
 namespace team03 {
 
@@ -118,6 +119,9 @@ SecondaryBuildingModel createChildrenLibrary(const BuildingPlacement& placement)
 
     // 9. Colored roof layer.
     addBlock(model, -halfWidth, halfWidth, wallTop + 0.20f, height, -halfDepth, halfDepth, RoofColor);
+
+    // 10. Create children's furniture.
+    model.furniture = createChildrenInterior();
 
     return model;
 }

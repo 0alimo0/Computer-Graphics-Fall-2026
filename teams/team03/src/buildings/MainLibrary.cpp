@@ -2,6 +2,7 @@
 
 #include "common/Colors.h"
 #include "common/Drawing.h"
+#include "scene/Interior.h"
 
 #include <citylab/CityLab.h>
 
@@ -53,6 +54,7 @@ void addBlock(std::vector<LibraryPart>& parts, float minX, float maxX, float min
 // Create a framed window section.
 void addWindowBay(std::vector<LibraryPart>& parts, float left, float right, float frontZ, float floorHeight) {
     const float backZ = frontZ - WallThickness;
+
     const float windowTop = floorHeight - WindowLintelHeight;
 
     // Lower wall.
@@ -217,6 +219,9 @@ MainLibraryModel createMainLibrary(const BuildingPlacement& placement) {
         addWalls(parts, halfWidth, halfDepth, library.floorHeight);
 
         addFacade(parts, halfWidth, halfDepth, library.floorHeight, groundFloor);
+
+        // Create the furniture for this floor.
+        library.furniture[floor] = createMainLibraryInterior(floor);
     }
 
     addStairs(library.floors[0], library.floorHeight);
@@ -257,7 +262,11 @@ void drawMainLibrary(const MainLibraryModel& library) {
 
         glTranslatef(0.0f, floor * library.floorHeight, 0.0f);
 
+        // Draw architectural parts.
         drawParts(library.floors[floor]);
+
+        // Draw furniture in the floor coordinate system.
+        drawFurniture(library.furniture[floor]);
 
         glPopMatrix();
     }
@@ -280,7 +289,11 @@ void registerMainLibraryColliders(citylab::Context& ctx, const MainLibraryModel&
 
         origin.y += floor * library.floorHeight;
 
+        // Register architectural colliders.
         registerParts(ctx, library.floors[floor], origin);
+
+        // Register furniture colliders.
+        registerFurnitureColliders(ctx, library.furniture[floor], origin);
     }
 
     Vec3 roofOrigin = library.placement.position;
