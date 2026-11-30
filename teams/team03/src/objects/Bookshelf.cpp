@@ -8,6 +8,10 @@ namespace team03 {
 
 namespace {
 
+// ============================================================
+// Bookshelf dimensions and materials
+// ============================================================
+
 constexpr float SideThickness = 0.08f;
 constexpr float ShelfThickness = 0.07f;
 constexpr float BackThickness = 0.04f;
@@ -21,7 +25,7 @@ constexpr float GroupSpacing = 0.12f;
 constexpr Color PaperColor{0.91f, 0.88f, 0.79f};
 
 // ============================================================
-// Basic geometry
+// Drawing helpers
 // ============================================================
 
 void drawLocalBox(const Vec3& position, const Vec3& dimensions, const Color& color) {
@@ -55,11 +59,19 @@ Color getBookColor(const BookshelfPalette& palette, int index) {
 }
 
 // ============================================================
-// Optimized book geometry
+// Optimized bookshelf book groups
 // ============================================================
 
-// Draw adjacent books as one closed group.
-// Only the front spines are separated.
+// Draw only the normally visible surfaces of adjacent books.
+//
+// The individual book spines remain visible.
+// The top and both ends are shared.
+//
+// Bottom and rear faces are omitted because the books
+// are placed inside a shelf with a bottom and a back panel.
+//
+// This is decorative bookshelf geometry, not a standalone
+// closed custom shape.
 void drawBookGroup(float left, float height, float depth, float z, int count, int colorOffset,
                    const BookshelfPalette& palette) {
     float totalWidth = 0.0f;
@@ -75,7 +87,7 @@ void drawBookGroup(float left, float height, float depth, float z, int count, in
 
     float x = left;
 
-    // Individual colored book spines.
+    // 1. Individual colored book spines.
     for (int i = 0; i < count; ++i) {
         const float nextX = x + BookWidths[i];
 
@@ -85,28 +97,25 @@ void drawBookGroup(float left, float height, float depth, float z, int count, in
         x = nextX;
     }
 
-    // Shared top: paper pages.
+    // 2. Shared top surface.
     drawQuad({left, height, front}, {right, height, front}, {right, height, back}, {left, height, back},
              {0.0f, 1.0f, 0.0f}, PaperColor);
 
-    // Shared bottom.
-    drawQuad({left, 0.0f, back}, {right, 0.0f, back}, {right, 0.0f, front}, {left, 0.0f, front}, {0.0f, -1.0f, 0.0f},
-             PaperColor);
-
-    // Shared rear surface.
-    drawQuad({right, 0.0f, back}, {left, 0.0f, back}, {left, height, back}, {right, height, back}, {0.0f, 0.0f, -1.0f},
-             PaperColor);
-
-    // Left end.
+    // 3. Left end of the book group.
     drawQuad({left, 0.0f, back}, {left, 0.0f, front}, {left, height, front}, {left, height, back}, {-1.0f, 0.0f, 0.0f},
              getBookColor(palette, colorOffset));
 
-    // Right end.
+    // 4. Right end of the book group.
     drawQuad({right, 0.0f, front}, {right, 0.0f, back}, {right, height, back}, {right, height, front},
              {1.0f, 0.0f, 0.0f}, getBookColor(palette, colorOffset + count - 1));
+
+    // Hidden bottom and rear faces are not submitted.
 }
 
-// Draw a complete row in its own coordinate system.
+// ============================================================
+// Book rows
+// ============================================================
+
 void drawBookRow(float left, float right, float y, float z, float maxHeight, float depth,
                  const BookshelfPalette& palette) {
     glPushMatrix();
@@ -121,7 +130,7 @@ void drawBookRow(float left, float right, float y, float z, float maxHeight, flo
         int count = 0;
         float groupWidth = 0.0f;
 
-        // Find how many books fit in this group.
+        // Determine how many books fit in the group.
         for (int i = 0; i < BooksPerGroup; ++i) {
             const float nextWidth = groupWidth + BookWidths[i];
 
@@ -137,7 +146,7 @@ void drawBookRow(float left, float right, float y, float z, float maxHeight, flo
             break;
         }
 
-        // Realistic height variation between groups.
+        // Height variation between book groups.
         const float height = maxHeight - 0.025f * (groupIndex % 3);
 
         drawBookGroup(x, height, depth, z, count, groupIndex, palette);
@@ -150,7 +159,10 @@ void drawBookRow(float left, float right, float y, float z, float maxHeight, flo
     glPopMatrix();
 }
 
-// Front-facing books on children's shelves.
+// Front-facing picture books on children's shelves.
+//
+// These books remain closed boxes because they are
+// placed on the exposed upper surface of the shelf.
 void drawDisplayedBooks(float left, float right, float y, float z, const BookshelfPalette& palette) {
     constexpr float CoverWidth = 0.22f;
     constexpr float CoverHeight = 0.30f;
@@ -215,6 +227,7 @@ void drawTallBookshelf(const Transform& transform, const BookshelfPalette& palet
     constexpr int RowCount = 4;
 
     const float innerBottom = ShelfThickness;
+
     const float innerTop = height - ShelfThickness;
 
     const float gap = (innerTop - innerBottom) / RowCount;
@@ -255,20 +268,26 @@ void drawLowBookshelf(const Transform& transform, const BookshelfPalette& palett
 
     const float middleY = height * 0.52f;
 
+    // Middle shelf board.
     drawInnerShelf(width, depth, middleY, palette.shelfColor);
 
-    // Bottom row rests on the existing support.
+    // Bottom row.
+    // The existing support is drawn by Furniture.cpp.
     drawBookRow(-width / 2.0f + 0.14f, width / 2.0f - 0.14f, 0.10f, 0.07f, 0.29f, 0.17f, palette);
 
-    // Upper row rests on the middle shelf.
+    // Upper row.
     drawBookRow(-width / 2.0f + 0.14f, width / 2.0f - 0.14f, middleY + ShelfThickness / 2.0f, 0.07f, 0.28f, 0.16f,
                 palette);
 
-    // Small picture books on the top surface.
+    // Picture books on top.
     drawDisplayedBooks(-width / 2.0f + 0.28f, width / 2.0f - 0.28f, height, depth / 2.0f - 0.08f, palette);
 
     glPopMatrix();
 }
+
+// ============================================================
+// Legacy collider helper
+// ============================================================
 
 // Kept for compatibility.
 // Rotated furniture colliders are registered by Furniture.cpp.

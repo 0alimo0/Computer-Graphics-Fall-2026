@@ -4,11 +4,13 @@
 #include "scene/Landscaping.h"
 #include "scene/Layout.h"
 
+#include "buildings/MainExterior.h"
+#include "buildings/MainInterior.h"
+#include "buildings/MainLibrary.h"
+
 #include "buildings/ChildrenExterior.h"
 #include "buildings/ChildrenLibrary.h"
 #include "buildings/LibraryRoof.h"
-#include "buildings/MainExterior.h"
-#include "buildings/MainLibrary.h"
 #include "buildings/ReadingPavilion.h"
 
 #include "objects/BonusGeometry.h"
@@ -138,16 +140,19 @@ private:
         // Gardens and trees.
         drawLandscaping(gardens_);
 
-        // Main library and interior.
+        // Main library and furniture.
         drawMainLibrary(mainLibrary_);
 
-        // Redesigned main library exterior.
+        // Main library exterior decorations.
         drawMainExterior(mainLibrary_.placement);
+
+        // Main library interior decorations.
+        drawMainInteriorDetails(mainLibrary_);
 
         // Reading pavilion.
         drawReadingPavilion(readingPavilion_);
 
-        // Children's library and interior.
+        // Children's library and furniture.
         buildingParts::draw(childrenLibrary_);
 
         // Children's exterior decorations.
