@@ -5,8 +5,11 @@
 #include "scene/Layout.h"
 
 #include "buildings/ChildrenLibrary.h"
+#include "buildings/LibraryRoof.h"
 #include "buildings/MainLibrary.h"
 #include "buildings/ReadingPavilion.h"
+
+#include "objects/Landmark.h"
 
 #include <vector>
 
@@ -17,10 +20,13 @@ using namespace citylab;
 class MyZone : public Zone {
 public:
     void init(Context& ctx) override {
+        // Create the scene layout.
         layout_ = createLayout(ctx.plot());
 
+        // Create ground and pedestrian paths.
         ground_ = createGroundPlan(layout_);
 
+        // Create landscaping.
         gardens_ = createLandscaping(layout_, ground_);
 
         // Create the main library.
@@ -32,26 +38,43 @@ public:
         // Create the children's library.
         childrenLibrary_ = createChildrenLibrary(layout_.childrenLibrary);
 
-        // Register building colliders.
+        // Create the custom roof.
+        libraryRoof_ = createLibraryRoof(mainLibrary_);
+
+        // Register main library colliders.
         registerMainLibraryColliders(ctx, mainLibrary_);
 
+        // Register secondary building colliders.
         buildingParts::registerColliders(ctx, readingPavilion_);
 
         buildingParts::registerColliders(ctx, childrenLibrary_);
+
+        // Register landmark colliders.
+        registerLandmarkColliders(ctx, layout_.landmark);
 
         ctx.log("Public library initialized");
     }
 
     void draw(const Context&) const override {
+        // Ground and pedestrian paths.
         drawGround(layout_, ground_);
 
+        // Gardens and trees.
         drawLandscaping(gardens_);
 
+        // Main library and interior.
         drawMainLibrary(mainLibrary_);
 
+        // Secondary buildings and interiors.
         buildingParts::draw(readingPavilion_);
 
         buildingParts::draw(childrenLibrary_);
+
+        // Custom sawtooth roof.
+        drawLibraryRoof(libraryRoof_, mainLibrary_.placement);
+
+        // Open book landmark.
+        drawLandmark(layout_.landmark);
     }
 
 private:
@@ -66,6 +89,8 @@ private:
     SecondaryBuildingModel readingPavilion_{};
 
     SecondaryBuildingModel childrenLibrary_{};
+
+    LibraryRoofModel libraryRoof_{};
 };
 
 }  // namespace team03
