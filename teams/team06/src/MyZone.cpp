@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <string_view>
 
 namespace team06 {
 namespace {
@@ -11,6 +12,7 @@ using namespace citylab;
 using namespace palette;
 
 constexpr Placement kHall{{0.0f, 0.0f, -25.0f}};
+constexpr Placement kPrintRoom{{-25.5f, 0.0f, 5.0f}};
 constexpr Placement kRibbonCourt{{0.0f, 0.0f, 24.0f}};
 constexpr Vec kLeftDoor{-2.0f, 0.18f, 12.2f};
 constexpr Vec kRightDoor{2.0f, 0.18f, 12.2f};
@@ -291,6 +293,175 @@ void exhibitionHall(const Colliders& site) {
     }
 }
 
+void pavilionCanopy(const Vec& accent, float skew) {
+    MatrixFrame canopy;
+    // Column-major Sxz: x' = x + skew*z, y' = y, z' = z.
+    const GLfloat shear[16] = {1, 0, 0, 0, 0, 1, 0, 0, skew, 0, 1, 0, 0, 0, 0, 1};
+    glMultMatrixf(shear);
+    block({0, 4.68f, 8.47f}, {17.7f, 0.32f, 3.26f}, accent);
+    block({0, 4.86f, 8.47f}, {17.7f, 0.075f, 3.26f}, porcelain);
+    for (int rafter = -5; rafter <= 5; ++rafter) {
+        block({rafter * 1.56f, 4.47f, 8.47f}, {0.11f, 0.13f, 3.25f}, bronze);
+    }
+}
+
+// Each pair of digits is a stroke between nodes of a three-by-three grid.
+std::string_view glyph(char letter) {
+    switch (letter) {
+        case 'P': return "06022553";
+        case 'R': return "0602255348";
+        case 'I': return "021768";
+        case 'N': return "060828";
+        case 'T': return "0217";
+        default: return {};
+    }
+}
+
+void label(const Vec& center, std::string_view word) {
+    MatrixFrame sign;
+    glTranslatef(center.x, center.y, center.z);
+    constexpr float spacing = 0.72f;
+    for (std::size_t i = 0; i < word.size(); ++i) {
+        const float start = spacing * (static_cast<float>(i) - 0.5f * (word.size() - 1));
+        const auto node = [start](char digit) {
+            const int index = digit - '0';
+            return Vec{start + (index % 3 - 1) * 0.24f, (1 - index / 3) * 0.36f, 0.0f};
+        };
+        const auto strokes = glyph(word[i]);
+        for (std::size_t j = 0; j < strokes.size(); j += 2) {
+            beam(node(strokes[j]), node(strokes[j + 1]), 0.074f, 0.06f, porcelain);
+        }
+    }
+}
+
+void roller(const Vec& start, float radius, float width, const Vec& tint) {
+    MatrixFrame axis;
+    glTranslatef(start.x, start.y, start.z);
+    glRotatef(-90.0f, 0, 0, 1);
+    color(tint);
+    shapes::cylinder(radius, width, 12);
+}
+
+void press(const Colliders& room) {
+    constexpr float z = -0.65f;
+    const Vec machine{0.16f, 0.24f, 0.31f};
+    solid(room, {0, 0.31f, z}, {4.55f, 0.26f, 3.60f}, sand);
+    solid(room, {0, 1.05f, z}, {3.12f, 0.14f, 3.02f}, machine);
+    for (const float side : {-1.0f, 1.0f}) {
+        const float x = side * 1.51f;
+        solid(room, {x, 0.72f, z}, {0.39f, 0.57f, 2.2f}, ink);
+        solid(room, {x, 1.66f, z}, {0.31f, 1.37f, 0.79f}, machine);
+        block({x, 2.39f, z}, {0.50f, 0.17f, 0.96f}, machine);
+        block({x, 2.56f, z}, {0.28f, 0.20f, 0.30f}, bronze);
+    }
+    block({0, 1.15f, z + 0.66f}, {2.65f, 0.065f, 1.51f}, sand);
+    block({0, 1.198f, z + 0.85f}, {1.26f, 0.028f, 0.90f}, porcelain);
+    block({0, 1.215f, z + 0.87f}, {0.81f, 0.014f, 0.53f}, machine);
+    roller({-1.49f, 1.67f, z}, 0.34f, 2.98f, bronze);
+    roller({1.49f, 1.67f, z}, 0.14f, 0.73f, ink);
+    room.box({2.25f, 1.67f, z}, {0.21f, 1.67f, 1.67f});
+    MatrixFrame wheel;
+    glTranslatef(2.25f, 1.67f, z);
+    glRotatef(90.0f, 0, 0, 1);
+    color(ink);
+    shapes::torus(0.79f, 0.065f, 16, 5);
+    for (int spoke = 0; spoke < 6; ++spoke) {
+        MatrixFrame radial;
+        glRotatef(60.0f * spoke + 12.0f, 0, 1, 0);
+        block({0, 0, 0.40f}, {0.069f, 0.085f, 0.76f}, machine);
+    }
+}
+
+void proofSheet(int edition) {
+    const Vec pigment = edition % 2 == 0 ? ink : clay;
+    block({}, {1.25f, 1.58f, 0.045f}, porcelain);
+    for (const float x : {-0.47f, 0.47f}) {
+        block({x, 0.77f, 0.032f}, {0.10f, 0.16f, 0.06f}, bronze);
+    }
+    if (edition % 3 == 0) {
+        MatrixFrame stamp;
+        glTranslatef(0.01f, 0.03f, 0.030f);
+        glRotatef(90.0f, 1, 0, 0);
+        color(pigment);
+        shapes::disk(0.47f, 18);
+        color(porcelain);
+        glTranslatef(0.14f, 0.006f, -0.13f);
+        shapes::disk(0.29f, 16);
+    } else {
+        for (int line = 0; line < 5; ++line) {
+            const float y = (line - 2) * 0.20f;
+            const float crest = edition % 3 == 1 ? 0.125f : -0.145f;
+            beam({-0.47f, y, 0.032f}, {-0.04f, y + crest, 0.032f}, 0.062f, 0.024f, pigment);
+            beam({-0.04f, y + crest, 0.032f}, {0.46f, y - crest * 0.45f, 0.032f}, 0.062f, 0.024f, pigment);
+        }
+    }
+}
+
+void printRoom(const Colliders& site) {
+    constexpr float canopySkew = 0.23f;
+    constexpr float postDepth = 9.2f;
+    MatrixFrame building;
+    kPrintRoom.apply();
+    const Colliders room = site.inside(kPrintRoom);
+    solid(room, {0, kFloor * 0.5f, 1.0f}, {18.0f, kFloor, 18.2f}, limestone);
+    solid(room, {0, 2.4f, -7.1f}, {17.34f, 4.7f, 0.40f}, clay);
+    for (const float side : {-1.0f, 1.0f}) {
+        solid(room, {side * 8.48f, 2.4f, 0}, {0.42f, 4.7f, 14.65f}, clay);
+    }
+    // Place the posts in the sheared awning's frame, outside the entry lane.
+    for (const float base : {-8.5f, 6.0f}) {
+        solid(room, {base + canopySkew * postDepth, 2.33f, postDepth}, {0.24f, 4.30f, 0.24f}, ink);
+    }
+
+    // The side entry keeps the printing press visible through the wide front opening.
+    solid(room, {-7.36f, 2.33f, 7.18f}, {2.66f, 4.30f, 0.42f}, clay);
+    solid(room, {3.55f, 0.76f, 7.18f}, {10.24f, 1.16f, 0.42f}, clay);
+    solid(room, {3.55f, 4.02f, 7.18f}, {10.24f, 1.02f, 0.42f}, clay);
+    block({-3.84f, 3.86f, 7.36f}, {4.65f, 1.02f, 0.40f}, ink);
+    label({-3.84f, 3.86f, 7.60f}, "PRINT");
+    for (const float jamb : {-6.0f, -1.7f}) {
+        solid(room, {jamb, 2.06f, 7.18f}, {0.22f, 3.76f, 0.54f}, sand);
+    }
+    block({3.55f, 1.38f, 7.24f}, {10.20f, 0.15f, 0.60f}, bronze);
+    for (int mullion = 0; mullion < 7; ++mullion) {
+        const float x = -1.48f + 1.68f * mullion;
+        solid(room, {x, 2.44f, 7.17f}, {0.117f, 2.19f, 0.22f}, ink);
+    }
+    block({0, 4.62f, -0.12f}, {17.62f, 0.30f, 15.08f}, porcelain);
+    for (int fin = 0; fin < 11; ++fin) {
+        block({(fin - 5) * 1.48f, 4.92f + 0.045f * (fin % 3), 0.0f},
+              {0.39f, 0.37f, 14.7f}, clay);
+    }
+    pavilionCanopy(clay, canopySkew);
+
+    surface(0, kFloor + 0.008f, 0, 16.5f, 13.5f, Vec{0.52f, 0.48f, 0.42f});
+    for (int seam = -5; seam <= 5; ++seam) {
+        surface(seam * 1.49f, kFloor + 0.016f, 0, 0.027f, 13.45f, sand);
+    }
+    press(room);
+    for (const float x : {-6.73f, 6.73f}) {
+        solid(room, {x, 1.83f, -5.2f}, {0.14f, 3.3f, 0.16f}, ink);
+    }
+    block({0, 3.10f, -5.2f}, {13.45f, 0.081f, 0.092f}, ink);
+    for (int sheet = 0; sheet < 7; ++sheet) {
+        MatrixFrame paper;
+        glTranslatef((sheet - 3) * 1.77f, 2.30f, -5.18f);
+        glRotatef(static_cast<float>(sheet % 3 - 1) * 3.0f, 0, 0, 1);
+        proofSheet(sheet);
+    }
+
+    solid(room, {-5.6f, 0.61f, -0.18f}, {0.9f, 0.87f, 2.14f}, ink);
+    block({-5.6f, 1.08f, -0.18f}, {1.22f, 0.12f, 2.47f}, bronze);
+    for (int proof = 0; proof < 3; ++proof) {
+        MatrixFrame sample;
+        glTranslatef(-5.61f, 1.20f, -0.78f + proof * 0.61f);
+        glRotatef((proof - 1) * 18.0f, 0, 1, 0);
+        glRotatef(-90.0f, 1, 0, 0);
+        glScalef(0.50f, 0.36f, 0.50f);
+        proofSheet(proof + 1);
+    }
+}
+
 void ribbonCourt(const Colliders& site) {
     MatrixFrame court;
     kRibbonCourt.apply();
@@ -499,6 +670,7 @@ void drawSite(const PlotInfo& plot, Context* context) {
     const Colliders colliders(context);
     grounds(plot);
     exhibitionHall(colliders);
+    printRoom(colliders);
     ribbonCourt(colliders);
     mosaicCourt(colliders);
     basin(colliders, 25.7f, 30.8f);
