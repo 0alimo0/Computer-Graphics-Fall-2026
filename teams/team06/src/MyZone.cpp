@@ -13,6 +13,7 @@ using namespace palette;
 
 constexpr Placement kHall{{0.0f, 0.0f, -25.0f}};
 constexpr Placement kPrintRoom{{-25.5f, 0.0f, 5.0f}};
+constexpr Placement kStudio{{25.5f, 0.0f, 5.0f}};
 constexpr Placement kRibbonCourt{{0.0f, 0.0f, 24.0f}};
 constexpr Vec kLeftDoor{-2.0f, 0.18f, 12.2f};
 constexpr Vec kRightDoor{2.0f, 0.18f, 12.2f};
@@ -20,6 +21,7 @@ constexpr Vec kRightDoor{2.0f, 0.18f, 12.2f};
 constexpr float kPath = 0.036f;
 constexpr float kTerrace = 0.060f;
 constexpr float kFloor = 0.18f;
+constexpr float kStudioFloor = 0.14f;
 constexpr float kDoorSwing = 65.0f;
 
 // Geometry uses the OpenGL stack. Only init needs the matching CPU transforms
@@ -313,6 +315,10 @@ std::string_view glyph(char letter) {
         case 'I': return "021768";
         case 'N': return "060828";
         case 'T': return "0217";
+        case 'C': return "200668";
+        case 'L': return "0668";
+        case 'A': return "60022835";
+        case 'Y': return "042447";
         default: return {};
     }
 }
@@ -460,6 +466,104 @@ void printRoom(const Colliders& site) {
         glScalef(0.50f, 0.36f, 0.50f);
         proofSheet(proof + 1);
     }
+}
+
+void potteryWheel(const Colliders& studio, float x, float z) {
+    solid(studio, {x, 0.55f, z}, {1.43f, 0.82f, 1.4f}, ink);
+    block({x, 0.95f, z}, {1.6f, 0.14f, 1.52f}, bronze);
+    {
+        MatrixFrame disk;
+        glTranslatef(x, 1.02f, z);
+        color(sand);
+        shapes::cylinder(0.63f, 0.11f, 14);
+        glTranslatef(0, 0.11f, 0);
+        glScalef(0.38f, 0.31f, 0.38f);
+        ceramicVessel(9, clay, sand);
+    }
+    solid(studio, {x, 0.395f, z + 1.37f}, {0.45f, 0.51f, 0.45f}, ink);
+    {
+        MatrixFrame stool;
+        glTranslatef(x, 0.65f, z + 1.37f);
+        color(clay);
+        shapes::cylinder(0.39f, 0.12f, 10);
+    }
+}
+
+void kiln(const Colliders& studio) {
+    constexpr Vec origin{4.65f, kStudioFloor, -3.68f};
+    studio.box(origin + Vec{0.0f, 1.15f, 0.0f}, {2.5f, 2.3f, 2.58f});
+    MatrixFrame furnace;
+    glTranslatef(origin.x, origin.y, origin.z);
+    color(clay);
+    shapes::cylinder(1.26f, 1.97f, 14);
+    for (float y : {0.09f, 0.59f, 1.88f}) {
+        MatrixFrame band;
+        glTranslatef(0, y, 0);
+        color(sand);
+        shapes::cylinder(1.282f, 0.052f, 14);
+    }
+    block({0, 0.91f, 1.18f}, {0.89f, 0.97f, 0.24f}, ink);
+    block({0, 0.92f, 1.32f}, {0.48f, 0.11f, 0.12f}, bronze);
+    glTranslatef(0, 1.96f, 0);
+    color(clay);
+    shapes::cone(1.28f, 0.73f, 14);
+    glTranslatef(0.05f, 0.40f, 0);
+    color(ink);
+    shapes::cylinder(0.22f, 0.93f, 10);
+}
+
+void makingStudio(const Colliders& site) {
+    MatrixFrame building;
+    kStudio.apply();
+    const Colliders studio = site.inside(kStudio);
+    solid(studio, {0, kStudioFloor * 0.5f, 0}, {17.4f, kStudioFloor, 17.4f}, sand);
+    medallion(0, 0.149f, 0, 8.55f, limestone, 48);
+    medallion(0, 0.154f, 0, 8.30f, bronze, 48);
+    medallion(0, 0.161f, 0, 8.20f, porcelain, 48);
+    medallion(0, 0.168f, 0, 2.36f, glaze, 36);
+    medallion(0, 0.175f, 0, 2.22f, limestone, 36);
+    studioRoof();
+
+    for (int bay = 0; bay < 8; ++bay) {
+        const float a = glm::radians(22.5f + 45.0f * bay);
+        const float x = 6.43f * std::sin(a);
+        const float z = 6.43f * std::cos(a);
+        solid(studio, {x, 2.52f, z}, {0.27f, 4.70f, 0.27f}, ink);
+        block({x, 0.37f, z}, {0.46f, 0.42f, 0.46f}, bronze);
+        MatrixFrame rafter;
+        glRotatef(22.5f + 45.0f * bay, 0, 1, 0);
+        glTranslatef(0, 4.89f, 5.54f);
+        glRotatef(8.75f, 1, 0, 0);
+        block({}, {0.16f, 0.14f, 4.74f}, bronze);
+    }
+    block({0, 3.98f, 6.06f}, {3.48f, 1.0f, 0.21f}, teal);
+    block({0, 4.51f, 6.05f}, {5.33f, 0.13f, 0.18f}, ink);
+    label({0, 3.98f, 6.20f}, "CLAY");
+
+    // The rear screen shelters the drying shelves while leaving the sides open.
+    for (int slat = -11; slat <= 11; ++slat) {
+        block({slat * 0.50f, 1.87f, -5.71f}, {0.11f, 3.42f, 0.17f}, teal);
+    }
+    solid(studio, {0, 0.33f, -5.71f}, {11.18f, 0.36f, 0.36f}, teal);
+    solid(studio, {0, 2.14f, -5.71f}, {11.18f, 3.27f, 0.11f}, glaze * 0.65f);
+    constexpr std::array<Vec, 3> slips{clay, teal, sand};
+    for (int tier = 0; tier < 2; ++tier) {
+        const float y = 0.84f + tier * 0.78f;
+        solid(studio, {-3.50f, y, -4.91f}, {4.38f, 0.09f, 0.94f}, bronze);
+        for (int vessel = 0; vessel < 4; ++vessel) {
+            MatrixFrame ceramic;
+            glTranslatef(-5.02f + 1.00f * vessel, y + 0.047f, -4.89f);
+            const float size = 0.30f + 0.045f * (vessel % 3);
+            glScalef(size, tier == 0 ? size + 0.08f : size - 0.045f, size);
+            ceramicVessel(9, slips[(vessel + tier) % slips.size()], limestone * 0.89f);
+        }
+    }
+    for (const float x : {-5.62f, -1.38f}) {
+        solid(studio, {x, 0.90f, -4.92f}, {0.16f, 1.54f, 0.91f}, ink);
+    }
+    potteryWheel(studio, -3.55f, 1.5f);
+    potteryWheel(studio, 3.55f, 1.5f);
+    kiln(studio);
 }
 
 void ribbonCourt(const Colliders& site) {
@@ -671,6 +775,7 @@ void drawSite(const PlotInfo& plot, Context* context) {
     grounds(plot);
     exhibitionHall(colliders);
     printRoom(colliders);
+    makingStudio(colliders);
     ribbonCourt(colliders);
     mosaicCourt(colliders);
     basin(colliders, 25.7f, 30.8f);
