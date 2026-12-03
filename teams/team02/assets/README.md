@@ -1,5 +1,4 @@
 # assets
 
-Put your team's images and data files here (PNG, JPG, BMP or TGA). Each
-texture may be at most 1024 x 1024 pixels, a zone may load at most 16
-textures, and the whole team folder must stay under 15 MB.
+painting1.png ... painting7.png: cafe wall pictures (512 x 384). Original images
+generated with a Python/Pillow script written by an AI assistant (Claude).

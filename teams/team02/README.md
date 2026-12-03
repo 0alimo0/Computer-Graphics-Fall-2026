@@ -33,4 +33,7 @@ This folder belongs to your team alone. Do not change anything outside
 
 ## Sources and licences
 
-Nothing yet, everything is our own.
+- *The Starry Night* — Vincent van Gogh (1889), [Museum of Modern Art](https://www.moma.org/collection/works/79802). Public domain.
+- *The Great Wave off Kanagawa* — Katsushika Hokusai (c. 1830–32), [The Metropolitan Museum of Art](https://www.metmuseum.org/art/collection/search/45434). Public domain.
+- *The Treachery of Images* (*La trahison des images*) — René Magritte (1929), [LACMA collection](https://collections.lacma.org/). Copyright remains with the rights holder; listed as a reference only.
+
