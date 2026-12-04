@@ -4,14 +4,14 @@
     "title_en":  "Football Stadium",
     "members":  [
                     {
-                        "name":  "Amirabbas",
-                        "student_id":  "",
-                        "github":  ""
+                        "name":  "Amirabbas Entezari",
+                        "student_id":  "40231006",
+                        "github":  "AmirabbasEntezari"
                     },
                     {
-                        "name":  "Mahan",
-                        "student_id":  "",
-                        "github":  ""
+                        "name":  "Mahan Zavari",
+                        "student_id":  "40231027",
+                        "github":  "mahanzavari"
                     }
                 ]
 }
