@@ -46,7 +46,6 @@ void seat();
 void bollard();
 void galleryDoor();
 void foldedRoof(const Vec& accent);
-void studioRoof();
 void paperSail(const Vec& tint);
 void ribbon();
 void ceramicVessel(int sides = 18, const Vec& body = palette::teal,

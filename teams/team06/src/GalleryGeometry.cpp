@@ -369,31 +369,6 @@ void paperSail(const Vec& tint) {
     glEnd();
 }
 
-void studioRoof() {
-    constexpr int panels = 24;
-    constexpr float inner = 3.12f;
-    constexpr float outer = 7.95f;
-    const auto ring = [](float radius, float y, int index) {
-        const float a = kFullTurn * (index % panels) / panels;
-        return Vec{radius * std::cos(a), y, -radius * std::sin(a)};
-    };
-    glBegin(GL_QUADS);
-    for (int i = 0; i < panels; ++i) {
-        const Vec a = ring(inner, 5.56f, i), b = ring(inner, 5.56f, i + 1);
-        const Vec c = ring(outer, 4.82f, i + 1), d = ring(outer, 4.82f, i);
-        constexpr Vec thickness{0.0f, 0.26f, 0.0f};
-        color(i % 3 == 0 ? teal : glaze);
-        quad(a, d, c, b);
-        color(limestone);
-        quad(a - thickness, b - thickness, c - thickness, d - thickness);
-        color(bronze);
-        quad(b, b - thickness, a - thickness, a);
-        color(teal);
-        quad(d, d - thickness, c - thickness, c);
-    }
-    glEnd();
-}
-
 void ceramicVessel(int sides, const Vec& body, const Vec& slip) {
     // Radius and height of the stepped ceramic profile.
     constexpr std::array<glm::vec2, 9> profile{{

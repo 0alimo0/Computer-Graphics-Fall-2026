@@ -7,23 +7,54 @@ Phase 1 · Build the Plot · `team06` · Culture & Education · `CU-6` · 80 × 
 | Arian Kheirandish | 40231413 | `ArianKheir` |
 | Sadra Shadmehry | 40231062 | `sadrashadmehry` |
 
-Fold Gallery is a campus for art made by bending and shaping material. From the street, *Unfolding* frames the entrance to the Exhibition Hall, where visitors can walk around a series of monumental paper sails. The west path leads past a walk-on star mosaic to the Print Room, with a roller press and proofs drying on a rack. On the east side, a basin with glazed ceramics leads to an open-air Making Studio with a kiln and throwing wheels beneath a circular roof. Copper and sage maples tie the outdoor spaces together.
+Fold Gallery is a campus for art made by bending material and perception. From the street, *Unfolding* frames the Exhibition Hall entrance. Inside, a red-curtained lounge and an uncanny bare tree occupy the left side, while a warped checkerboard destabilizes the right side beneath a faceted copper-and-ivory ceiling. The west path leads past a walk-on star mosaic to the Print Room, with a roller press and proofs drying on a rack. The east side contains a Backrooms installation: an empty yellow maze with low tiled ceilings and fluorescent-looking panels. It replaces the pottery studio and ceramic basin. Copper and sage maples tie the outdoor spaces together.
 
-![Dimensioned site plan showing the buildings, gate, ribbon and basins](report/site-plan.png)
+![Current site plan showing the buildings, maze layout, paths, gate, and sculpture](report/site-plan.png)
+
+The current plan includes the enlarged Backrooms footprint and its street-facing exterior entrance. No physical hallway connects it to the hall.
+
+## Surreal Exhibition Hall
+
+[`surrealInterior()`](src/MyZone.cpp) replaces the central paper sails and small indoor paintings while retaining the hall's entrance, roof hierarchy, and two reusable benches. All installations inherit the hall's local frame.
+
+- **Far left:** closed pleated red curtains cover the full left wall and the lounge's rear wall. One upholstered chair backs onto the left curtain wall; two adjacent chairs back onto the rear curtain wall, with a small table in front and a faceted statue behind the pair.
+- **Near left:** a closed, tapered bare tree has angular branches and an irregular fleshy head. Opposite the chairs, the near wall contains an actual circular opening and a 3.4 m-deep checkerboard funnel. The colored mesh twists, tapers, and darkens toward a closed black end; no image texture is used for the vortex. The wall and canopy are cut around the recess, and the former blue upper wall is replaced with neutral plaster.
+- **Center rear:** the supplied David Lynch portrait is centered behind the two benches, replacing the small abstract paintings.
+- **Above:** `facetedCeiling()` builds 60 closed panels with low, off-center apexes, creating copper, rust, gold, and ivory triangular facets. Six small turned downlight housings sit at selected apexes. These are luminous-looking surfaces, not additional scene lights. The original exterior roof and its hierarchy remain intact above the new ceiling.
+- **Right:** a flat checkerboard uses nonlinear vertex spacing and a shaded trough to suggest a downward bend. A continuous black-and-ivory zigzag ceiling sags toward a small red door. The left striped lining tapers; the right lining reaches the building's right wall, making the room asymmetric. A separate straight black partition meets the near and rear walls, with a short return closing the lining's front edge and a side doorway retaining access. The floor remains level and walkable; overlapping colliders follow the walls and ceiling.
+- **No portal:** the wall beside the red door is plain black. The Backrooms installation is accessed through its exterior entrance; no camera or core changes are made.
+
+The geometry is implemented in [`SurrealInterior.cpp`](src/SurrealInterior.cpp) and [`MyZone.cpp`](src/MyZone.cpp) using classic OpenGL only. Curtains, furniture, sculpture, vortex, ceiling panels, and branches are original meshes. The David Lynch portrait is the only imported image, loaded once at 823 × 1024 pixels. Three original 128 × 128 textures for wallpaper, carpet, and ceiling tiles are generated in `makeBackroomsTexture()` and uploaded through `Context::createTexture()` during `init()`. Texture state is scoped. There are no imported models, new lights, or moving parts.
+
+## Backrooms installation
+
+`backrooms()` in [`MyZone.cpp`](src/MyZone.cpp) occupies x = 16.4…34.8 m and z = -4…39 m. A seeded depth-first traversal creates a connected 4 × 9 maze. Every partition is drawn and registered as a collider from the same data. The installation has yellow diamond-pattern wallpaper, worn carpet, skirting, a low tiled ceiling, and 33 fluorescent-looking panels; three positions are deliberately left dark. There is no furniture. The front entrance near x = 23.35 m, z = 39 m connects to the forecourt with paving. Collision-path testing reached all 36 maze cells from this entrance.
+
+The pottery studio, kiln, wheels, shelves, and basin are removed. Trees, beds, and one bench that overlapped the enlarged footprint are also removed. No connecting hallway remains.
+
+![Red-curtained lounge and chevron floor](report/red-room.png)
+![Warped checkerboard and narrowing frames](report/optical-corridor.png)
+![Uncanny tree near the entrance](report/uncanny-tree.png)
+![David Lynch portrait behind the benches](report/lynch-portrait.png)
+![Recessed checkerboard vortex in the near wall](report/wall-vortex.png)
+![Straight partition and optical-room side doorway](report/corridor-entry.png)
+![Faceted main-hall ceiling](report/faceted-ceiling.png)
+![Yellow maze interior](report/backrooms.png)
+![View through the maze's exterior entrance](report/backrooms-entry.png)
 
 ## Phase 1 coverage
 
 | Brief requirement | Implementation |
 |---|---|
 | Complete ground and paths | [`grounds()` and `gardens()`](src/MyZone.cpp) cover the site with a 9 × 11 landscape grid, a paved forecourt, three connecting approaches, a rear loop, and planted beds. The gate approach uses the plot’s actual frontage and gate width. |
-| Three main structures, eight parts each, one over 8 m | [`exhibitionHall()`](src/MyZone.cpp) rises to about 11.6 m and has 22 façade fins. `printRoom()` pairs 11 roof fins with an off-center entry and a wide window. `makingStudio()` uses eight free-standing posts and rafters under a 24-panel ring roof. All three entrances face the street. |
+| Three main structures, eight parts each, one over 8 m | [`exhibitionHall()`](src/MyZone.cpp) rises to about 11.6 m and has 18 façade fins after clearing the vortex opening. `printRoom()` pairs 11 roof fins with an off-center entry and a wide window. `backrooms()` contains 24 internal maze partitions, exterior walls, skirting, a ceiling, and 33 panel fixtures. All three public entrances face the street. |
 | Street-visible landmark with five parts and height ≥ 4 m | [`ribbonCourt()`](src/MyZone.cpp) assembles the 11 m-tall *Unfolding* from a closed ribbon, three plinth layers, two mounts, and a two-piece plaque. |
 | Translation, rotation, nonuniform scale and a non-Y rotation | [`Placement::apply()` and `block()`](src/GalleryGeometry.cpp) place objects and scale the unit box. The mullions, façade fins, and canopy rafters each use three different scale factors. The relief folds, sign strokes, and branches rotate about Z. |
 | Two rotations about an off-center point | [`openDoor()`](src/MyZone.cpp) swings the two door leaves by ±65° about their respective outer jambs. The three pivot calls are labeled in place. |
-| Three reusable multi-part geometries, five placements each | [`artwork()`, `seat()`, and `bollard()`](src/GalleryGeometry.cpp) are reused 18, 12, and 14 times. Each object type has a distinct placement rule or table with varying yaw or scale. |
+| Three reusable multi-part geometries, five placements each | [`artwork()`, `seat()`, and `bollard()`](src/GalleryGeometry.cpp) are reused 6, 11, and 14 times. Each object type has a distinct placement rule or table with varying yaw or scale. |
 | Two closed handmade meshes with at least ten faces in one | [`ribbon()`](src/GalleryGeometry.cpp) emits 192 quads around a closed swept section. `galleryDoor()` and `foldedRoof()` use closed polygon extrusions. `ceramicVessel()` closes both the base and the interior bottom of the revolved profile. |
 | Three nested local frames and twelve leaf-level parts | [`exhibitionHall() → hallRoof()`](src/MyZone.cpp) nests the hall, roof assembly, and individual roof bays. Each bay owns 14 separate mullions and a folded roof leaf. |
-| City contract and static discipline | [`FoldGallery`](src/MyZone.cpp) compiles static geometry and registers colliders during `init()`. Draw calls use classic OpenGL and the SDK. The plot uses zero textures, zero additional lights, and zero moving objects. |
+| City contract and static discipline | [`FoldGallery`](src/MyZone.cpp) loads the portrait and creates three procedural textures, compiles static geometry, and registers colliders during `init()`. Draw calls use classic OpenGL and the SDK. The plot uses zero additional lights and zero moving objects. No core or camera code is changed. |
 
 ## Math in code
 

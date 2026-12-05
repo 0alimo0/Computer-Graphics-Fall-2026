@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <string_view>
+#include <stdexcept>
 
 namespace team06 {
 namespace {
@@ -13,7 +14,6 @@ using namespace palette;
 
 constexpr Placement kHall{{0.0f, 0.0f, -25.0f}};
 constexpr Placement kPrintRoom{{-25.5f, 0.0f, 5.0f}};
-constexpr Placement kStudio{{25.5f, 0.0f, 5.0f}};
 constexpr Placement kRibbonCourt{{0.0f, 0.0f, 24.0f}};
 constexpr Vec kLeftDoor{-2.0f, 0.18f, 12.2f};
 constexpr Vec kRightDoor{2.0f, 0.18f, 12.2f};
@@ -21,7 +21,6 @@ constexpr Vec kRightDoor{2.0f, 0.18f, 12.2f};
 constexpr float kPath = 0.036f;
 constexpr float kTerrace = 0.060f;
 constexpr float kFloor = 0.18f;
-constexpr float kStudioFloor = 0.14f;
 constexpr float kDoorSwing = 65.0f;
 
 // Geometry uses the OpenGL stack. Only init needs the matching CPU transforms
@@ -181,32 +180,94 @@ void hallRoof() {
     }
 }
 
-void paperInstallation(const Colliders& hall) {
-    struct Exhibit {
-        Placement pose;
-        Vec tint;
-    };
-    constexpr float deck = kFloor + 0.50f;
-    constexpr std::array<Exhibit, 5> sails{{
-        {{{-15.9f, deck, -1.0f}, 28, {5.6f, 4.5f, 5.0f}}, porcelain},
-        {{{-3.2f, deck, -3.2f}, 21, {4.6f, 4.0f, 3.3f}}, bronze},
-        {{{0.8f, deck, -4.8f}, -14, {7.9f, 6.1f, 6.5f}}, glaze},
-        {{{4.0f, deck, -5.8f}, -39, {4.5f, 3.65f, 4.3f}}, porcelain},
-        {{{15.5f, deck, 2.30f}, -27, {6.25f, 5.2f, 5.2f}}, clay},
+void surrealInterior(const Colliders& hall, const InteriorImages& images) {
+    constexpr float floor = kFloor + 0.026f;
+    const Vec charcoal{0.035f,0.028f,0.032f};
+    surface(-15.8f,floor-0.002f,0,21.7f,23.5f,charcoal);
+    {
+        MatrixFrame carpet;
+        glTranslatef(-15.8f,floor,0);
+        chevronFloor(21.7f,23.5f);
+    }
+    {
+        MatrixFrame rear;
+        glTranslatef(-15.8f,kFloor,-11.78f);
+        velvetCurtain(21.7f,6.65f);
+    }
+    {
+        MatrixFrame side;
+        glTranslatef(-26.48f,kFloor,0.05f);
+        glRotatef(90,0,1,0);
+        velvetCurtain(23.6f,8.0f);
+    }
+    constexpr std::array<Placement,3> chairs{{
+        {{-25.0f,kFloor,-6.4f},90,Vec{1.45f}},
+        {{-18.7f,kFloor,-10.15f},0,Vec{1.45f}},
+        {{-15.9f,kFloor,-10.15f},0,Vec{1.45f}}
     }};
-    solid(hall, {0.2f, deck - 0.25f, -4.50f}, {12.0f, 0.50f, 6.2f}, ink);
-    for (const float x : {-15.9f, 15.5f}) {
-        solid(hall, {x, deck - 0.25f, x < 0 ? -1.0f : 2.3f}, {5.6f, 0.50f, 4.5f}, ink);
+    for(const auto& pose : chairs) {
+        MatrixFrame chair;
+        pose.apply();
+        loungeChair();
+        hall.inside(pose).box({0,0.70f,0},{1.68f,1.4f,1.4f});
     }
-    block({0.25f, deck + 0.07f, -1.63f}, {1.24f, 0.14f, 0.27f}, bronze);
-    for (const auto& sail : sails) {
-        MatrixFrame part;
-        sail.pose.apply();
-        paperSail(sail.tint);
+    {
+        constexpr Placement pose{{-22.1f,kFloor,-6.6f},0,Vec{1.2f}};
+        MatrixFrame table;
+        pose.apply();
+        loungeTable();
+        hall.inside(pose).box({0,0.37f,0},{1.23f,0.74f,1.03f});
     }
+    solid(hall,{-11.6f,kFloor+0.29f,-10.45f},{1.9f,0.58f,1.6f},porcelain);
+    {
+        MatrixFrame statue;
+        glTranslatef(-11.6f,kFloor+0.58f,-10.45f);
+        glRotatef(-12,0,1,0);
+        glScalef(1.38f,1.38f,1.38f);
+        figureSculpture();
+        hall.box({-11.6f,2.1f,-10.45f},{1.7f,3.8f,1.5f});
+    }
+    {
+        MatrixFrame tree;
+        glTranslatef(-18.4f,kFloor,5.6f);
+        glRotatef(-12,0,1,0);
+        uncannyTree();
+        hall.box({-18.4f,kFloor+2.6f,5.6f},{0.7f,5.2f,0.7f});
+    }
+    {
+        MatrixFrame opening;
+        glTranslatef(-16.5f,3.9f,11.88f);
+        glRotatef(180,0,1,0);
+        wallVortex();
+    }
+    {
+        MatrixFrame portrait;
+        glTranslatef(0,3.4f,-12.06f);
+        framedImage(images.lynch,4.1f*823.0f/1024.0f,4.1f);
+    }
+    {
+        MatrixFrame illusion;
+        glTranslatef(15.7f,floor+0.002f,8.4f);
+        narrowingGallery();
+    }
+    facetedCeiling();
+    // Short overlapping boxes follow the tapered walls and low ceiling.
+    for(int i=0;i<24;++i) {
+        const float t=(i+0.5f)/24.0f, halfWidth=9.2f-7.2f*t;
+        const float roof=5.8f-2.6f*t-1.2f*std::sin(glm::pi<float>()*t);
+        hall.box({15.7f-halfWidth,3.3f,8.4f-17*t},{0.90f,6.4f,17.0f/24+0.02f});
+        hall.box({15.7f+(10.95f-halfWidth)*0.5f,floor+roof+0.3f,8.4f-17*t},
+                 {10.95f+halfWidth,0.60f,17.0f/24+0.02f});
+    }
+    hall.box({5.95f,3.4f,-1.57f},{0.35f,6.4f,21.14f});
+    hall.box({5.95f,3.4f,11.64f},{0.35f,6.4f,0.48f});
+    hall.box({5.95f,4.95f,10.2f},{0.35f,3.3f,2.4f});
+    hall.box({6.225f,3.4f,8.32f},{0.90f,6.4f,0.18f});
+    hall.box({16.55f,3.4f,-9.15f},{21.55f,6.4f,0.25f});
+    hall.box({20.175f,1.65f,-8.95f},{3.6f,3.0f,0.20f});
 }
 
-void exhibitionHall(const Colliders& site) {
+void exhibitionHall(const Colliders& site, const InteriorImages& images = {}) {
     MatrixFrame hall;
     kHall.apply();
     const Colliders walls = site.inside(kHall);
@@ -214,12 +275,21 @@ void exhibitionHall(const Colliders& site) {
     solid(walls, {0, kFloor * 0.5f, 0.85f}, {55.4f, kFloor, 29.6f}, limestone);
     solid(walls, {0, 4.2f, -12.4f}, {54.5f, 8.4f, 0.52f}, sand);
     for (const float side : {-1.0f, 1.0f}) {
-        solid(walls, {side * 26.95f, 4.2f, -0.15f}, {0.52f, 8.4f, 24.5f}, limestone);
-        solid(walls, {side * 15.0f, 2.27f, 12.15f}, {24.0f, 4.55f, 0.54f}, limestone);
-        block({side * 15.0f, 1.98f, 12.43f}, {22.7f, 2.9f, 0.07f}, side < 0 ? teal : glaze);
+        solid(walls,{side*26.95f,4.2f,-0.15f},{0.52f,8.4f,24.5f},limestone);
+        if(side>0) {
+            solid(walls, {15.0f, 2.27f, 12.15f}, {24.0f, 4.55f, 0.54f}, limestone);
+            block({15.0f, 1.98f, 12.43f}, {22.7f, 2.9f, 0.07f}, glaze);
+        } else {
+            // Four solids surround the recessed opening instead of filling it.
+            walls.box({-23.15f,4.2f,12.15f},{7.7f,8.4f,0.54f});
+            walls.box({-8.35f,4.2f,12.15f},{10.7f,8.4f,0.54f});
+            walls.box({-16.5f,0.55f,12.15f},{5.6f,1.1f,0.54f});
+            walls.box({-16.5f,7.55f,12.15f},{5.6f,1.7f,0.54f});
+        }
 
         for (int panel = 0; panel < 11; ++panel) {
             const float x = side * (6.05f + 1.81f * panel);
+            if(side<0 && std::abs(x+16.5f)<3.3f) continue;
             const float y = 2.20f + 0.27f * std::sin(panel * 0.53f);
             block({x, y, 12.73f}, {0.19f, 3.8f, 0.52f}, panel % 3 == 0 ? amber : bronze);
         }
@@ -228,12 +298,18 @@ void exhibitionHall(const Colliders& site) {
             solid(walls, {x, 2.62f, 14.9f}, {0.35f, 4.88f, 0.38f}, ink);
         }
     }
-    block({0, 5.05f, 13.66f}, {55.0f, 0.39f, 4.68f}, porcelain);
-    block({0, 4.89f, 15.95f}, {55.0f, 0.13f, 0.12f}, bronze);
-    block({0, 6.54f, 12.16f}, {54.8f, 2.98f, 0.65f}, teal);
+    // The canopy has a clear slot above the physical vortex recess.
+    for(const auto& span : {glm::vec2{-27.5f,-19.4f},glm::vec2{-13.6f,27.5f}}) {
+        const float middle=(span.x+span.y)*0.5f, width=span.y-span.x;
+        block({middle,5.05f,13.66f},{width,0.39f,4.68f},porcelain);
+        block({middle,4.89f,15.95f},{width,0.13f,0.12f},bronze);
+    }
+    block({13.5f,6.54f,12.16f},{27.0f,2.98f,0.65f},limestone);
+    block({-1.5f,6.54f,12.16f},{3.0f,2.98f,0.65f},limestone);
     block({0, 8.14f, 12.18f}, {55.3f, 0.34f, 0.85f}, porcelain);
     for (int pane = -13; pane <= 13; ++pane) {
         if (std::abs(pane) < 3) continue;
+        if(std::abs(pane*1.94f+16.5f)<3.3f) continue;
         block({pane * 1.94f, 6.60f, 12.52f}, {1.67f, 2.47f, 0.16f}, pane % 3 == 0 ? glaze : ink);
     }
     {
@@ -263,31 +339,9 @@ void exhibitionHall(const Colliders& site) {
     for (int row = -3; row <= 3; ++row) {
         surface(0, kFloor + 0.017f, row * 3.2f, 52.5f, 0.045f, bronze);
     }
-    for (int truss = -2; truss <= 2; ++truss) {
-        block({0, 8.23f, truss * 4.8f}, {53.5f, 0.39f, 0.15f}, ink);
-    }
-    for (int index = -4; index <= 4; ++index) {
-        if (std::abs(index) < 2) continue;
-        const float x = index * 5.45f;
-        block({x, 2.05f, -12.13f}, {3.51f, 3.46f, 0.15f}, porcelain);
-        display({{x, 1.8f, -12.01f}, 0, Vec{1.09f}}, (index + 4) % 4);
-    }
-    block({0.0f, 3.6f, -12.07f}, {16.2f, 6.8f, 0.22f}, teal);
-    for (int panel = -2; panel <= 2; ++panel) {
-        MatrixFrame mural;
-        glTranslatef(panel * 2.6f, 1.1f + 0.29f * panel, -11.72f);
-        glScalef(2.7f, 3.8f - 0.44f * std::abs(panel), 1.35f);
-        paperSail(panel % 2 == 0 ? porcelain : bronze);
-    }
-    paperInstallation(walls);
+    surrealInterior(walls, images);
     for (const float side : {-1.0f, 1.0f}) {
-        block({side * 9.0f, 8.33f, 0}, {0.27f, 0.45f, 24.4f}, bronze);
-        solid(walls, {side * 11.0f, 1.65f, 1.0f}, {0.30f, 3.0f, 9.5f}, sand);
-        for (int row = -1; row <= 1; ++row) {
-            display({{side * 10.82f, 1.70f, 1.0f + row * 2.85f}, -side * 90.0f,
-                     {0.96f, 0.95f, 1.0f}}, (row + 2) % 4);
-        }
-        const Placement rest{{side * 17.6f, kFloor, -5.10f}, 180.0f, Vec{1.12f}};
+        const Placement rest{{side * 3.2f, kFloor, -8.80f}, 180.0f, Vec{1.12f}};
         MatrixFrame bench;
         rest.apply();
         seat();
@@ -468,102 +522,84 @@ void printRoom(const Colliders& site) {
     }
 }
 
-void potteryWheel(const Colliders& studio, float x, float z) {
-    solid(studio, {x, 0.55f, z}, {1.43f, 0.82f, 1.4f}, ink);
-    block({x, 0.95f, z}, {1.6f, 0.14f, 1.52f}, bronze);
-    {
-        MatrixFrame disk;
-        glTranslatef(x, 1.02f, z);
-        color(sand);
-        shapes::cylinder(0.63f, 0.11f, 14);
-        glTranslatef(0, 0.11f, 0);
-        glScalef(0.38f, 0.31f, 0.38f);
-        ceramicVessel(9, clay, sand);
-    }
-    solid(studio, {x, 0.395f, z + 1.37f}, {0.45f, 0.51f, 0.45f}, ink);
-    {
-        MatrixFrame stool;
-        glTranslatef(x, 0.65f, z + 1.37f);
-        color(clay);
-        shapes::cylinder(0.39f, 0.12f, 10);
-    }
+void backroomsWall(const Colliders& site, const InteriorImages& images,
+                   const Vec& center, const Vec& size) {
+    texturedBlock(center,size,images.wallpaper,0.8f);
+    site.box(center,size);
+    block({center.x,kFloor+0.055f,center.z},{size.x+0.025f,0.11f,size.z+0.025f},
+          {0.48f,0.40f,0.20f});
 }
 
-void kiln(const Colliders& studio) {
-    constexpr Vec origin{4.65f, kStudioFloor, -3.68f};
-    studio.box(origin + Vec{0.0f, 1.15f, 0.0f}, {2.5f, 2.3f, 2.58f});
-    MatrixFrame furnace;
-    glTranslatef(origin.x, origin.y, origin.z);
-    color(clay);
-    shapes::cylinder(1.26f, 1.97f, 14);
-    for (float y : {0.09f, 0.59f, 1.88f}) {
-        MatrixFrame band;
-        glTranslatef(0, y, 0);
-        color(sand);
-        shapes::cylinder(1.282f, 0.052f, 14);
-    }
-    block({0, 0.91f, 1.18f}, {0.89f, 0.97f, 0.24f}, ink);
-    block({0, 0.92f, 1.32f}, {0.48f, 0.11f, 0.12f}, bronze);
-    glTranslatef(0, 1.96f, 0);
-    color(clay);
-    shapes::cone(1.28f, 0.73f, 14);
-    glTranslatef(0.05f, 0.40f, 0);
-    color(ink);
-    shapes::cylinder(0.22f, 0.93f, 10);
+void fluorescent(float x,float y,float z,float width,float depth) {
+    block({x,y+0.035f,z},{width+0.08f,0.07f,depth+0.08f},{0.48f,0.46f,0.30f});
+    glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT);
+    glDisable(GL_LIGHTING);
+    surface(x,y-0.007f,z,width,depth,{0.96f,1.0f,0.80f});
+    glPopAttrib();
 }
 
-void makingStudio(const Colliders& site) {
-    MatrixFrame building;
-    kStudio.apply();
-    const Colliders studio = site.inside(kStudio);
-    solid(studio, {0, kStudioFloor * 0.5f, 0}, {17.4f, kStudioFloor, 17.4f}, sand);
-    medallion(0, 0.149f, 0, 8.55f, limestone, 48);
-    medallion(0, 0.154f, 0, 8.30f, bronze, 48);
-    medallion(0, 0.161f, 0, 8.20f, porcelain, 48);
-    medallion(0, 0.168f, 0, 2.36f, glaze, 36);
-    medallion(0, 0.175f, 0, 2.22f, limestone, 36);
-    studioRoof();
+void backrooms(const Colliders& site, const InteriorImages& images) {
+    constexpr float height=2.85f, wallY=kFloor+height*0.5f;
+    texturedBlock({25.6f,kFloor*0.5f,17.5f},{18.4f,kFloor,43.0f},images.carpet,1.6f);
+    site.box({25.6f,kFloor*0.5f,17.5f},{18.4f,kFloor,43.0f});
+    texturedBlock({25.6f,3.15f,17.5f},{18.6f,0.24f,43.2f},images.ceiling,1.0f/1.1f);
+    site.box({25.6f,3.15f,17.5f},{18.6f,0.24f,43.2f});
+    const auto wall = [&](const Vec& center,const Vec& size) {
+        backroomsWall(site,images,center,size);
+    };
+    wall({16.4f,wallY,17.5f},{0.24f,height,43.0f});
+    wall({34.8f,wallY,17.5f},{0.24f,height,43.0f});
+    wall({25.6f,wallY,-4.0f},{18.4f,height,0.24f});
+    wall({19.275f,wallY,39.0f},{5.75f,height,0.24f});
+    wall({29.675f,wallY,39.0f},{10.25f,height,0.24f});
+    wall({23.35f,2.9f,39.0f},{2.4f,0.62f,0.24f});
+    for(float x : {22.10f,24.60f})
+        block({x,1.46f,39.15f},{0.10f,2.58f,0.08f},{0.72f,0.60f,0.32f});
+    block({23.35f,2.81f,39.15f},{2.60f,0.12f,0.08f},{0.72f,0.60f,0.32f});
+    block({23.35f,3.02f,39.65f},{4.0f,0.12f,1.5f},sand);
+    pavers(24.0f,40.8f,15.0f,3.1f,6,2);
 
-    for (int bay = 0; bay < 8; ++bay) {
-        const float a = glm::radians(22.5f + 45.0f * bay);
-        const float x = 6.43f * std::sin(a);
-        const float z = 6.43f * std::cos(a);
-        solid(studio, {x, 2.52f, z}, {0.27f, 4.70f, 0.27f}, ink);
-        block({x, 0.37f, z}, {0.46f, 0.42f, 0.46f}, bronze);
-        MatrixFrame rafter;
-        glRotatef(22.5f + 45.0f * bay, 0, 1, 0);
-        glTranslatef(0, 4.89f, 5.54f);
-        glRotatef(8.75f, 1, 0, 0);
-        block({}, {0.16f, 0.14f, 4.74f}, bronze);
-    }
-    block({0, 3.98f, 6.06f}, {3.48f, 1.0f, 0.21f}, teal);
-    block({0, 4.51f, 6.05f}, {5.33f, 0.13f, 0.18f}, ink);
-    label({0, 3.98f, 6.20f}, "CLAY");
-
-    // The rear screen shelters the drying shelves while leaving the sides open.
-    for (int slat = -11; slat <= 11; ++slat) {
-        block({slat * 0.50f, 1.87f, -5.71f}, {0.11f, 3.42f, 0.17f}, teal);
-    }
-    solid(studio, {0, 0.33f, -5.71f}, {11.18f, 0.36f, 0.36f}, teal);
-    solid(studio, {0, 2.14f, -5.71f}, {11.18f, 3.27f, 0.11f}, glaze * 0.65f);
-    constexpr std::array<Vec, 3> slips{clay, teal, sand};
-    for (int tier = 0; tier < 2; ++tier) {
-        const float y = 0.84f + tier * 0.78f;
-        solid(studio, {-3.50f, y, -4.91f}, {4.38f, 0.09f, 0.94f}, bronze);
-        for (int vessel = 0; vessel < 4; ++vessel) {
-            MatrixFrame ceramic;
-            glTranslatef(-5.02f + 1.00f * vessel, y + 0.047f, -4.89f);
-            const float size = 0.30f + 0.045f * (vessel % 3);
-            glScalef(size, tier == 0 ? size + 0.08f : size - 0.045f, size);
-            ceramicVessel(9, slips[(vessel + tier) % slips.size()], limestone * 0.89f);
+    // A deterministic spanning tree makes every maze cell reachable.
+    constexpr int columns=4,rows=9,cells=columns*rows;
+    std::array<unsigned char,cells> passages{};
+    std::array<bool,cells> visited{};
+    std::array<int,cells> stack{};
+    constexpr std::array<int,4> dx{0,1,0,-1}, dz{-1,0,1,0};
+    unsigned seed=6026;
+    int top=0;
+    stack[0]=3;
+    visited[3]=true;
+    while(top>=0) {
+        const int cell=stack[top],x=cell%columns,z=cell/columns;
+        seed=seed*1664525u+1013904223u;
+        const int first=static_cast<int>((seed>>16)%4);
+        bool advanced=false;
+        for(int trial=0;trial<4;++trial) {
+            const int d=(first+trial)%4, nx=x+dx[d], nz=z+dz[d];
+            if(nx<0 || nx>=columns || nz<0 || nz>=rows) continue;
+            const int next=nz*columns+nx;
+            if(visited[next]) continue;
+            passages[cell]|=static_cast<unsigned char>(1u<<d);
+            passages[next]|=static_cast<unsigned char>(1u<<((d+2)%4));
+            visited[next]=true;
+            stack[++top]=next;
+            advanced=true;
+            break;
         }
+        if(!advanced) --top;
     }
-    for (const float x : {-5.62f, -1.38f}) {
-        solid(studio, {x, 0.90f, -4.92f}, {0.16f, 1.54f, 0.91f}, ink);
+    constexpr float cellWidth=4.5f,cellDepth=42.6f/rows;
+    for(int row=0;row<rows;++row) for(int column=0;column<columns;++column) {
+        const int cell=row*columns+column;
+        const float x=16.6f+(column+0.5f)*cellWidth;
+        const float z=-3.8f+(row+0.5f)*cellDepth;
+        if(column+1<columns && !(passages[cell]&(1u<<1)))
+            wall({x+cellWidth*0.5f,wallY,z},{0.22f,height,cellDepth+0.22f});
+        if(row+1<rows && !(passages[cell]&(1u<<2)))
+            wall({x,wallY,z+cellDepth*0.5f},{cellWidth+0.22f,height,0.22f});
+        if(cell!=7 && cell!=19 && cell!=30)
+            fluorescent(x+(row%2 ? 0.40f : -0.35f),3.025f,z,1.20f,0.58f);
     }
-    potteryWheel(studio, -3.55f, 1.5f);
-    potteryWheel(studio, 3.55f, 1.5f);
-    kiln(studio);
 }
 
 void ribbonCourt(const Colliders& site) {
@@ -650,28 +686,6 @@ void mosaicCourt(const Colliders& site) {
     }
 }
 
-void basin(const Colliders& site, float x, float z) {
-    constexpr float width = 13.0f;
-    constexpr float depth = 15.0f;
-    solid(site, {x, 0.21f, z}, {width, 0.42f, depth}, teal);
-    surface(x, 0.432f, z, width - 0.50f, depth - 0.50f, glaze);
-    for (const float side : {-1.0f, 1.0f}) {
-        block({x + side * (width - 0.25f) * 0.5f, 0.455f, z}, {0.25f, 0.14f, depth}, porcelain);
-        block({x, 0.455f, z + side * (depth - 0.25f) * 0.5f}, {width - 0.50f, 0.14f, 0.25f}, porcelain);
-    }
-    for (int stripe = -3; stripe <= 3; ++stripe) {
-        surface(x + 0.32f * stripe, 0.438f, z + 1.76f * stripe, 9.2f - 0.42f * std::abs(stripe),
-                0.035f, porcelain * 0.76f);
-    }
-    for (const float side : {-1.0f, 1.0f}) {
-        medallion(x + side * 2.80f, 0.445f, z - side * 3.7f, 1.15f, ink, 18);
-        MatrixFrame vessel;
-        glTranslatef(x + side * 2.80f, 0.445f, z - side * 3.7f);
-        glScalef(0.92f, 1.28f, 0.92f);
-        ceramicVessel();
-    }
-}
-
 void outdoorExhibits(const Colliders& site) {
     constexpr std::array<Placement, 6> displays{{
         {{-12.9f, 0.06f, 35.0f}, 17, {1.17f, 1.10f, 1}},
@@ -700,6 +714,7 @@ void furniture(const PlotInfo& plot, const Colliders& site) {
         {{-12.1f, kTerrace, -43.2f}, 170, Vec{1.15f}}, {{12.1f, kTerrace, -43.2f}, 190, Vec{1.15f}},
     }};
     for (const Placement& pose : seats) {
+        if(pose.position.x>17.0f && pose.position.z>15.0f) continue;
         MatrixFrame frame;
         pose.apply();
         seat();
@@ -731,6 +746,7 @@ void gardens(const PlotInfo& plot, const Colliders& site) {
     }};
     for (const float side : {-1.0f, 1.0f}) {
         for (std::size_t i = 0; i < treeBeds.size(); ++i) {
+            if(side>0 && (i==0 || i==1 || i==2 || i==4)) continue;
             const float x = side * (edge - treeBeds[i].inset);
             const float z = treeBeds[i].z;
             const float skew = side * (13.0f + 24.0f * static_cast<float>(i));
@@ -738,6 +754,8 @@ void gardens(const PlotInfo& plot, const Colliders& site) {
             surface(x, 0.487f, z, 4.93f, 3.83f, olive * 0.75f);
             for (const float plant : {-1.15f, 1.15f}) {
                 const bool taller = plant * side > 0;
+                // One tree per bed leaves rendering time for the indoor installations.
+                if (!taller) continue;
                 const float scale = (taller ? 1.0f : 0.89f) - 0.04f * (i % 3);
                 const Placement pose{{x + plant, 0.49f, z + 0.26f * plant}, skew + 41.0f * plant,
                                      Vec{scale}};
@@ -754,6 +772,7 @@ void gardens(const PlotInfo& plot, const Colliders& site) {
             {24.7f, 39.9f}, {29.0f, 21.25f}, {14.9f, -45.5f},
         }};
         for (const auto& bed : beds) {
+            if(side>0 && bed.y>18.0f && bed.y<42.0f) continue;
             const float x = side * bed.x;
             const float z = bed.y;
             solid(site, {x, 0.18f, z}, {5.8f, 0.36f, 2.3f}, clay);
@@ -770,15 +789,38 @@ void gardens(const PlotInfo& plot, const Colliders& site) {
     }
 }
 
-void drawSite(const PlotInfo& plot, Context* context) {
+GLuint makeBackroomsTexture(Context& context, int kind) {
+    constexpr int size=128;
+    std::array<unsigned char,size*size*4> pixels{};
+    const Vec base = kind==0 ? Vec{0.69f,0.61f,0.31f}
+        : kind==1 ? Vec{0.47f,0.41f,0.24f} : Vec{0.72f,0.69f,0.49f};
+    for(int y=0;y<size;++y) for(int x=0;x<size;++x) {
+        unsigned hash=static_cast<unsigned>(x*73856093u)^static_cast<unsigned>(y*19349663u);
+        hash=(hash^(hash>>13))*1274126177u;
+        float shade=0.93f+static_cast<float>(hash%101)/1000;
+        if(kind==0) {
+            const float diamond=std::abs((x%32)-16)/16.0f+std::abs((y%64)-32)/32.0f;
+            if(std::abs(diamond-0.86f)<0.09f) shade*=0.84f;
+            if(x%16<2) shade*=0.97f;
+        } else if(kind==1) {
+            shade+=0.06f*std::sin(x*0.14f)*std::cos(y*0.11f);
+        } else if(x%64<2 || y%64<2) shade*=0.68f;
+        const std::size_t index=static_cast<std::size_t>((y*size+x)*4);
+        for(int channel=0;channel<3;++channel)
+            pixels[index+channel]=static_cast<unsigned char>(std::clamp(base[channel]*shade,0.0f,1.0f)*255);
+        pixels[index+3]=255;
+    }
+    return context.createTexture(size,size,pixels.data());
+}
+
+void drawSite(const PlotInfo& plot, Context* context, const InteriorImages& images = {}) {
     const Colliders colliders(context);
     grounds(plot);
-    exhibitionHall(colliders);
+    exhibitionHall(colliders, images);
     printRoom(colliders);
-    makingStudio(colliders);
+    backrooms(colliders, images);
     ribbonCourt(colliders);
     mosaicCourt(colliders);
-    basin(colliders, 25.7f, 30.8f);
     outdoorExhibits(colliders);
     furniture(plot, colliders);
     gardens(plot, colliders);
@@ -790,22 +832,35 @@ class FoldGallery final : public Zone {
 public:
     ~FoldGallery() override {
         if (scenery_) glDeleteLists(scenery_, 1);
+        if (images_.lynch) glDeleteTextures(1, &images_.lynch);
+        if (images_.wallpaper) glDeleteTextures(1, &images_.wallpaper);
+        if (images_.carpet) glDeleteTextures(1, &images_.carpet);
+        if (images_.ceiling) glDeleteTextures(1, &images_.ceiling);
     }
 
     void init(Context& context) override {
+        TextureOptions options;
+        options.repeat = false;
+        images_.lynch = context.loadTexture("assets/david-lynch.png", options);
+        images_.wallpaper = makeBackroomsTexture(context,0);
+        images_.carpet = makeBackroomsTexture(context,1);
+        images_.ceiling = makeBackroomsTexture(context,2);
+        if (!images_.lynch || !images_.wallpaper || !images_.carpet || !images_.ceiling)
+            throw std::runtime_error("An interior texture could not be created or loaded");
         scenery_ = glGenLists(1);
         if (scenery_) glNewList(scenery_, GL_COMPILE);
-        drawSite(context.plot(), &context);
+        drawSite(context.plot(), &context, images_);
         if (scenery_) glEndList();
     }
 
     void draw(const Context& context) const override {
         if (scenery_) glCallList(scenery_);
-        else drawSite(context.plot(), nullptr);
+        else drawSite(context.plot(), nullptr, images_);
     }
 
 private:
     GLuint scenery_ = 0;
+    InteriorImages images_;
 };
 
 }  // namespace team06
