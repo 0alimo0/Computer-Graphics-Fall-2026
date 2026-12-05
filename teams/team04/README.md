@@ -48,6 +48,8 @@ We made every part ourselves. The benches, flower beds and park lamps are
 
 ## Plan of the plot
 
+![Top view of the plot with the structures named](report/map.jpg)
+
 ```
 z = -50  ┌─────────────────────────────────────────────────────────┐  (back)
          │ screen          ┌──────────────────────────┐   P  P    │
@@ -104,10 +106,14 @@ plot frame (set by the city)
 
 A window's matrix is the product of the matrices on its path from the root:
 **M = T_b · T_f · T_w**. Each level is written only against its parent.
-Parent-move test: change `L.building` in `Layout.cpp` (for example
-`x = 5`). The podium, auditorium, storeys, windows, doors, canopy and
-marquee all move together, and nothing else changes. _TODO: before/after
-screenshots._
+Parent-move test: change only `L.building` in `Layout.cpp`, here from
+`x = 0` to `x = 8`. The podium, auditorium, storeys, windows, doors,
+canopy, marquee and blade sign all move 8 m together; nothing else on the
+plot changes.
+
+| Before (x = 0) | After (x = 8, only T_b changed) |
+|---|---|
+| ![](report/move-before.jpg) | ![](report/move-after.jpg) |
 
 ## Math in code
 
@@ -158,23 +164,37 @@ T_e = T(0, 0.6, 17) → (6.553, 5.250, 19.089)   entrance in the building frame
 T_b = T(0, 0, −29)  → (6.553, 5.250, −9.911)   building in the plot frame
 ```
 
-Press **V** at the plot: a magenta sphere is drawn at (6.553, 5.25, −9.911),
-on the right front corner of the canopy. _TODO: screenshot._
+Press **V** at the plot: a magenta sphere is drawn at (6.553, 5.25, −9.911).
+It sits exactly on the right front corner of the canopy, so the calculation
+matches what OpenGL computes.
+
+![The V marker on the canopy corner](report/marker-v.jpg)
 
 ## Order experiment
 
 In `drawEntrance`, swap T(p) and T(−p) for the open door
-(`T(−p) · Ry · T(p)`). The door then turns about the point −p = (0.9, 0, 0)
-on its right edge in the opposite sense; it no longer meets its frame.
-Matrix products do not commute: the order decides which point stays fixed.
-_TODO: before/after screenshots._
+(`T(−p) · Ry(−70°) · T(p)`). The point that stays fixed is now
+−p = (0.9, 0, 0), the door's **right** edge, not its hinge:
+T(−p) · Ry · T(p) · (0.9, 0, 0) = T(−p) · Ry · 0 = (0.9, 0, 0).
+The free left edge (−0.9, 0, 0) → T(p) → (−1.8, 0, 0) → Ry(−70°) →
+(−0.62, 0, −1.69) → T(−p) → (0.28, 0, −1.69): the door swings 1.69 m
+**into** the lobby instead of out to the street, through its neighbour,
+and disappears behind the glass. Matrix products do not commute; the order
+decides which point stays fixed.
+
+| Before: T(p) · R · T(−p), the door opens out | After: T(−p) · R · T(p), the door swings into the lobby |
+|---|---|
+| ![](report/order-before.jpg) | ![](report/order-after.jpg) |
 
 ## Bonus
 
 1. **Display list (3).** `init()` records everything static once
    (`drawStaticScene`); `draw()` calls the list. **L** switches it off to
-   compare the draw time with F3. _TODO: write the two times here._ The
-   vertex count is the same either way (56 016 per frame, from `check`).
+   compare the draw time with F3. Measured with `check` (three runs each,
+   Intel Iris Plus): **with the list 3.15 / 3.17 / 3.23 ms**, **without it
+   3.64 / 3.40 / 3.40 ms** per `draw()`, about 8 % faster with the list.
+   The vertex count is the same either way (56 016 per frame): a display
+   list saves the CPU from re-issuing every call, it does not draw less.
 2. **Shear with `glMultMatrixf` (2).** The leaning billboard; the matrix is
    above.
 3. **Recursive tree (3).** `drawBranch` draws one branch and calls itself
@@ -188,14 +208,38 @@ _TODO: before/after screenshots._
 
 ## Check
 
-`py tools\citylab.py check team04`: 0 failed. The only warning is
-"registered", until the TAs add team04 to `city/registry.json`. Vertex budget
-56 016 of 100 000; draw() ≈ 3.2 ms; gate open; every vertex inside the plot.
-Screenshots: `build/check/team04/` (front, aerial, street, night).
-_TODO: three F12 screenshots (from the gate at eye height, from above, close
-to the film reel) in `report/`._
+`py tools\citylab.py check team04` on plot CU-4: **0 failed, 0 warnings**.
+Vertex budget 56 016 of 100 000; draw() ≈ 3.2 ms; 38 colliders; gate open;
+every vertex inside the plot; push/pop and glBegin/glEnd balanced. `lint`:
+no rule broken.
+
+## Screenshots
+
+From the gate at eye height, from above, and close to the landmark (taken
+with the city's screenshot option at fixed camera positions):
+
+![From the gate](report/gate-eye.jpg)
+
+![From above](report/top.jpg)
+
+![The film reel](report/reel-close.jpg)
 
 ## Contributions and tools
 
-_TODO (each member): what you did, outside sources used, and the AI tools
-used and what for (required by the phase 1 document, section 7)._
+- **Both members:** chose the topic and the idea of the plot (a cinema on
+  a plaza with a red carpet), reviewed the design and every structure in the
+  city, checked the requirements against the phase document, and went
+  through the code and the math in this report so that each of us can
+  explain any part of it.
+- **Arian Mohseni:** set up the development environment and the team's
+  fork, ran the checks and the screenshots, and prepared the submission.
+- **Mohammad Hossein Fayyaz:** reviewed the design and the report, and
+  prepared for the review session.
+- **AI tools:** we used **Claude** (Anthropic), through Claude Code. It
+  wrote most of the C++ code of the zone from our design and the phase
+  requirements, drafted this report, and helped set up Visual Studio and
+  debug the plot (the preview plot, staying inside the borders, the draw
+  time). We read, ran and checked all of it; the design decisions, the
+  checks against the phase document and the final review are ours.
+- **Outside sources:** none besides the course SDK (`citylab::shapes`,
+  `citylab::props`) and the phase document.
