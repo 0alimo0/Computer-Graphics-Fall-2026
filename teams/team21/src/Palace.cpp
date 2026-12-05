@@ -19,6 +19,13 @@ constexpr Color dialStone{0.80f, 0.67f, 0.43f};
 constexpr Color windowStone{0.58f, 0.54f, 0.47f};
 constexpr Color stoneGlow = warmWhite(0.23f);
 constexpr Color clockGlow = warmWhite(0.39f);
+constexpr float embeddedBack = -0.16f;
+
+void surface(glm::vec3 a, glm::vec3 b, glm::vec3 c, glm::vec3 d) {
+    const auto normal = glm::normalize(glm::cross(b - a, c - a));
+    glNormal3f(normal.x, normal.y, normal.z);
+    for (const glm::vec3 point : {a, b, c, d}) glVertex3f(point.x, point.y, point.z);
+}
 
 struct ProfilePoint {
     float x, y;
@@ -33,8 +40,9 @@ void vertex(ProfilePoint point, float z) {
     glVertex3f(point.x, point.y, z);
 }
 
-// Extrude the curved upper trim. The two vertical jambs meet its end caps.
-void archCap(float inner, float outer, float spring, float depth, int segments) {
+// Caps for the clock brow are closed. Window trim terminates inside the masonry.
+void archCap(float inner, float outer, float spring, float depth, int segments, bool wallMounted = false) {
+    const float back = wallMounted ? embeddedBack : 0;
     glBegin(GL_QUADS);
     for (int i = 0; i < segments; ++i) {
         const auto a = archPoint(i, inner, spring, segments);
@@ -44,20 +52,24 @@ void archCap(float inner, float outer, float spring, float depth, int segments) 
 
         glNormal3f(0, 0, 1);
         vertex(a, depth); vertex(d, depth); vertex(c, depth); vertex(b, depth);
-        glNormal3f(0, 0, -1);
-        vertex(b, 0); vertex(c, 0); vertex(d, 0); vertex(a, 0);
+        if (!wallMounted) {
+            glNormal3f(0, 0, -1);
+            vertex(b, back); vertex(c, back); vertex(d, back); vertex(a, back);
+        }
 
         const float middle = pi * (i + 0.5f) / segments;
         glNormal3f(std::cos(middle), std::sin(middle), 0);
-        vertex(d, 0); vertex(c, 0); vertex(c, depth); vertex(d, depth);
+        vertex(d, back); vertex(c, back); vertex(c, depth); vertex(d, depth);
         glNormal3f(-std::cos(middle), -std::sin(middle), 0);
-        vertex(a, depth); vertex(b, depth); vertex(b, 0); vertex(a, 0);
+        vertex(a, depth); vertex(b, depth); vertex(b, back); vertex(a, back);
     }
-    glNormal3f(0, -1, 0);
-    for (float side : {1.0f, -1.0f}) {
-        const ProfilePoint left{side > 0 ? inner : -outer, spring};
-        const ProfilePoint right{side > 0 ? outer : -inner, spring};
-        vertex(left, 0); vertex(right, 0); vertex(right, depth); vertex(left, depth);
+    if (!wallMounted) {
+        glNormal3f(0, -1, 0);
+        for (float side : {1.0f, -1.0f}) {
+            const ProfilePoint left{side > 0 ? inner : -outer, spring};
+            const ProfilePoint right{side > 0 ? outer : -inner, spring};
+            vertex(left, back); vertex(right, back); vertex(right, depth); vertex(left, depth);
+        }
     }
     glEnd();
 }
@@ -78,11 +90,18 @@ void archedOpening(bool doorway, int segments) {
     glVertex3f(inner, spring, 0.025f); glVertex3f(-inner, spring, 0.025f);
     glEnd();
     color(trim);
-    archCap(inner, outer, spring, depth, segments);
+    archCap(inner, outer, spring, depth, segments, true);
+    glBegin(GL_QUADS);
     for (float side : {-1.0f, 1.0f}) {
-        box(side * (inner + outer) / 2, spring / 2, depth / 2,
-            outer - inner, spring, depth, trim);
+        const float left = side < 0 ? -outer : inner;
+        const float right = side < 0 ? -inner : outer;
+        surface({left, 0, depth}, {right, 0, depth}, {right, spring, depth}, {left, spring, depth});
+        surface({left, 0, embeddedBack}, {left, 0, depth},
+                {left, spring, depth}, {left, spring, embeddedBack});
+        surface({right, 0, depth}, {right, 0, embeddedBack},
+                {right, spring, embeddedBack}, {right, spring, depth});
     }
+    glEnd();
     box(0, 0, 0.12f, 1.52f, 0.14f, 0.34f, trim);
     // Mullions lie on the glazing and only need their exposed front faces.
     color(baseStone);
@@ -130,11 +149,6 @@ constexpr std::array<WingStation, 6> wingStations{{
 }};
 constexpr std::array<float, 3> wingFloors{1.23f, 4.12f, 7.65f};
 
-void surface(glm::vec3 a, glm::vec3 b, glm::vec3 c, glm::vec3 d) {
-    const auto normal = glm::normalize(glm::cross(b - a, c - a));
-    glNormal3f(normal.x, normal.y, normal.z);
-    for (const glm::vec3 point : {a, b, c, d}) glVertex3f(point.x, point.y, point.z);
-}
 
 WingStation wingStation(int index, float side, float lip) {
     const int last = static_cast<int>(wingStations.size()) - 1;
