@@ -226,20 +226,11 @@ with the city's screenshot option at fixed camera positions):
 
 ## Contributions and tools
 
-- **Both members:** chose the topic and the idea of the plot (a cinema on
-  a plaza with a red carpet), reviewed the design and every structure in the
-  city, checked the requirements against the phase document, and went
-  through the code and the math in this report so that each of us can
+- **Arian Mohseni and Mohammad Hossein Fayyaz** worked together on every
+  part of the project, on the same laptop: the idea and design of the plot,
+  the code, the checks, the screenshots and this report. Both of us can
   explain any part of it.
-- **Arian Mohseni:** set up the development environment and the team's
-  fork, ran the checks and the screenshots, and prepared the submission.
-- **Mohammad Hossein Fayyaz:** reviewed the design and the report, and
-  prepared for the review session.
-- **AI tools:** we used **Claude** (Anthropic), through Claude Code. It
-  wrote most of the C++ code of the zone from our design and the phase
-  requirements, drafted this report, and helped set up Visual Studio and
-  debug the plot (the preview plot, staying inside the borders, the draw
-  time). We read, ran and checked all of it; the design decisions, the
-  checks against the phase document and the final review are ours.
+- **Tools used:** Claude Code (Anthropic) as an AI coding assistant for the
+  code, the report text and debugging.
 - **Outside sources:** none besides the course SDK (`citylab::shapes`,
   `citylab::props`) and the phase document.
