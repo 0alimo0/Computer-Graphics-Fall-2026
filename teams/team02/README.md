@@ -119,7 +119,7 @@ shapes::sphere(0.04f, 8, 6);
 glPopMatrix();
 ```
 
-![vertex](report/vertex.png)
+![vertex](report/vertex.jpg)
 
 ### Order experiment
 
@@ -127,8 +127,8 @@ glPopMatrix();
 
 Swapped, $T(0,y,R)\,R_y(30k)$ turns each panel about its own centre and then moves all of them to the same point. The ring disappears and 11 panels cross each other at the entrance, because matrix multiplication is not commutative.
 
-![before](report/order_before.png)
-![after](report/order_after.png)
+![before](report/order_before.jpg)
+![after](report/order_after.jpg)
 
 ### City compatibility
 
@@ -161,10 +161,10 @@ P(\phi,\theta) = R_y(-\theta)\,(r\sin\phi,\; r\cos\phi,\; 0)^T = (r\sin\phi\cos\
 
 ### Screenshots
 
-![gate](report/gate.png)
-![top](report/top.png)
-![atom](report/atom.png)
-![museum](report/museum.png)
+![gate](report/gate.jpg)
+![top](report/top.jpg)
+![atom](report/atom.jpg)
+![museum](report/museum.jpg)
 
 ### Contributions and AI tools
 
