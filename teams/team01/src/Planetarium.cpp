@@ -96,7 +96,7 @@ void drawShadePanel() {
     glEnd();
 }
 
-void drawLobby(const TransformDemo& demo) {
+void drawLobby() {
     // Ticket counter and the opposite display bank leave the central aisle open.
     tint(navy);
     box(-4.65f, 0.66f, 12.62f, 2.85f, 1.08f, 1.17f);
@@ -112,6 +112,9 @@ void drawLobby(const TransformDemo& demo) {
     for (const float x : {3.55f, 5.89f}) {
         box(x, shadeAnchor.y + shadeHinge.y, 16.17f, 0.12f, 0.12f, 0.55f);
     }
+}
+
+void drawShade(const TransformDemo& demo) {
     glPushMatrix();
     glTranslatef(shadeAnchor.x, shadeAnchor.y, shadeAnchor.z);
     if (demo.swappedOrder) {
@@ -288,7 +291,7 @@ void drawLobbyShell() {
 
 }  // namespace
 
-void drawPlanetarium(const TransformDemo& demo) {
+void drawPlanetarium() {
     glPushMatrix();
     glTranslatef(0.0f, 0.0f, theaterZ);
     tint(navy);
@@ -302,8 +305,10 @@ void drawPlanetarium(const TransformDemo& demo) {
     drawStarCeiling();
     glPopMatrix();
     drawLobbyShell();
-    drawLobby(demo);
+    drawLobby();
 }
+
+void drawPlanetariumShade(const TransformDemo& demo) { drawShade(demo); }
 
 void addPlanetariumColliders(citylab::Context& ctx, const PlotLayout& layout) {
     const float x = layout.planetariumX, z = layout.planetariumZ;

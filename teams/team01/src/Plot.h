@@ -53,7 +53,8 @@ struct TransformDemo {
     bool swappedOrder = false;
 };
 
-void drawPlanetarium(const TransformDemo& demo);
+void drawPlanetarium();
+void drawPlanetariumShade(const TransformDemo& demo);
 void addPlanetariumColliders(citylab::Context& ctx, const PlotLayout& layout);
 
 }  // namespace team01
