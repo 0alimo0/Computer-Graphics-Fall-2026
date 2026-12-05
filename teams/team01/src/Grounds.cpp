@@ -75,13 +75,52 @@ void drawMeridianPavilion(float z) {
     glPopMatrix();
 }
 
+constexpr float viewingPadRadius = 3.52f;
+
+void drawViewingTelescope(float x, float z, float yaw) {
+    glPushMatrix();
+    glTranslatef(x, 0.0f, z);
+    glRotatef(yaw, 0.0f, 1.0f, 0.0f);
+    tint(limestone);
+    shapes::cylinder(viewingPadRadius, 0.12f, 30);
+    tint(navy);
+    disk(0.0f, 0.126f, 0.0f, 3.23f, 30);
+    tint(bronze);
+    ring(2.84f, 2.91f, 0.13f, 30);
+    glTranslatef(0.0f, 0.12f, 0.0f);
+    tint(limestone);
+    shapes::cylinder(0.54f, 0.19f, 16);
+    tint(navy);
+    shapes::cylinder(0.19f, 1.49f, 12);
+    for (const float side : {-1.0f, 1.0f}) {
+        box(side * 0.28f, 1.43f, 0.0f, 0.16f, 0.54f, 0.24f);
+    }
+
+    glTranslatef(0.0f, 1.64f, 0.0f);
+    glRotatef(54.0f, 1.0f, 0.0f, 0.0f);
+    glTranslatef(0.0f, -0.75f, 0.0f);
+    tint(limestone);
+    shapes::cylinder(0.215f, 1.62f, 16);
+    glTranslatef(0.0f, 1.55f, 0.0f);
+    tint(bronze);
+    shapes::cylinder(0.27f, 0.20f, 16);
+    glTranslatef(0.0f, 0.201f, 0.0f);
+    tint(teal);
+    shapes::disk(0.20f, 16);
+    glPopMatrix();
+}
+
 }  // namespace
 
 void drawCampusGrounds(const PlotLayout& layout) {
     drawMeridianPavilion(layout.pavilionZ);
+    drawViewingTelescope(layout.observatoryX - 7.1f, layout.pavilionZ, -30.0f);
+    drawViewingTelescope(layout.observatoryX + 4.5f, layout.pavilionZ, 28.0f);
 }
 
 void addCampusColliders(Context& ctx, const PlotLayout& layout) {
+    collider(ctx, layout.observatoryX - 7.1f, layout.pavilionZ, 1.28f, 1.40f, 2.50f);
+    collider(ctx, layout.observatoryX + 4.5f, layout.pavilionZ, 1.28f, 1.40f, 2.50f);
     for (const float x : {-pavilionColumnX, pavilionColumnX}) {
         for (const float z : {-pavilionColumnZ, 0.0f, pavilionColumnZ}) {
             collider(ctx, x, layout.pavilionZ + z, 0.66f, 0.66f, 4.45f);
