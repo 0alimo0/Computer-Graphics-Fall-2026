@@ -2,8 +2,8 @@
 
 | Name | Student ID | GitHub login |
 | --- | --- | --- |
-| Pending member details | | |
-| Pending member details | | |
+| ali mohammadi | 40231048 | 0alimo0 |
+| elnaz baharvand | 40231009 | blep555 |
 
 **Plot CU-1 · Culture & Education · 80 × 100 m.** From the street gate, the promenade passes between a solar system garden and a constellation court. The pale observatory and dark blue planetarium anchor the campus. The path between them leads to an open stargazing pavilion, and the rear loop connects two outdoor telescopes. Bronze, blue and stone repeat throughout the site, from the sundial and plaza furniture to the two domes.
 
