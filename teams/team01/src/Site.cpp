@@ -173,8 +173,8 @@ void drawSolarSystemSculpture(float x, float z) {
 }
 
 void drawFountainJet() {
-    constexpr int segments = 12;
-    constexpr int sides = 6;
+    constexpr int segments = 9;
+    constexpr int sides = 5;
     constexpr float reach = 2.04f;
     constexpr float startY = 1.15f;
     constexpr float rise = 1.05f;
@@ -214,13 +214,13 @@ void drawFountain(float z) {
     shapes::disk(2.49f, 40);
     glColor3f(0.43f, 0.77f, 0.84f);
     for (const float radius : {0.8f, 1.42f, 2.35f}) {
-        shapes::torus(radius, 0.017f, 32, 5);
+        shapes::torus(radius, 0.022f, 24, 4);
     }
     glColor3f(0.40f, 0.48f, 0.51f);
     shapes::cylinder(0.29f, 0.59f, 16);
     glTranslatef(0.0f, fountainRimY - waterY, 0.0f);
     glColor3f(0.75f, 0.79f, 0.78f);
-    shapes::torus(2.49f, 0.15f, 40, 8);
+    shapes::torus(2.49f, 0.15f, 36, 6);
     glTranslatef(0.0f, 0.43f, 0.0f);
     glColor3f(0.63f, 0.48f, 0.27f);
     shapes::cylinder(0.23f, 0.09f, 16);
@@ -233,7 +233,7 @@ void drawFountain(float z) {
         drawFountainJet();
         glTranslatef(2.15f, waterY, 0.0f);
         glColor3f(0.76f, 0.91f, 0.95f);
-        shapes::torus(0.16f, 0.023f, 12, 5);
+        shapes::torus(0.16f, 0.023f, 10, 4);
         glPopMatrix();
     }
     glPopMatrix();
