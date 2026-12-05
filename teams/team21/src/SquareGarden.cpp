@@ -27,8 +27,8 @@ constexpr Bed beds[] = {
     {-12.5f, 43.5f, 7.5f, 3.2f}, {12.5f, 43.5f, 7.5f, 3.2f},
     {-25.0f, 45.0f, 12.0f, 3.3f}, {25.0f, 45.0f, 12.0f, 3.3f},
     {-21.0f, 7.5f, 5.0f, 7.0f}, {21.0f, 7.5f, 5.0f, 7.0f},
-    {-32.0f, 0.0f, 4.2f, 12.0f}, {32.0f, 0.0f, 4.2f, 12.0f},
-    {-31.0f, -14.0f, 4.0f, 8.5f}, {31.0f, -14.0f, 4.0f, 8.5f},
+    {-33.0f, 0.0f, 2.4f, 12.0f}, {33.0f, 0.0f, 2.4f, 12.0f},
+    {-33.0f, -14.0f, 2.4f, 8.5f}, {33.0f, -14.0f, 2.4f, 8.5f},
     {-27.0f, -34.0f, 9.0f, 7.0f}, {27.0f, -34.0f, 9.0f, 7.0f},
     {-7.5f, -35.0f, 7.0f, 8.0f}, {7.5f, -35.0f, 7.0f, 8.0f},
 };
@@ -50,7 +50,7 @@ void planter(const Bed& bed) {
         const float spread = 0.27f * bed.width * plant;
         glPushMatrix();
         glTranslatef(bed.x + spread, 0.95f, bed.z);
-        glScalef(bed.width >= 7 ? 1.48f : 0.84f, plant == 0 ? 1.15f : 0.73f, 0.62f);
+        glScalef(bed.width >= 7 ? 1.48f : 0.20f * bed.width, plant == 0 ? 1.15f : 0.73f, 0.62f);
         color(plant == 0 ? paleFoliage : foliage);
         citylab::shapes::sphere(1, 8, 5);
         glPopMatrix();
@@ -251,7 +251,7 @@ void drawSquareGarden(bool night) {
     for (const auto& position : bollards) bollard(position, night);
     for (float side : {-1.0f, 1.0f}) {
         cypress(side * 21, 6.1f, 4.7f);
-        cypress(side * 32, -2.0f, 5.2f);
+        cypress(side * 33, -2.0f, 5.2f);
         cypress(side * 27, -33.0f, 5.2f);
         cypress(side * 7.5f, -35.0f, 4.0f);
         ironRailing(side * 25.0f, 47.15f, 16.0f);
@@ -273,13 +273,11 @@ void drawSquareGarden(bool night) {
             plazaLamp(night);
             glPopMatrix();
         }
-        for (float z : {4.0f, -5.0f, -14.0f}) {
-            glPushMatrix();
-            glTranslatef(side * 29, 0, z);
-            glRotatef(side * -90, 0, 1, 0);
-            citylab::props::bench();
-            glPopMatrix();
-        }
+        glPushMatrix();
+        glTranslatef(side * 26, 0, -40.5f);
+        glRotatef(180, 0, 1, 0);
+        citylab::props::bench();
+        glPopMatrix();
     }
 
     // Stone joints on the gate axis and a circular inlay in the forecourt.

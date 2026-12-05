@@ -117,45 +117,129 @@ void pilaster() {
     box(0, 3.04f, 0, 0.7f, 0.20f, 0.50f, trim);
 }
 
+// The front and rear walls turn toward the square together at the wing tips.
+struct WingStation {
+    float x, back, front;
+};
+
+constexpr std::array<WingStation, 6> wingStations{{
+    {5.9f, -11.20f, 8.8f}, {11.7f, -11.24f, 8.76f},
+    {17.2f, -10.86f, 9.09f}, {22.4f, -9.60f, 11.03f},
+    {27.0f, -7.35f, 14.35f}, {30.7f, -4.10f, 18.1f},
+}};
+constexpr std::array<float, 3> wingFloors{1.23f, 4.12f, 7.65f};
+
+void surface(glm::vec3 a, glm::vec3 b, glm::vec3 c, glm::vec3 d) {
+    const auto normal = glm::normalize(glm::cross(b - a, c - a));
+    glNormal3f(normal.x, normal.y, normal.z);
+    for (const glm::vec3 point : {a, b, c, d}) glVertex3f(point.x, point.y, point.z);
+}
+
+WingStation wingStation(int index, float side, float lip) {
+    const int last = static_cast<int>(wingStations.size()) - 1;
+    const int stationIndex = side > 0 ? index : last - index;
+    const auto station = wingStations[stationIndex];
+    const float x = side * (station.x + (stationIndex == last ? lip : 0));
+    return {x, station.back - lip, station.front + lip};
+}
+
+void wingMasonry(float side, float bottom, float top, float lip, Color finish) {
+    const int last = static_cast<int>(wingStations.size()) - 1;
+    color(finish);
+    glBegin(GL_QUADS);
+    for (int i = 0; i < last; ++i) {
+        const auto a = wingStation(i, side, lip);
+        const auto b = wingStation(i + 1, side, lip);
+        surface({a.x, bottom, a.front}, {b.x, bottom, b.front},
+                {b.x, top, b.front}, {a.x, top, a.front});
+        surface({b.x, bottom, b.back}, {a.x, bottom, a.back},
+                {a.x, top, a.back}, {b.x, top, b.back});
+        surface({a.x, top, a.front}, {b.x, top, b.front},
+                {b.x, top, b.back}, {a.x, top, a.back});
+        surface({a.x, bottom, a.back}, {b.x, bottom, b.back},
+                {b.x, bottom, b.front}, {a.x, bottom, a.front});
+    }
+    const auto left = wingStation(0, side, lip);
+    const auto right = wingStation(last, side, lip);
+    surface({left.x, bottom, left.back}, {left.x, bottom, left.front},
+            {left.x, top, left.front}, {left.x, top, left.back});
+    surface({right.x, bottom, right.front}, {right.x, bottom, right.back},
+            {right.x, top, right.back}, {right.x, top, right.front});
+    glEnd();
+}
+
+void wingRoof(float side) {
+    constexpr float eave = 11.68f, ridge = 13.45f;
+    constexpr Color slate{0.33f, 0.37f, 0.39f};
+    const int last = static_cast<int>(wingStations.size()) - 1;
+    glBegin(GL_QUADS);
+    for (int i = 0; i < last; ++i) {
+        const auto a = wingStation(i, side, 0.24f);
+        const auto b = wingStation(i + 1, side, 0.24f);
+        const auto aRidge = glm::vec3(a.x, ridge, (a.front + a.back) / 2);
+        const auto bRidge = glm::vec3(b.x, ridge, (b.front + b.back) / 2);
+        color(slate);
+        surface({a.x, eave, a.front}, {b.x, eave, b.front}, bRidge, aRidge);
+        color(roof);
+        surface(aRidge, bRidge, {b.x, eave, b.back}, {a.x, eave, a.back});
+    }
+    glEnd();
+
+    const auto left = wingStation(0, side, 0.24f);
+    const auto right = wingStation(last, side, 0.24f);
+    color(darkRoof);
+    glBegin(GL_TRIANGLES);
+    glNormal3f(-1, 0, 0);
+    glVertex3f(left.x, eave, left.back);
+    glVertex3f(left.x, eave, left.front);
+    glVertex3f(left.x, ridge, (left.front + left.back) / 2);
+    glNormal3f(1, 0, 0);
+    glVertex3f(right.x, eave, right.front);
+    glVertex3f(right.x, eave, right.back);
+    glVertex3f(right.x, ridge, (right.front + right.back) / 2);
+    glEnd();
+}
+
 void wing(float side, bool night) {
-    constexpr float width = 21;
-    glPushMatrix();
-    glTranslatef(side * 16.5f, 0, -1.2f);
-    box(0, 5.65f, 0, width, 11.3f, 20, stone);
-    box(0, 0.55f, 0, width + 0.25f, 1.1f, 20.25f, baseStone);
+    wingMasonry(side, 0, 11.3f, 0, stone);
+    wingMasonry(side, 0, 1.10f, 0.13f, baseStone);
     if (night) emission(stoneGlow);
     for (float y : {3.8f, 7.25f, 10.85f}) {
-        box(0, y, 0, width + 0.34f, 0.17f, 20.34f, trim);
+        wingMasonry(side, y - 0.085f, y + 0.085f, 0.18f, trim);
     }
     if (night) emission({});
-    box(0, 11.50f, 0, width + 0.65f, 0.38f, 20.65f, baseStone);
-    glPushMatrix();
-    glTranslatef(0, 11.69f, 0);
-    glRotatef(90, 0, 1, 0);
-    color(roof);
-    citylab::shapes::gableRoof(20.3f, 1.65f, width + 0.40f);
-    glPopMatrix();
+    wingMasonry(side, 11.30f, 11.69f, 0.29f, baseStone);
+    wingRoof(side);
 
-    for (int bay = -2; bay <= 2; ++bay) {
-        const float x = 3.72f * bay;
-        const float scale = bay == 0 ? 1.14f : 1.0f;
-        for (float y : {1.23f, 4.12f, 7.65f}) {
-            opening(x, y, 10.025f, 0, scale, 0.91f);
-            opening(x, y, -10.025f, 180, scale, 0.91f);
+    for (std::size_t panel = 1; panel < wingStations.size(); ++panel) {
+        const auto a = wingStations[panel - 1];
+        const auto b = wingStations[panel];
+        const float span = b.x - a.x;
+        const float frontYaw = -side * std::atan2(b.front - a.front, span) * 180 / pi;
+        const float rearYaw = 180 - side * std::atan2(b.back - a.back, span) * 180 / pi;
+        const float x = side * (a.x + b.x) / 2;
+        for (float y : wingFloors) {
+            opening(x, y, (a.front + b.front) / 2 + 0.04f, frontYaw, 1.15f, 0.91f);
+            opening(x, y, (a.back + b.back) / 2 - 0.04f, rearYaw, 1.0f, 0.91f);
         }
-    }
-    for (float z : {-6.1f, 0.0f, 6.1f}) {
-        for (float y : {1.23f, 4.12f, 7.65f}) {
-            opening(side * 10.525f, y, z, side * 90, 1.0f, 0.91f);
-        }
-    }
-    for (int post = 0; post <= 5; ++post) {
         glPushMatrix();
-        glTranslatef(-9.45f + 3.78f * post, 7.25f, 10.025f);
-        glScalef(post % 5 == 0 ? 1.22f : 1.0f, 1.0f, 1.0f);
+        glTranslatef(side * (b.x - 0.14f), 7.25f, b.front + 0.02f);
+        glRotatef(frontYaw, 0, 1, 0);
         pilaster();
         glPopMatrix();
     }
+    const auto tip = wingStations.back();
+    for (float fraction : {0.19f, 0.50f, 0.81f}) {
+        const float z = tip.back + fraction * (tip.front - tip.back);
+        for (float y : wingFloors) {
+            opening(side * (tip.x + 0.025f), y, z, side * 90, 1.0f, 0.91f);
+        }
+    }
+
+    glPushMatrix();
+    glTranslatef(side * 24.7f, 0, 0);
+    box(0, 13.46f, 1.48f, 0.78f, 1.45f, 0.94f, baseStone);
+    box(0, 14.24f, 1.48f, 0.97f, 0.15f, 1.12f, trim);
     glPopMatrix();
 }
 
@@ -419,8 +503,22 @@ void enableNightLights() {
 }
 
 void addPalaceColliders(citylab::Context& ctx) {
-    ctx.addCollider({-27, 0, palaceZ - 11.2f}, {-6, 13.35f, palaceZ + 8.8f});
-    ctx.addCollider({6, 0, palaceZ - 11.2f}, {27, 13.35f, palaceZ + 8.8f});
+    constexpr int divisions = 4;
+    for (std::size_t i = 1; i < wingStations.size(); ++i) {
+        const auto a = wingStations[i - 1];
+        const auto b = wingStations[i];
+        for (int part = 0; part < divisions; ++part) {
+            const float t0 = static_cast<float>(part) / divisions;
+            const float t1 = static_cast<float>(part + 1) / divisions;
+            const float center = (t0 + t1) / 2;
+            const float minX = a.x + (b.x - a.x) * t0;
+            const float maxX = a.x + (b.x - a.x) * t1;
+            const float back = palaceZ + a.back + (b.back - a.back) * center;
+            const float front = palaceZ + a.front + (b.front - a.front) * center;
+            ctx.addCollider({minX, 0, back}, {maxX, 13.45f, front});
+            ctx.addCollider({-maxX, 0, back}, {-minX, 13.45f, front});
+        }
+    }
     ctx.addCollider({-6, 0, palaceZ - facadeZ}, {6, 34.90f, palaceZ + facadeZ});
 }
 
