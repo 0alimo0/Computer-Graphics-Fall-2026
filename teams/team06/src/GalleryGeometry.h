@@ -55,4 +55,23 @@ void ceramicVessel(int sides = 18, const Vec& body = palette::teal,
 enum class Foliage { Copper, Sage };
 void gardenTree(Foliage foliage, float lean);
 
+void velvetCurtain(float width, float height);
+void chevronFloor(float width, float depth);
+void loungeChair();
+void loungeTable();
+void figureSculpture();
+void uncannyTree();
+void narrowingGallery();
+void framedImage(GLuint texture, float width, float height);
+void wallVortex();
+void facetedCeiling();
+void texturedBlock(const Vec& center, const Vec& size, GLuint texture, float repeats);
+
+struct InteriorImages {
+    GLuint lynch = 0;
+    GLuint wallpaper = 0;
+    GLuint carpet = 0;
+    GLuint ceiling = 0;
+};
+
 }  // namespace team06

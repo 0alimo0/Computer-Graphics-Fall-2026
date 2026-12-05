@@ -71,7 +71,7 @@ std::array<Vec, 4> ribbonSection(int index) {
 }
 
 constexpr int kTreeDepth = 3;
-constexpr int kLeavesPerSpray = 18;
+constexpr int kLeavesPerSpray = 9;
 constexpr Vec kBark{0.34f, 0.23f, 0.17f};
 constexpr Vec kTwig{0.37f, 0.27f, 0.17f};
 

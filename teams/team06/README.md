@@ -76,7 +76,9 @@ All child placements use their immediate parent's coordinates. Change `kHall` to
 
 `FoldGallery::init()` records the full site once using `GL_COMPILE`. `draw()` replays the list, with a direct-drawing fallback for allocation failure. For the performance experiment, the same scene was built with display-list allocation bypassed and the two builds were checked in alternation.
 
-On the same Apple M5, the median of three 90-frame checker averages was 2.730 ms with direct submission and 2.604 ms with the display list, a reduction of about 5%. Both modes measured 93,800 vertices per frame.
+On the same Apple M5, the median of three 90-frame checker averages was 2.730 ms with direct submission and 2.604 ms with the display list, a reduction of about 5%. These timings were recorded before the foliage reduction; current checker measurements are listed below.
+
+Before the final taped-frame removal, the Windows Release build with Ninja and g++ 13.2 passed `check team06` and lint on 2026-12-05. That Intel UHD Graphics run measured 73,956 vertices per frame, four textures, and 203 colliders, with an average `draw()` time of 5.28 ms and zero failures or warnings. The subsequent frame removal was not rebuilt or tested at the user's request; these measurements describe the preceding revision.
 
 ### Canopy shear
 
@@ -97,22 +99,26 @@ The shear coefficient is at index 8. Only X uses Z; Y, Z and w pass through.
 
 ### Recursive plant
 
-`gardenTree()` calls `branch()` at depth 3. Each nonterminal branch places two shorter branches on its curved centerline and rotates them about Y and Z. The result is seven tapered branches and four terminal sprays of 18 folded leaves per tree. Leaves follow a golden-angle spiral and attach to the branch by stems. Each tree submits `56 + 6 × 44 + 72 × (24 + 2) = 2,192` immediate-mode vertices, or 2,664 triangle corners and line endpoints after expanding the bark strips and caps. The site contains 24 trees.
+`gardenTree()` calls `branch()` at depth 3. Each nonterminal branch places two shorter branches on its curved centerline and rotates them about Y and Z. The result is seven tapered branches and four terminal sprays of nine folded leaves per tree. Leaves follow a golden-angle spiral and attach to the branch by stems. Each tree submits `56 + 6 × 44 + 36 × (24 + 2) = 1,256` immediate-mode vertices, or 1,728 triangle corners and line endpoints after expanding the bark strips and caps. The site contains eight recursive outdoor trees, plus the separate bare-tree sculpture inside the hall.
 
 ### Surface of revolution
 
-`ceramicVessel()` uses nine `(radius, height)` samples. The basin pots use 18 angular slices, while the studio pieces use nine. The function computes `Ry(θ) · (r, y, 0) = (r cos θ, y, −r sin θ)` for every ring and joins successive rings with quads. The final samples roll inward across the rim and descend to the inside floor. The inner and outer bottoms are capped with triangles.
+`ceramicVessel()` uses nine `(radius, height)` samples and nine angular slices for the six small downlight housings in `facetedCeiling()`. Each is scaled and turned upside down to form a metallic reflector. The function computes `Ry(θ) · (r, y, 0) = (r cos θ, y, −r sin θ)` for every ring and joins successive rings with quads. The final samples roll inward across the rim and descend to the inside floor. The inner and outer bottoms are capped with triangles. Small white disks at the openings suggest lamps without adding OpenGL lights.
 
 ## CityLab views
 
-Captured through CityLab’s F12 screenshot command.
+The current interior PNGs above use CityLab's `--screenshot` command at fixed noon camera poses. Current gate and aerial PNGs come from the checker. Original F12 images remain as historical evidence for the unchanged door experiment, Print Room, ribbon, and mosaic.
 
-- [Gate at a visitor’s eye height](report/gate.jpg)
-- [Aerial view](report/aerial.jpg)
+- [Current gate at a visitor’s eye height](report/gate-current.png)
+- [Current aerial view](report/aerial-current.png)
 - [Close view of *Unfolding*](report/ribbon.jpg)
-- [Exhibition Hall interior](report/interior.jpg)
+- [Red Room interior](report/red-room.png)
+- [Optical corridor](report/optical-corridor.png)
+- [Uncanny tree](report/uncanny-tree.png)
+- [David Lynch portrait](report/lynch-portrait.png)
 - [Print Room interior](report/print-room.jpg)
-- [Making Studio under the oculus](report/making-studio.jpg)
+- [Faceted main-hall ceiling](report/faceted-ceiling.png)
+- [Backrooms installation](report/backrooms.png)
 - [Mosaic Terrace](report/mosaic-terrace.jpg)
 
 ## Contributions and sources
@@ -122,4 +128,6 @@ Captured through CityLab’s F12 screenshot command.
 | Arian Kheirandish | Supplied the assignment and confirmed both member records. Individual implementation contributions are pending confirmation. |
 | Sadra Shadmehry | Individual contributions are pending confirmation. |
 
-The zone uses CityLab SDK primitives and original geometry. The exhibits use procedural meshes and colors; there are no imported models, images, or textures. Complete the brief’s tooling disclosure and individual contributions before submission.
+The zone uses CityLab SDK primitives and original geometry, plus the user-supplied David Lynch portrait listed in [`assets/README.md`](assets/README.md). There are no imported 3D models.
+
+For the surreal interior revision, the user supplied visual references to the Red Room and tree in David Lynch and Mark Frost's *Twin Peaks*, optical checkerboard-floor and vortex photographs, a striped room/ceiling photograph, a faceted metallic ceiling, and Backrooms-like yellow interiors. These guided the original geometry and are not bundled as textures. Only the David Lynch portrait is bundled and displayed unchanged; its photographer and license were not supplied. OpenAI Codex translated the user's art direction into C++ geometry, generated the three material textures, built the maze and ceiling, integrated the portrait, adjusted the foliage budget, updated this documentation, built with Ninja/g++, and ran CityLab checks and collision-path measurements. The statue and furniture are original simplified interpretations, not imported replicas. Confirm individual contributions above and disclose any tools used for the earlier work before submission.
