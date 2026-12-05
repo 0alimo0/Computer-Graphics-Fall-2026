@@ -23,7 +23,7 @@ void boxAt(float x, float y, float z, float width, float height, float depth) {
 void cylinderAt(float y, float radius, float height) {
     glPushMatrix();
     glTranslatef(0.0f, y, 0.0f);
-    shapes::cylinder(radius, height, 64);
+    shapes::cylinder(radius, height, 48);
     glPopMatrix();
 }
 
@@ -96,7 +96,7 @@ void domeVertex(float across, float along, float shell, float normalSign) {
 }
 
 void drawDomePanel(float left, float right, int firstRow, int columns, bool shutter) {
-    constexpr int rows = 36;
+    constexpr int rows = 24;
     constexpr float rowStep = pi / rows;
     glBegin(GL_QUADS);
     for (int column = 0; column < columns; ++column) {
@@ -133,7 +133,7 @@ void drawDomePanel(float left, float right, int firstRow, int columns, bool shut
 }
 
 void drawSlitRail(float across, int slitRows) {
-    constexpr float rowStep = pi / 36.0f;
+    constexpr float rowStep = pi / 24.0f;
     const float outside = across + std::copysign(0.019f, across);
     glBegin(GL_QUADS);
     for (int row = 0; row < slitRows; ++row) {
@@ -155,22 +155,22 @@ void drawSlitRail(float across, int slitRows) {
 
 void drawDome() {
     constexpr float slitEdge = 0.32f;
-    constexpr int slitRows = 25;
+    constexpr int slitRows = 17;
 
     glPushMatrix();
     glTranslatef(0.0f, roofY - 0.02f, 0.0f);
     glColor3f(0.25f, 0.33f, 0.43f);
-    shapes::cylinder(domeRadius + 0.20f, 0.54f, 64);
+    shapes::cylinder(domeRadius + 0.20f, 0.54f, 48);
     glTranslatef(0.0f, 0.54f, 0.0f);
     glColor3f(0.67f, 0.78f, 0.82f);
-    shapes::cylinder(domeRadius + 0.10f, domeBase - roofY - 0.52f, 64);
+    shapes::cylinder(domeRadius + 0.10f, domeBase - roofY - 0.52f, 48);
     glPopMatrix();
 
     glPushMatrix();
     glTranslatef(0.0f, domeBase, 0.0f);
-    drawDomePanel(-0.5f * pi, -slitEdge, 0, 14, false);
-    drawDomePanel(slitEdge, 0.5f * pi, 0, 14, false);
-    drawDomePanel(-slitEdge, slitEdge, slitRows, 8, true);
+    drawDomePanel(-0.5f * pi, -slitEdge, 0, 10, false);
+    drawDomePanel(slitEdge, 0.5f * pi, 0, 10, false);
+    drawDomePanel(-slitEdge, slitEdge, slitRows, 6, true);
     drawSlitRail(-slitEdge, slitRows);
     drawSlitRail(slitEdge, slitRows);
     glPopMatrix();
@@ -204,17 +204,17 @@ void drawOpticalTube() {
     glColor3f(0.87f, 0.86f, 0.79f);
     glPushMatrix();
     glTranslatef(0.0f, -5.6f, 0.0f);
-    shapes::cylinder(1.84f, 17.5f, 40);
+    shapes::cylinder(1.84f, 17.5f, 28);
     glPopMatrix();
 
     for (const float position : {-5.9f, -2.4f, 1.7f, 8.5f, 11.3f}) {
         glPushMatrix();
         glTranslatef(0.0f, position, 0.0f);
         glColor3f(0.22f, 0.30f, 0.41f);
-        shapes::cylinder(1.96f, 0.58f, 40);
+        shapes::cylinder(1.96f, 0.58f, 28);
         glColor3f(0.82f, 0.66f, 0.41f);
         glTranslatef(0.0f, 0.39f, 0.0f);
-        shapes::cylinder(1.99f, 0.09f, 40);
+        shapes::cylinder(1.99f, 0.09f, 28);
         glPopMatrix();
     }
 
@@ -229,9 +229,9 @@ void drawOpticalTube() {
     glPushMatrix();
     glTranslatef(0.0f, 11.82f, 0.0f);
     glColor3f(0.19f, 0.26f, 0.36f);
-    shapes::cylinder(2.22f, 1.58f, 48, false);
+    shapes::cylinder(2.22f, 1.58f, 32, false);
     glColor3f(0.07f, 0.16f, 0.25f);
-    shapes::cylinder(2.08f, 1.58f, 48, false);
+    shapes::cylinder(2.08f, 1.58f, 32, false);
 
     glTranslatef(0.0f, 0.20f, 0.0f);
     glColor3f(0.10f, 0.38f, 0.60f);
@@ -241,7 +241,7 @@ void drawOpticalTube() {
     shapes::disk(1.59f, 48);
     glTranslatef(0.0f, 1.368f, 0.0f);
     glColor3f(0.82f, 0.67f, 0.42f);
-    shapes::torus(2.15f, 0.13f, 48, 10);
+    shapes::torus(2.15f, 0.13f, 32, 6);
     glPopMatrix();
 }
 
