@@ -36,18 +36,40 @@ void drawSquare(const citylab::PlotInfo& plot) {
 
 class CivicSquareZone : public citylab::Zone {
 public:
+    ~CivicSquareZone() override {
+        if (scenery_ != 0) glDeleteLists(scenery_, 1);
+    }
+
     void init(citylab::Context& ctx) override {
         addPalaceColliders(ctx);
         addCivicColliders(ctx);
         addGardenColliders(ctx);
+
+        scenery_ = glGenLists(1);
+        if (scenery_ != 0) {
+            glNewList(scenery_, GL_COMPILE);
+            drawScenery(ctx.plot());
+            glEndList();
+        }
     }
 
     void draw(const citylab::Context& ctx) const override {
-        drawSquare(ctx.plot());
+        if (scenery_ != 0) {
+            glCallList(scenery_);
+        } else {
+            drawScenery(ctx.plot());
+        }
+    }
+
+private:
+    static void drawScenery(const citylab::PlotInfo& plot) {
+        drawSquare(plot);
         drawPalace();
         drawCivicBuildings();
         drawSquareGarden();
     }
+
+    GLuint scenery_ = 0;
 };
 
 }  // namespace team21
