@@ -83,6 +83,8 @@ void drawBuilding() {
     baseWall.draw();
     glColor3f(0.83f, 0.88f, 0.91f);
     galleryWall.draw();
+    // Close the frontage above the doorway behind the two window rings.
+    boxAt(0.0f, 9.91f, 15.43f, 4.26f, 13.18f, 0.39f);
     glColor3f(0.23f, 0.32f, 0.40f);
     mesh::ArcWall{buildingRadius - 0.11f, 15.62f, 0.0f, 7.25f, 7.62f, 40}.draw();
     mesh::ArcWall{buildingRadius, 4.70f, 0.0f, roofY - 0.70f, roofY, 48}.draw();
@@ -317,6 +319,7 @@ void addObservatoryColliders(citylab::Context& ctx, const PlotLayout& layout) {
     auto wall = baseWall;
     wall.top = galleryWall.top;
     wall.addColliders(ctx, x, z);
+    mesh::collider(ctx, x, z + 15.43f, 4.26f, 0.39f, 16.50f, 3.32f);
     for (const auto exhibit : exhibits) {
         mesh::collider(ctx, x + exhibit.x, z + exhibit.y, 2.48f, 2.15f, 1.57f);
     }

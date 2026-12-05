@@ -262,8 +262,8 @@ constexpr Planting plantings[] = {
     {0.20f, 0.547f, 5.6f, 4.4f, 1}, {0.72f, 0.518f, 10.1f, 4.5f, 2},
     {-0.75f, 0.206f, 8.5f, 6.0f, 2}, {-0.22f, 0.170f, 7.6f, 5.2f, 2},
     {0.23f, 0.170f, 7.6f, 5.2f, 2}, {0.75f, 0.206f, 8.5f, 6.0f, 2},
-    {-0.16f, -0.51f, 4.1f, 5.2f, 1}, {0.15f, -0.51f, 4.2f, 5.2f, 1},
-    {-0.78f, -0.60f, 6.5f, 4.9f, 1}, {0.81f, -0.60f, 6.0f, 5.0f, 1},
+    {-0.13f, -0.556f, 4.1f, 5.2f, 1}, {0.15f, -0.51f, 4.2f, 5.2f, 1},
+    {-0.81f, -0.628f, 6.4f, 4.9f, 1}, {0.81f, -0.60f, 6.0f, 5.0f, 1},
     {-0.79f, -0.925f, 6.9f, 3.9f, 1}, {0.32f, -0.876f, 8.0f, 5.9f, 2},
     {0.64f, -0.876f, 9.5f, 6.3f, 2}, {0.82f, -0.880f, 5.6f, 5.5f, 1},
 };
@@ -290,10 +290,10 @@ void drawTree(glm::vec2 place, float height, float yaw) {
     shapes::cone(1.23f, 2.0f, 8);
     glTranslatef(0.0f, 0.76f, 0.0f);
     tint({0.29f, 0.45f, 0.26f});
-    shapes::cone(1.04f, 1.77f, 8);
+    shapes::cone(1.04f, 1.77f, 8, false);
     glTranslatef(0.0f, 0.68f, 0.0f);
     tint({0.37f, 0.50f, 0.30f});
-    shapes::cone(0.76f, 1.46f, 8);
+    shapes::cone(0.76f, 1.46f, 7, false);
     glPopMatrix();
 }
 
@@ -305,9 +305,9 @@ void drawPlantings(const PlotLayout& layout) {
         glTranslatef(center.x, 0.0f, center.y);
         glScalef(0.5f * bed.width, 1.0f, 0.5f * bed.depth);
         tint({0.57f, 0.54f, 0.44f});
-        disk(0.0f, 0.013f, 0.0f, 1.00f, 20);
+        disk(0.0f, 0.013f, 0.0f, 1.00f, 16);
         tint({0.34f, 0.32f, 0.23f});
-        disk(0.0f, 0.019f, 0.0f, 0.93f, 20);
+        disk(0.0f, 0.019f, 0.0f, 0.93f, 16);
         glPopMatrix();
 
         for (int tree = 0; tree < bed.trees; ++tree) {
@@ -322,7 +322,7 @@ void drawPlantings(const PlotLayout& layout) {
                          center.y + (side < 0.0f ? -0.19f : 0.18f) * bed.depth);
             tint({0.35f, 0.49f, 0.25f});
             glScalef(1.3f, 0.70f, 1.0f);
-            shapes::cone(0.52f, 0.88f, 8);
+            shapes::cone(0.52f, 0.88f, 7, false);
             glPopMatrix();
         }
     }
