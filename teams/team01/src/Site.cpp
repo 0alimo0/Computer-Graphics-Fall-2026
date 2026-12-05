@@ -307,6 +307,41 @@ void drawEntranceGarden(const PlotLayout& layout, float entryHalfWidth) {
     drawFlowerBed(fountainX, gardenZ + 5.0f, 8.8f, 14);
 }
 
+void drawCampusPaths(const PlotLayout& layout, float entryHalfWidth,
+                     float junctionBack, float junctionFront, float branchHalfWidth) {
+    constexpr float sidePathHalfWidth = 1.25f;
+    const float west = -layout.halfWidth + 3.0f;
+    const float east = layout.halfWidth - 3.0f;
+    const float rearBack = layout.pavilionZ + 3.05f;
+    const float rearFront = layout.pavilionZ + 5.75f;
+    const float gardenZ = layout.halfDepth - gardenSetback;
+
+    // Central promenade, then the return paths around both buildings.
+    paving(-entryHalfWidth, entryHalfWidth, rearFront, junctionBack);
+    paving(west - sidePathHalfWidth, east + sidePathHalfWidth, rearBack, rearFront);
+    for (const float x : {west, east}) {
+        paving(x - sidePathHalfWidth, x + sidePathHalfWidth, rearFront, junctionBack);
+    }
+    paving(west - sidePathHalfWidth, layout.observatoryX - branchHalfWidth, junctionBack, junctionFront);
+    paving(layout.planetariumX + branchHalfWidth, east + sidePathHalfWidth, junctionBack, junctionFront);
+
+    // Link the front courtyards back into the side walks.
+    paving(west - sidePathHalfWidth, west + sidePathHalfWidth, junctionFront, gardenZ - gardenPathHalfWidth);
+    paving(west - sidePathHalfWidth, gardenX - gardenHalfWidth,
+           gardenZ - gardenPathHalfWidth, gardenZ + gardenPathHalfWidth);
+    paving(east - sidePathHalfWidth, east + sidePathHalfWidth, junctionFront,
+           layout.courtZ - gardenPathHalfWidth);
+    paving(entryHalfWidth, layout.courtX - PlotLayout::courtHalfWidth,
+           layout.courtZ - gardenPathHalfWidth, layout.courtZ + gardenPathHalfWidth);
+    paving(layout.courtX + PlotLayout::courtHalfWidth, east + sidePathHalfWidth,
+           layout.courtZ - gardenPathHalfWidth, layout.courtZ + gardenPathHalfWidth);
+
+    paving(layout.sundialX - 1.12f, layout.sundialX + 1.12f, junctionFront, gardenZ - gardenHalfDepth);
+    for (const float x : {layout.observatoryX - 7.1f, layout.observatoryX + 4.5f}) {
+        paving(x - 1.12f, x + 1.12f, layout.pavilionZ + 1.78f, rearBack);
+    }
+}
+
 }  // namespace
 
 void addSiteColliders(citylab::Context& ctx, const PlotLayout& layout) {
@@ -348,13 +383,14 @@ void drawSite(const PlotLayout& layout) {
     paving(layout.planetariumX - branchHalfWidth, layout.planetariumX + branchHalfWidth,
            layout.planetariumZ + PlotLayout::planetariumHalfDepth, junctionBack);
 
+    drawCampusPaths(layout, entryHalfWidth, junctionBack, junctionFront, branchHalfWidth);
     drawBoundary(layout);
     drawEntranceGarden(layout, entryHalfWidth);
 
     for (const float side : {-1.0f, 1.0f}) {
         for (int i = 1; i <= 3; ++i) {
-            const float z = side < 0.0f && i == 2
-                ? layout.halfDepth - gardenSetback + gardenPathHalfWidth + 0.7f
+            const float plazaZ = side < 0.0f ? layout.halfDepth - gardenSetback : layout.courtZ;
+            const float z = i == 2 ? plazaZ + gardenPathHalfWidth + 0.7f
                 : junctionFront + (layout.halfDepth - junctionFront) * (0.25f * i);
             drawPathLight(side * (entryHalfWidth + 0.7f), z, side * 90.0f);
         }
