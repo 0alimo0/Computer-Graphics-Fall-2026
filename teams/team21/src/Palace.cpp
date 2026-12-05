@@ -117,15 +117,15 @@ void pilaster() {
     box(0, 3.04f, 0, 0.7f, 0.20f, 0.50f, trim);
 }
 
-// The front and rear walls turn toward the square together at the wing tips.
+// The outer blocks turn at a single corner beyond each straight connector.
 struct WingStation {
     float x, back, front;
 };
 
 constexpr std::array<WingStation, 6> wingStations{{
-    {5.9f, -11.20f, 8.8f}, {11.7f, -11.24f, 8.76f},
-    {17.2f, -10.86f, 9.09f}, {22.4f, -9.60f, 11.03f},
-    {27.0f, -7.35f, 14.35f}, {30.7f, -4.10f, 18.1f},
+    {5.9f, -11.2f, 8.8f}, {11.1f, -11.2f, 8.8f},
+    {16.3f, -11.2f, 8.8f}, {19.5f, -8.0f, 8.8f},
+    {25.1f, -3.5f, 13.3f}, {30.7f, 1.0f, 17.8f},
 }};
 constexpr std::array<float, 3> wingFloors{1.23f, 4.12f, 7.65f};
 
@@ -168,36 +168,98 @@ void wingMasonry(float side, float bottom, float top, float lip, Color finish) {
     glEnd();
 }
 
-void wingRoof(float side) {
-    constexpr float eave = 11.68f, ridge = 13.45f;
-    constexpr Color slate{0.33f, 0.37f, 0.39f};
+constexpr float roofEave = 11.68f;
+constexpr Color zinc{0.44f, 0.48f, 0.52f};
+constexpr Color roofSeam{0.34f, 0.39f, 0.43f};
+
+void vent(glm::vec3 base) {
+    glPushMatrix();
+    glTranslatef(base.x, base.y, base.z);
+    box(0, 0.15f, 0, 0.46f, 0.55f, 0.47f, baseStone);
+    box(0, 0.44f, 0, 0.59f, 0.13f, 0.60f, zinc);
+    box(0, 0.55f, 0, 0.44f, 0.11f, 0.44f, darkRoof);
+    glPopMatrix();
+}
+
+void wingRoofSection(float side, int inner, int outer, float ridge) {
     const int last = static_cast<int>(wingStations.size()) - 1;
+    const int first = side > 0 ? inner : last - outer;
+    const int final = side > 0 ? outer : last - inner;
+    const auto left = wingStation(first, side, 0.24f);
+    const auto right = wingStation(final, side, 0.24f);
     glBegin(GL_QUADS);
-    for (int i = 0; i < last; ++i) {
+    for (int i = first; i < final; ++i) {
         const auto a = wingStation(i, side, 0.24f);
         const auto b = wingStation(i + 1, side, 0.24f);
-        const auto aRidge = glm::vec3(a.x, ridge, (a.front + a.back) / 2);
-        const auto bRidge = glm::vec3(b.x, ridge, (b.front + b.back) / 2);
-        color(slate);
-        surface({a.x, eave, a.front}, {b.x, eave, b.front}, bRidge, aRidge);
-        color(roof);
-        surface(aRidge, bRidge, {b.x, eave, b.back}, {a.x, eave, a.back});
+        for (float slope : {-1.0f, 1.0f}) {
+            const glm::vec3 lowA{a.x, roofEave, slope > 0 ? a.front : a.back};
+            const glm::vec3 lowB{b.x, roofEave, slope > 0 ? b.front : b.back};
+            const glm::vec3 highA{a.x, ridge, (a.front + a.back) / 2};
+            const glm::vec3 highB{b.x, ridge, (b.front + b.back) / 2};
+            color(slope > 0 ? zinc : roof);
+            if (slope > 0) surface(lowA, lowB, highB, highA);
+            else surface(highA, highB, lowB, lowA);
+
+            // Raised standing seams follow each roof slope from gutter to ridge.
+            color(roofSeam);
+            constexpr glm::vec3 offset{0, 0.026f, 0};
+            for (int panel = 0; panel < 7; ++panel) {
+                const float t = (panel + 0.5f) / 7;
+                const float u = t + 0.055f / (b.x - a.x);
+                const auto p = glm::mix(lowA, lowB, t) + offset;
+                const auto q = glm::mix(lowA, lowB, u) + offset;
+                const auto r = glm::mix(highA, highB, u) + offset;
+                const auto s = glm::mix(highA, highB, t) + offset;
+                if (slope > 0) surface(p, q, r, s);
+                else surface(s, r, q, p);
+            }
+        }
+
+        color(zinc);
+        constexpr float capHalfWidth = 0.13f;
+        const float za = (a.front + a.back) / 2;
+        const float zb = (b.front + b.back) / 2;
+        surface({a.x, ridge + 0.045f, za + capHalfWidth}, {b.x, ridge + 0.045f, zb + capHalfWidth},
+                {b.x, ridge + 0.045f, zb - capHalfWidth}, {a.x, ridge + 0.045f, za - capHalfWidth});
     }
     glEnd();
 
-    const auto left = wingStation(0, side, 0.24f);
-    const auto right = wingStation(last, side, 0.24f);
     color(darkRoof);
     glBegin(GL_TRIANGLES);
     glNormal3f(-1, 0, 0);
-    glVertex3f(left.x, eave, left.back);
-    glVertex3f(left.x, eave, left.front);
+    glVertex3f(left.x, roofEave, left.back);
+    glVertex3f(left.x, roofEave, left.front);
     glVertex3f(left.x, ridge, (left.front + left.back) / 2);
     glNormal3f(1, 0, 0);
-    glVertex3f(right.x, eave, right.front);
-    glVertex3f(right.x, eave, right.back);
+    glVertex3f(right.x, roofEave, right.front);
+    glVertex3f(right.x, roofEave, right.back);
     glVertex3f(right.x, ridge, (right.front + right.back) / 2);
     glEnd();
+
+    for (float fraction : {0.24f, 0.54f, 0.80f}) {
+        const float x = side > 0 ? fraction : 1 - fraction;
+        const float z = fraction == 0.54f ? 0.67f : 0.30f;
+        const float back = glm::mix(left.back, right.back, x);
+        const float front = glm::mix(left.front, right.front, x);
+        const float y = glm::mix(roofEave, ridge, 1 - 2 * std::abs(z - 0.5f));
+        vent({glm::mix(left.x, right.x, x), y, glm::mix(back, front, z)});
+    }
+}
+
+void wingRoof(float side) {
+    wingRoofSection(side, 0, 2, 14.22f);
+    wingRoofSection(side, 3, 5, 13.96f);
+
+    // Flat lead-covered link between the two gables.
+    const auto a = wingStation(2, side, 0);
+    const auto b = wingStation(3, side, 0);
+    color(darkRoof);
+    glBegin(GL_QUADS);
+    surface({a.x, 11.72f, a.front}, {b.x, 11.72f, b.front},
+            {b.x, 11.72f, b.back}, {a.x, 11.72f, a.back});
+    glEnd();
+    box(side * 17.9f, 11.86f, 3.9f, 2.5f, 0.28f, 3.7f, baseStone);
+    box(side * 17.9f, 12.02f, 3.9f, 2.56f, 0.10f, 3.78f, zinc);
 }
 
 void wing(float side, bool night) {
@@ -219,7 +281,7 @@ void wing(float side, bool night) {
         const float rearYaw = 180 - side * std::atan2(b.back - a.back, span) * 180 / pi;
         const float x = side * (a.x + b.x) / 2;
         for (float y : wingFloors) {
-            opening(x, y, (a.front + b.front) / 2 + 0.04f, frontYaw, 1.15f, 0.91f);
+            opening(x, y, (a.front + b.front) / 2 + 0.04f, frontYaw, 1.15f, 0.91f, 6);
             opening(x, y, (a.back + b.back) / 2 - 0.04f, rearYaw, 1.0f, 0.91f, 6);
         }
         glPushMatrix();
@@ -236,11 +298,8 @@ void wing(float side, bool night) {
         }
     }
 
-    glPushMatrix();
-    glTranslatef(side * 24.7f, 0, 0);
-    box(0, 13.46f, 1.48f, 0.78f, 1.45f, 0.94f, baseStone);
-    box(0, 14.24f, 1.48f, 0.97f, 0.15f, 1.12f, trim);
-    glPopMatrix();
+    const auto elbow = wingStations[3];
+    box(side * elbow.x, 5.65f, elbow.front + 0.04f, 0.60f, 11.3f, 0.42f, windowStone);
 }
 
 void clockFace(bool night) {
