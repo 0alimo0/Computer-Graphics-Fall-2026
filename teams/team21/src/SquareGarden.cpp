@@ -64,6 +64,31 @@ constexpr Tree trees[] = {
     {-27.0f, -34.0f, 0.63f, 3.20f, 8.6f, -92}, {27.0f, -34.0f, 0.63f, 3.25f, 9.0f, 10},
 };
 
+void foliageVertex(float radius, float height, float angle) {
+    const float x = radius * std::cos(angle);
+    const float z = -radius * std::sin(angle);
+    glNormal3f(x, height, z);
+    glVertex3f(x, height, z);
+}
+
+// The soil covers the lower surface of each shrub.
+void shrubCanopy() {
+    constexpr int slices = 8;
+    glBegin(GL_QUAD_STRIP);
+    for (int slice = 0; slice <= slices; ++slice) {
+        const float angle = tau * slice / slices;
+        foliageVertex(0.82f, 0.52f, angle);
+        foliageVertex(0.91f, -0.49f, angle);
+    }
+    glEnd();
+    glBegin(GL_TRIANGLE_FAN);
+    foliageVertex(0, 1, 0);
+    for (int slice = 0; slice <= slices; ++slice) {
+        foliageVertex(0.82f, 0.52f, tau * slice / slices);
+    }
+    glEnd();
+}
+
 void planter(const Bed& bed) {
     box(bed.x, 0.28f, bed.z, bed.width, 0.56f, bed.depth, baseStone);
     box(bed.x, 0.56f, bed.z, bed.width + 0.13f, 0.12f, bed.depth + 0.13f, trim);
@@ -75,7 +100,7 @@ void planter(const Bed& bed) {
         glTranslatef(bed.x + spread, 0.95f, bed.z);
         glScalef(bed.width >= 7 ? 1.48f : 0.20f * bed.width, plant == 0 ? 1.15f : 0.73f, 0.62f);
         color(plant == 0 ? paleFoliage : foliage);
-        citylab::shapes::sphere(1, 7, 4);
+        shrubCanopy();
         glPopMatrix();
     }
     glNormal3f(0, 1, 0);
@@ -392,11 +417,33 @@ void treeWell(const Tree& tree) {
 }
 
 void crownLobe(float x, float y, float z, float w, float h, float d, Color leaves) {
+    constexpr int slices = 7;
+    constexpr float shoulder = 0.70710678f;
     glPushMatrix();
     glTranslatef(x, y, z);
     glScalef(w, h, d);
     color(leaves);
-    citylab::shapes::sphere(1, 7, 4);
+
+    // Keep the sphere's three latitude rings and draw real triangles at the poles.
+    constexpr float heights[] = {-shoulder, 0, shoulder};
+    constexpr float radii[] = {shoulder, 1, shoulder};
+    for (int ring = 1; ring < 3; ++ring) {
+        glBegin(GL_QUAD_STRIP);
+        for (int slice = 0; slice <= slices; ++slice) {
+            const float angle = tau * slice / slices;
+            foliageVertex(radii[ring], heights[ring], angle);
+            foliageVertex(radii[ring - 1], heights[ring - 1], angle);
+        }
+        glEnd();
+    }
+    for (float pole : {-1.0f, 1.0f}) {
+        glBegin(GL_TRIANGLE_FAN);
+        foliageVertex(0, pole, 0);
+        for (int slice = 0; slice <= slices; ++slice) {
+            foliageVertex(shoulder, pole * shoulder, pole * tau * slice / slices);
+        }
+        glEnd();
+    }
     glPopMatrix();
 }
 
