@@ -88,8 +88,8 @@ void paving(float left, float right, float back, float front) {
     const int rows = static_cast<int>(std::ceil((front - back) / slabDepth));
     const float rowDepth = (front - back) / static_cast<float>(rows);
     for (int row = 0; row < rows; ++row) {
-        const float shade = row % 2 == 0 ? 0.74f : 0.71f;
-        glColor3f(shade, shade + 0.025f, shade + 0.04f);
+        const float shade = row % 2 == 0 ? 0.59f : 0.56f;
+        glColor3f(shade, shade + 0.015f, shade - 0.015f);
         surface(centerX, pavingY, back + (static_cast<float>(row) + 0.5f) * rowDepth,
                 width - 2.0f * edge, rowDepth - joint);
     }
@@ -364,8 +364,8 @@ void drawSite(const PlotLayout& layout) {
     constexpr int grassStripes = 16;
     const float stripeWidth = 2.0f * layout.halfWidth / grassStripes;
     for (int i = 0; i < grassStripes; ++i) {
-        const float shade = i % 2 == 0 ? 0.0f : 0.025f;
-        glColor3f(0.26f + shade, 0.43f + shade, 0.24f + shade);
+        const float shade = i % 2 == 0 ? 0.0f : 0.011f;
+        glColor3f(0.235f + shade, 0.382f + shade, 0.24f + shade);
         surface(-layout.halfWidth + (static_cast<float>(i) + 0.5f) * stripeWidth,
                 grassY, 0.0f, stripeWidth, 2.0f * layout.halfDepth);
     }

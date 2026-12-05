@@ -52,10 +52,10 @@ inline void stroke(float ax, float az, float bx, float bz, float y, float width)
     const float z = (ax - bx) * factor;
     glBegin(GL_QUADS);
     glNormal3f(0.0f, 1.0f, 0.0f);
-    glVertex3f(ax - x, y, az - z);
     glVertex3f(ax + x, y, az + z);
-    glVertex3f(bx + x, y, bz + z);
+    glVertex3f(ax - x, y, az - z);
     glVertex3f(bx - x, y, bz - z);
+    glVertex3f(bx + x, y, bz + z);
     glEnd();
 }
 
@@ -88,7 +88,7 @@ struct ArcWall {
             glVertex3f(outer * bx, top, outer * bz);
             glVertex3f(inner * bx, top, inner * bz);
         }
-        for (const int edge : {0, segments}) {
+        for (int edge = 0; gap > 0.0f && edge <= segments; edge += segments) {
             const float x = std::sin(angle(edge)), z = std::cos(angle(edge));
             const float direction = edge == 0 ? -1.0f : 1.0f;
             glNormal3f(direction * z, 0.0f, -direction * x);

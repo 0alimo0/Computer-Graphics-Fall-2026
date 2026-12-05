@@ -246,6 +246,92 @@ void drawCourtFurniture(float x, float z) {
     }
 }
 
+struct Planting {
+    float xFraction;
+    float zFraction;
+    float width;
+    float depth;
+    int trees;
+};
+
+// Front beds frame both courts. Side and rear beds break up the long returns.
+constexpr Planting plantings[] = {
+    {-0.77f, 0.905f, 9.0f, 4.7f, 2}, {-0.37f, 0.905f, 9.2f, 4.2f, 2},
+    {0.37f, 0.905f, 9.2f, 4.2f, 2}, {0.77f, 0.905f, 9.0f, 4.7f, 2},
+    {-0.72f, 0.518f, 10.1f, 4.5f, 2}, {-0.19f, 0.552f, 5.2f, 4.6f, 1},
+    {0.20f, 0.547f, 5.6f, 4.4f, 1}, {0.72f, 0.518f, 10.1f, 4.5f, 2},
+    {-0.75f, 0.206f, 8.5f, 6.0f, 2}, {-0.22f, 0.170f, 7.6f, 5.2f, 2},
+    {0.23f, 0.170f, 7.6f, 5.2f, 2}, {0.75f, 0.206f, 8.5f, 6.0f, 2},
+    {-0.16f, -0.51f, 4.1f, 5.2f, 1}, {0.15f, -0.51f, 4.2f, 5.2f, 1},
+    {-0.78f, -0.60f, 6.5f, 4.9f, 1}, {0.81f, -0.60f, 6.0f, 5.0f, 1},
+    {-0.79f, -0.925f, 6.9f, 3.9f, 1}, {0.32f, -0.876f, 8.0f, 5.9f, 2},
+    {0.64f, -0.876f, 9.5f, 6.3f, 2}, {0.82f, -0.880f, 5.6f, 5.5f, 1},
+};
+
+glm::vec2 bedCenter(const PlotLayout& layout, const Planting& bed) {
+    return {layout.halfWidth * bed.xFraction, layout.halfDepth * bed.zFraction};
+}
+
+glm::vec2 treePosition(const Planting& bed, glm::vec2 center, int tree) {
+    return center + (bed.trees == 1 ? glm::vec2{0.0f, 0.0f}
+        : glm::vec2{(tree == 0 ? -0.23f : 0.23f) * bed.width,
+                    (tree == 0 ? 0.12f : -0.10f) * bed.depth});
+}
+
+void drawTree(glm::vec2 place, float height, float yaw) {
+    glPushMatrix();
+    glTranslatef(place.x, 0.0f, place.y);
+    glRotatef(yaw, 0.0f, 1.0f, 0.0f);
+    glScalef(0.90f, height, 0.96f);
+    tint({0.36f, 0.30f, 0.23f});
+    shapes::cylinder(0.12f, 2.8f, 7);
+    glTranslatef(0.0f, 2.0f, 0.0f);
+    tint({0.22f, 0.37f, 0.23f});
+    shapes::cone(1.23f, 2.0f, 8);
+    glTranslatef(0.0f, 0.76f, 0.0f);
+    tint({0.29f, 0.45f, 0.26f});
+    shapes::cone(1.04f, 1.77f, 8);
+    glTranslatef(0.0f, 0.68f, 0.0f);
+    tint({0.37f, 0.50f, 0.30f});
+    shapes::cone(0.76f, 1.46f, 8);
+    glPopMatrix();
+}
+
+void drawPlantings(const PlotLayout& layout) {
+    int index = 0;
+    for (const auto& bed : plantings) {
+        const auto center = bedCenter(layout, bed);
+        glPushMatrix();
+        glTranslatef(center.x, 0.0f, center.y);
+        glScalef(0.5f * bed.width, 1.0f, 0.5f * bed.depth);
+        tint({0.57f, 0.54f, 0.44f});
+        disk(0.0f, 0.013f, 0.0f, 1.00f, 20);
+        tint({0.34f, 0.32f, 0.23f});
+        disk(0.0f, 0.019f, 0.0f, 0.93f, 20);
+        glPopMatrix();
+
+        for (int tree = 0; tree < bed.trees; ++tree) {
+            const auto place = treePosition(bed, center, tree);
+            drawTree(place, 0.76f + 0.075f * (index % 5), (index * 23) % 70);
+            ++index;
+        }
+
+        for (const float side : {-1.0f, 1.0f}) {
+            glPushMatrix();
+            glTranslatef(center.x + side * bed.width * 0.34f, 0.0f,
+                         center.y + (side < 0.0f ? -0.19f : 0.18f) * bed.depth);
+            tint({0.35f, 0.49f, 0.25f});
+            glScalef(1.3f, 0.70f, 1.0f);
+            shapes::cone(0.52f, 0.88f, 8);
+            glPopMatrix();
+        }
+    }
+
+    for (const float x : {-11.25f, 11.25f}) {
+        drawBench(x, PlotLayout::junctionZ + 3.0f, 180.0f);
+    }
+}
+
 }  // namespace
 
 void drawCampusGrounds(const PlotLayout& layout) {
@@ -253,11 +339,22 @@ void drawCampusGrounds(const PlotLayout& layout) {
     drawSundial(layout.sundialX, layout.sundialZ);
     drawSkyCourt(layout.courtX, layout.courtZ);
     drawCourtFurniture(layout.courtX, layout.courtZ);
+    drawPlantings(layout);
     drawViewingTelescope(layout.observatoryX - 7.1f, layout.pavilionZ, -30.0f);
     drawViewingTelescope(layout.observatoryX + 4.5f, layout.pavilionZ, 28.0f);
 }
 
 void addCampusColliders(Context& ctx, const PlotLayout& layout) {
+    for (const auto& bed : plantings) {
+        const auto center = bedCenter(layout, bed);
+        for (int tree = 0; tree < bed.trees; ++tree) {
+            const auto place = treePosition(bed, center, tree);
+            collider(ctx, place.x, place.y, 0.28f, 0.28f, 2.8f);
+        }
+    }
+    for (const float x : {-11.25f, 11.25f}) {
+        collider(ctx, x, PlotLayout::junctionZ + 3.0f, 2.12f, 0.62f, 1.03f);
+    }
     for (const float side : {-1.0f, 1.0f}) {
         for (const float row : {-1.0f, 1.0f}) {
             collider(ctx, layout.courtX + side * courtPanelX, layout.courtZ + row * courtPanelZ,
