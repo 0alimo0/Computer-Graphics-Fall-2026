@@ -1,4 +1,5 @@
 #include "Plot.h"
+#include "CampusGeometry.h"
 
 #include <cmath>
 
@@ -20,12 +21,8 @@ void boxAt(float x, float y, float z, float width, float height, float depth) {
     glPopMatrix();
 }
 
-void cylinderAt(float y, float radius, float height) {
-    glPushMatrix();
-    glTranslatef(0.0f, y, 0.0f);
-    shapes::cylinder(radius, height, 48);
-    glPopMatrix();
-}
+constexpr mesh::ArcWall baseWall{buildingRadius, 14.92f, 0.135f, 0.0f, 0.54f, 40};
+constexpr mesh::ArcWall galleryWall{buildingRadius - 0.35f, 14.92f, 0.135f, 0.54f, 16.5f, 40};
 
 void drawWindow() {
     glColor3f(0.14f, 0.21f, 0.29f);
@@ -55,27 +52,47 @@ void drawEntrance() {
     glTranslatef(0.0f, 0.0f, buildingRadius);
     glColor3f(0.55f, 0.60f, 0.64f);
     boxAt(0.0f, 0.12f, (porch - 0.65f) * 0.5f, 5.8f, 0.24f, porch + 0.65f);
-    glColor3f(0.16f, 0.24f, 0.32f);
-    boxAt(0.0f, 1.85f, -0.35f, 3.9f, 3.22f, 0.98f);
-    boxAt(0.0f, 3.62f, 0.45f, 5.8f, 0.44f, 2.6f);
-
-    glColor3f(0.26f, 0.52f, 0.64f);
+    mesh::tint(mesh::navy);
     for (const float side : {-1.0f, 1.0f}) {
-        boxAt(side * 0.83f, 1.76f, 0.17f, 1.50f, 2.86f, 0.10f);
+        boxAt(side * 2.45f, 1.78f, -0.02f, 0.54f, 3.32f, 0.73f);
     }
+    boxAt(0.0f, 3.62f, 0.45f, 5.8f, 0.44f, 2.6f);
+    mesh::tint(mesh::bronze);
+    boxAt(0.0f, 3.66f, 1.77f, 5.62f, 0.075f, 0.08f);
+
+    constexpr float hingeX = -0.84f;
+    glPushMatrix();
+    glTranslatef(-0.88f, 1.6f, -0.10f);
+    glTranslatef(hingeX, 0.0f, 0.0f);   // T(p)
+    glRotatef(-82.0f, 0.0f, 1.0f, 0.0f);  // R
+    glTranslatef(-hingeX, 0.0f, 0.0f);  // T(-p)
+    mesh::tint(mesh::navy);
+    shapes::box(1.68f, 2.72f, 0.14f);
+    mesh::tint(mesh::teal);
+    boxAt(0.0f, 0.23f, 0.079f, 1.40f, 1.94f, 0.04f);
+    mesh::tint(mesh::bronze);
+    boxAt(0.62f, -0.29f, 0.11f, 0.09f, 0.24f, 0.13f);
+    glPopMatrix();
     glPopMatrix();
 }
 
 void drawBuilding() {
+    mesh::tint(mesh::limestone);
+    mesh::disk(0.0f, 0.08f, 0.0f, 15.18f, 48);
     glColor3f(0.36f, 0.42f, 0.48f);
-    cylinderAt(0.0f, buildingRadius, 0.54f);
+    baseWall.draw();
     glColor3f(0.83f, 0.88f, 0.91f);
-    cylinderAt(0.54f, buildingRadius - 0.35f, roofY - 1.24f);
+    galleryWall.draw();
     glColor3f(0.23f, 0.32f, 0.40f);
-    cylinderAt(7.25f, buildingRadius - 0.11f, 0.37f);
-    cylinderAt(roofY - 0.70f, buildingRadius, 0.70f);
+    mesh::ArcWall{buildingRadius - 0.11f, 15.62f, 0.0f, 7.25f, 7.62f, 40}.draw();
+    mesh::ArcWall{buildingRadius, 4.70f, 0.0f, roofY - 0.70f, roofY, 48}.draw();
+    glPushMatrix();
+    glTranslatef(0.0f, roofY - 0.70f, 0.0f);
+    glRotatef(180.0f, 1.0f, 0.0f, 0.0f);
+    mesh::ring(4.70f, buildingRadius, 0.0f, 48);
+    glPopMatrix();
     glColor3f(0.34f, 0.67f, 0.73f);
-    cylinderAt(roofY - 0.32f, buildingRadius + 0.03f, 0.09f);
+    mesh::ArcWall{buildingRadius + 0.03f, 15.95f, 0.0f, roofY - 0.32f, roofY - 0.23f, 48}.draw();
 
     drawWindowRing(4.45f, 15.0f, 12);
     drawWindowRing(10.90f, 0.0f, 12);
@@ -157,14 +174,10 @@ void drawDome() {
     constexpr float slitEdge = 0.32f;
     constexpr int slitRows = 17;
 
-    glPushMatrix();
-    glTranslatef(0.0f, roofY - 0.02f, 0.0f);
     glColor3f(0.25f, 0.33f, 0.43f);
-    shapes::cylinder(domeRadius + 0.20f, 0.54f, 48);
-    glTranslatef(0.0f, 0.54f, 0.0f);
+    mesh::ArcWall{domeRadius + 0.20f, 12.98f, 0.0f, roofY - 0.02f, roofY + 0.52f, 48}.draw();
     glColor3f(0.67f, 0.78f, 0.82f);
-    shapes::cylinder(domeRadius + 0.10f, domeBase - roofY - 0.52f, 48);
-    glPopMatrix();
+    mesh::ArcWall{domeRadius + 0.10f, 12.98f, 0.0f, roofY + 0.52f, domeBase, 48}.draw();
 
     glPushMatrix();
     glTranslatef(0.0f, domeBase, 0.0f);
@@ -256,6 +269,15 @@ void drawTelescope() {
 }
 
 }  // namespace
+
+void addObservatoryColliders(citylab::Context& ctx, const PlotLayout& layout) {
+    const float x = layout.observatoryX, z = layout.observatoryZ;
+    // The base and facade share the same doorway; combine their collision height.
+    auto wall = baseWall;
+    wall.top = galleryWall.top;
+    wall.addColliders(ctx, x, z);
+    mesh::collider(ctx, x - 1.60f, z + buildingRadius + 0.71f, 0.35f, 1.65f, 2.96f);
+}
 
 void drawObservatory() {
     drawBuilding();

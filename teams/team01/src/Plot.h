@@ -33,6 +33,7 @@ struct PlotLayout {
 void drawSite(const PlotLayout& layout);
 void addSiteColliders(citylab::Context& ctx, const PlotLayout& layout);
 void drawObservatory();
+void addObservatoryColliders(citylab::Context& ctx, const PlotLayout& layout);
 struct TransformDemo {
     bool showVertex = false;
     bool swappedOrder = false;
