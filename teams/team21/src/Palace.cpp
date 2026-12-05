@@ -217,10 +217,10 @@ void wingRoofSection(float side, int inner, int outer, float ridge) {
 
             // Raised standing seams follow each roof slope from gutter to ridge.
             color(roofSeam);
-            constexpr glm::vec3 offset{0, 0.026f, 0};
+            constexpr glm::vec3 offset{0, 0.084f, 0};
             for (int panel = 0; panel < 7; ++panel) {
                 const float t = (panel + 0.5f) / 7;
-                const float u = t + 0.055f / (b.x - a.x);
+                const float u = t + 0.10f / (b.x - a.x);
                 const auto p = glm::mix(lowA, lowB, t) + offset;
                 const auto q = glm::mix(lowA, lowB, u) + offset;
                 const auto r = glm::mix(highA, highB, u) + offset;
@@ -330,7 +330,7 @@ float glyphWidth(char mark) {
 }
 
 void romanNumeral(std::string_view text, glm::vec2 center) {
-    constexpr float height = 0.245f, gap = 0.026f, faceZ = 0.046f;
+    constexpr float height = 0.260f, gap = 0.029f, faceZ = 0.055f;
     float width = -gap;
     for (char mark : text) width += glyphWidth(mark) + gap;
     float left = center.x - width / 2;
@@ -341,15 +341,15 @@ void romanNumeral(std::string_view text, glm::vec2 center) {
         const float right = left + span;
         const float mid = (left + right) / 2;
         if (mark == 'I') {
-            dialStroke({mid, bottom}, {mid, top}, 0.026f, faceZ);
-            dialStroke({left, top}, {right, top}, 0.014f, faceZ);
-            dialStroke({left, bottom}, {right, bottom}, 0.014f, faceZ);
+            dialStroke({mid, bottom}, {mid, top}, 0.034f, faceZ);
+            dialStroke({left, top}, {right, top}, 0.021f, faceZ);
+            dialStroke({left, bottom}, {right, bottom}, 0.021f, faceZ);
         } else if (mark == 'V') {
-            dialStroke({left, top}, {mid, bottom}, 0.026f, faceZ);
-            dialStroke({mid, bottom}, {right, top}, 0.026f, faceZ);
+            dialStroke({left, top}, {mid, bottom}, 0.034f, faceZ);
+            dialStroke({mid, bottom}, {right, top}, 0.034f, faceZ);
         } else {
-            dialStroke({left, top}, {right, bottom}, 0.026f, faceZ);
-            dialStroke({left, bottom}, {right, top}, 0.026f, faceZ);
+            dialStroke({left, top}, {right, bottom}, 0.034f, faceZ);
+            dialStroke({left, bottom}, {right, top}, 0.034f, faceZ);
         }
         left = right + gap;
     }
@@ -372,7 +372,7 @@ void dialMarks() {
         const glm::vec2 direction{std::sin(angle), std::cos(angle)};
         const bool major = minute % 5 == 0;
         dialStroke(direction * (major ? 1.465f : 1.51f), direction * 1.55f,
-                   major ? 0.028f : 0.013f, 0.046f);
+                   major ? 0.032f : 0.018f, 0.055f);
     }
     glEnd();
 
@@ -382,8 +382,8 @@ void dialMarks() {
     for (int mark = 0; mark <= 32; ++mark) {
         const float angle = pi * mark / 16;
         const float x = std::cos(angle), y = std::sin(angle);
-        glVertex3f(0.939f * x, 0.939f * y, 0.044f);
-        glVertex3f(0.954f * x, 0.954f * y, 0.044f);
+        glVertex3f(0.936f * x, 0.936f * y, 0.053f);
+        glVertex3f(0.956f * x, 0.956f * y, 0.053f);
     }
     glEnd();
 }
