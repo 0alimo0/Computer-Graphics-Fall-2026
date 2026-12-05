@@ -35,6 +35,7 @@ void museumLid() {
     glEnd();
     box(0.0f, 0.111f, -0.07f, 1.77f, 0.026f, 0.66f, metal);
     box(0.0f, 0.131f, -0.08f, 1.56f, 0.024f, 0.51f, trim);
+    // Add decorative wooden panels to the display lid.
     for (float x : {-0.41f, 0.0f, 0.41f}) {
         box(x, 0.149f, -0.05f, 0.23f, 0.016f, 0.29f, cedar);
     }
@@ -47,6 +48,7 @@ void outdoorDisplay() {
     for (float x : {-0.57f, 0.57f}) {
         box(x, 1.17f, -0.21f, 0.105f, 0.54f, 0.105f, metal);
     }
+    // Rotate the display lid around its rear hinge.
     glPushMatrix();
     glTranslatef(0, 1.13f, 0);
     constexpr float hingeZ = 0.5f;
@@ -58,6 +60,7 @@ void outdoorDisplay() {
 }
 
 void serviceDoor() {
+    // Apply the door rotation around its side hinge.
     glPushMatrix();
     glTranslatef(0.50f, 0, 0.17f);
     constexpr float hingeX = 0.5f;
@@ -88,6 +91,7 @@ void pavilionRoof() {
     color(roofJoint);
     glNormal3f(0, 1, 0);
     glBegin(GL_QUADS);
+    // Apply the door rotation around its side hinge.
     for (int seam = -8; seam <= 8; ++seam) {
         const float x = 0.82f * seam;
         glVertex3f(x - 0.031f, eave + 0.075f, 4.82f);
@@ -138,6 +142,7 @@ void servicesPediment() {
 void entranceCanopy(Color accent) {
     // In canopy-local coordinates the drip edge falls toward the square.
     constexpr float slope = -0.31f;
+    // Define a shear transformation to create the canopy slope.
     constexpr GLfloat shear[] = {
         1, 0,     0, 0,
         0, 1,     0, 0,
@@ -227,6 +232,7 @@ void drawCivicBuildings(const Appearance& appearance) {
 }
 
 void addCivicColliders(citylab::Context& ctx) {
+    // Register collision boundaries for both pavilion buildings.
     for (float x : {-pavilionX, pavilionX}) {
         ctx.addCollider({x - 7, 0, pavilionZ - 4.5f}, {x + 7, 8.35f, pavilionZ + 4.54f});
     }
