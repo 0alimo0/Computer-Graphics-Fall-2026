@@ -7,7 +7,7 @@
 
 ## Phase 1 · Build the Plot
 
-On CityLab plot **SV-3** (`city-hall`, 80 × 100 m), the tram boulevard opens onto a paved civic square. The main axis leads to a simplified model of Tabriz Municipality Palace. Four clock faces under curved brows, a tall arched window gallery, corner urns, a balustrade, and an octagonal lantern identify the landmark. The smaller museum pavilion and citizen services office frame the entry, and the outdoor display, two-tier fountain, cypress beds, and paved seating bays give visitors places to stop. Visitors explore the grounds and approach each building from outside.
+On CityLab plot **SV-3** (`city-hall`, 80 × 100 m), the tram boulevard opens onto a paved civic square. The main axis leads to Tabriz Municipality Palace, whose two wings sweep toward the forecourt in a broad C-shaped plan. Four clock faces under curved brows, a tall arched window gallery, corner urns, a balustrade, and an octagonal lantern identify the landmark. The smaller museum pavilion and citizen services office frame the entry, and the outdoor display, two-tier fountain, mature trees, and paved seating bays give visitors places to stop. Visitors explore the grounds and approach each building from outside.
 
 ```sh
 python3 tools/citylab.py run team21
@@ -24,13 +24,13 @@ All geometry is static and the clocks show 10:10. The optional night presentatio
 
 | Requirement | What the plot demonstrates | Code |
 |---|---|---|
-| Ground and paths | Full ground plane, a gate axis to the palace, a transverse walk to both pavilions, a garden loop, 14 planted beds, eight cypresses, two paved seating bays, ten bollards, and two iron railings clear of the main gate. | `drawSquare` in [MyZone.cpp](src/MyZone.cpp) and `drawSquareGarden` in [SquareGarden.cpp](src/SquareGarden.cpp) |
-| Main structures | Three buildings with more than eight drawn parts each. The palace wings have three levels, and the tower roof reaches 34.95 m above grade. The flagpole reaches 37.59 m within the 40 m height limit. | `drawPalace` in [Palace.cpp](src/Palace.cpp) and `pavilion` in [CivicBuildings.cpp](src/CivicBuildings.cpp) |
+| Ground and paths | Full ground plane, a gate axis to the palace, a transverse walk to both pavilions, a garden loop, 14 planted beds, 12 mature trees, six cypresses, two paved seating bays, ten bollards, and two iron railings clear of the main gate. | `drawSquare` in [MyZone.cpp](src/MyZone.cpp) and `drawSquareGarden` in [SquareGarden.cpp](src/SquareGarden.cpp) |
+| Main structures | Three buildings with more than eight drawn parts each. The three-storey palace wings curve around the forecourt. The tower roof reaches 34.95 m above grade, and the larger three-stripe flagpole reaches 39.60 m within the 40 m height limit. | `drawPalace` in [Palace.cpp](src/Palace.cpp) and `pavilion` in [CivicBuildings.cpp](src/CivicBuildings.cpp) |
 | Landmark | The tower has a tiered shaft, a four-window gallery on each side, four clock faces with separate hands and markers, and a roof lantern with a three-stripe flag. It is visible from the boulevard at an angle and directly ahead as visitors pass under the city’s sign. | `tower` and `clockFace` in [Palace.cpp](src/Palace.cpp) |
 | Basic transforms | Translation and rotation place openings and lights. Wall, trim, and post boxes use nonuniform scaling. The display lid and clock disks rotate about x. | `box` in [Geometry.h](src/Geometry.h), `opening` and `clockFace` in [Palace.cpp](src/Palace.cpp), and `outdoorDisplay` in [CivicBuildings.cpp](src/CivicBuildings.cpp) |
 | Off-center pivots | The display lid tilts 30° at its front hinge. A services door leaf swings 35° about its side hinge. Each pivot has explicit `T(p)`, `R`, and `T(−p)` calls. | `outdoorDisplay` and `serviceDoor` in [CivicBuildings.cpp](src/CivicBuildings.cpp) |
-| Geometry reuse | 126 arched window assemblies, 12 pilasters, and 6 custom lamps. Loops place them with different positions, orientations, and scales where appropriate. | `wing` and `tower` in [Palace.cpp](src/Palace.cpp), and `drawSquareGarden` in [SquareGarden.cpp](src/SquareGarden.cpp) |
-| Hand-built meshes | The closed extruded arch heads have 34 or 66 quads depending on their segment count. The museum lid has six closed faces. The lantern roof has an eight-sided curved profile. All are used in the scene. | `archCap` and `lanternRoof` in [Palace.cpp](src/Palace.cpp), and `museumLid` in [CivicBuildings.cpp](src/CivicBuildings.cpp) |
+| Geometry reuse | 126 arched window assemblies, 10 pilasters, and 6 custom lamps. Loops place them with different positions, orientations, and scales where appropriate. | `wing` and `tower` in [Palace.cpp](src/Palace.cpp), and `drawSquareGarden` in [SquareGarden.cpp](src/SquareGarden.cpp) |
+| Hand-built meshes | The closed extruded arch heads have 26, 34, or 66 quads depending on their segment count. The museum lid has six closed faces. The wing shells follow six cross-sections, and the lantern roof has an eight-sided curved profile. All are used in the scene. | `archCap` and `lanternRoof` in [Palace.cpp](src/Palace.cpp), and `museumLid` in [CivicBuildings.cpp](src/CivicBuildings.cpp) |
 | Hierarchy | The palace, tower, and dial frames each inherit the preceding transform. Each of the four dials has 12 independently oriented tick marks, two hands, and a hub. | `drawPalace`, `tower`, and `clockFace` in [Palace.cpp](src/Palace.cpp) |
 
 ## Math in code
@@ -63,7 +63,8 @@ The red sphere in [the vertex check](report/vertex-check.png) is centered at tha
 ```text
 Plot
 └── Palace · translate (0, 0, -13)
-    ├── Wings · translate (±16.5, 0, -1.2)
+    ├── Wings · paired cross-sections in palace coordinates
+    │   └── Window bays and pilasters · placed and turned along each facade segment
     └── Tower · translate (0, 0, 2.25)
         └── Dial i · rotate Y by 90° × i, then local translations to the face and dial at (0, 27.1, 3.615)
             ├── Rim and disk · rotate X by 90°, with a 0.03 m face offset for the disk
@@ -72,11 +73,11 @@ Plot
             └── Hub · local translation (0, 0, 0.17)
 ```
 
-Moving the `drawPalace` root translation in a demo moves the entire drawn palace, including the clock details. The production collision boxes use the same palace z origin.
+Moving the `drawPalace` root translation in a demo moves the entire drawn palace, including the clock details. The production collision boxes follow the curved wing sections and use the same palace z origin.
 
 ## Display list bonus
 
-`CivicSquareZone::init` in [MyZone.cpp](src/MyZone.cpp) compiles the day and night variants once. `draw` calls the matching display list when allocation succeeds. On the same Linux Mesa software renderer, CityLab’s 90-frame check measured 5.79 ms average and 14.42 ms maximum with direct draws, and 5.23 ms average and 10.89 ms maximum with the display lists. Both runs submitted 92,328 vertices per frame in the daytime sample. The 17 night-only light pools add 1,020 triangle corners, bringing the modeled nighttime total to 93,348.
+`CivicSquareZone::init` in [MyZone.cpp](src/MyZone.cpp) compiles the day and night variants once. `draw` calls the matching display list when allocation succeeds. On the same Linux Mesa software renderer, CityLab’s 90-frame check measured 7.02 ms average and 125.72 ms maximum with direct draws, and 5.36 ms average and 12.13 ms maximum with the display lists. The daytime sample submitted 95,496 vertices per frame. At night, 17 light pools replace the 12 daytime tree-shadow discs, bringing the modeled total to 95,736 vertices.
 
 ## Site views
 
@@ -88,11 +89,11 @@ Moving the `drawPalace` root translation in a demo moves the entire drawn palace
 |---|---|
 | ![Matching warm-white lighting on the tower and palace wings](report/night.png) | ![Illuminated clock brow, arched window gallery, and roof lantern](report/crown.png) |
 
-The [courtyard night view](report/courtyard.png) shows the lower façade, the fountain, and the illuminated route through the square. These site views use CityLab’s scripted PNG capture from fixed camera poses. The overhead view is cropped and labeled.
+The [oblique aerial view](report/wings.png) shows how the wings frame the planted forecourt. The [courtyard night view](report/courtyard.png) shows the lower façade, the fountain, and the illuminated route through the square. These site views use CityLab’s scripted PNG capture from fixed camera poses. The overhead view is cropped and labeled.
 
 ## Sources
 
-- [Tabriz Municipality Palace, Contemporary Architecture of Iran](https://www.caoi.ir/en/projects/item/940) supplied the architectural reference and tower height. The photographs on that page were used as reference.
+- [Tabriz Municipality Palace, Contemporary Architecture of Iran](https://www.caoi.ir/en/projects/item/940) supplied the architectural reference and historical tower height. Its site plan helped establish the wing layout. The team’s overhead photo informed the planting and flag proportions.
 - [Sa’at Tower photograph by Milad Farshbaf](https://commons.wikimedia.org/wiki/File:Sa%27at_Tower_also_known_as_Tabriz_Municipality_Palace.jpg), CC BY-SA 4.0, supplied a façade reference.
 - The team supplied a separate nighttime reference photograph marked “hatif azimi ©”. It informed the tower crown and the placement of facade lighting.
 - All submitted images are renders of our CityLab scene. The geometry is hand-built or drawn with the course SDK primitives and bench prop.
