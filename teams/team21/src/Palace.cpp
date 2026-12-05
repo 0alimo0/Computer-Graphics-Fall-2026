@@ -690,6 +690,11 @@ void drawPalace(bool night) {
     glPopAttrib();
 }
 
+void drawStoneOpening(float x, float y, float z, float yaw,
+                      float width, float height, bool doorway) {
+    opening(x, y, z, yaw, width, height, doorway ? 12 : 6, doorway);
+}
+
 void enableNightLights() {
     struct Light {
         GLenum slot;

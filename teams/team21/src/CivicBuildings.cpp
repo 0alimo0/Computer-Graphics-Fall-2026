@@ -1,5 +1,6 @@
 #include "CivicBuildings.h"
 #include "Geometry.h"
+#include "Palace.h"
 
 namespace team21 {
 namespace {
@@ -69,54 +70,139 @@ void serviceDoor() {
     glPopMatrix();
 }
 
-void pavilion(float x, bool museum, bool night) {
+constexpr Color zinc{0.42f, 0.46f, 0.50f};
+constexpr Color roofJoint{0.29f, 0.33f, 0.35f};
+constexpr float wallTop = 6.56f;
+constexpr float roofRise = 1.55f;
+
+void pavilionRoof() {
     glPushMatrix();
-    glTranslatef(x, 0, pavilionZ);
+    glTranslatef(0, wallTop + 0.22f, 0);
+    glRotatef(90, 0, 1, 0);
+    color(zinc);
+    citylab::shapes::gableRoof(9.68f, roofRise, 14.62f);
+    glPopMatrix();
+
+    // Standing seams follow the same zinc roof profile as the palace wings.
+    constexpr float eave = wallTop + 0.22f;
+    color(roofJoint);
+    glNormal3f(0, 1, 0);
+    glBegin(GL_QUADS);
+    for (int seam = -8; seam <= 8; ++seam) {
+        const float x = 0.82f * seam;
+        glVertex3f(x - 0.031f, eave + 0.075f, 4.82f);
+        glVertex3f(x + 0.031f, eave + 0.075f, 4.82f);
+        glVertex3f(x + 0.031f, eave + roofRise + 0.075f, 0);
+        glVertex3f(x - 0.031f, eave + roofRise + 0.075f, 0);
+        glVertex3f(x - 0.031f, eave + roofRise + 0.075f, 0);
+        glVertex3f(x + 0.031f, eave + roofRise + 0.075f, 0);
+        glVertex3f(x + 0.031f, eave + 0.075f, -4.82f);
+        glVertex3f(x - 0.031f, eave + 0.075f, -4.82f);
+    }
+    glEnd();
+    box(0, eave + roofRise, 0, 14.65f, 0.16f, 0.22f, zinc);
+}
+
+void museumLantern() {
+    box(0, 8.29f, 0, 3.13f, 0.58f, 2.67f, baseStone);
+    box(0, 9.16f, 0, 2.68f, 1.49f, 2.26f, stone);
+    for (float side : {-1.0f, 1.0f}) {
+        for (float x : {-0.68f, 0.0f, 0.68f}) {
+            drawStoneOpening(x, 8.61f, side * 1.16f, side > 0 ? 0.0f : 180.0f, 0.39f, 0.49f);
+        }
+        drawStoneOpening(side * 1.37f, 8.61f, 0, side * 90, 0.58f, 0.49f);
+    }
+    box(0, 9.88f, 0, 2.92f, 0.19f, 2.48f, trim);
+    glPushMatrix();
+    glTranslatef(0, 9.97f, 0);
+    color(copper);
+    citylab::shapes::gableRoof(3.08f, 1.06f, 2.68f);
+    glPopMatrix();
+    box(0, 11.10f, 0, 0.14f, 0.19f, 0.14f, baseStone);
+}
+
+void servicesPediment() {
+    box(0, 7.34f, 3.89f, 4.02f, 1.35f, 2.49f, stone);
+    drawStoneOpening(0, 6.84f, 5.17f, 0, 0.66f, 0.59f);
+    box(0, 8.05f, 3.88f, 4.27f, 0.19f, 2.61f, trim);
+    glPushMatrix();
+    glTranslatef(0, 8.10f, 3.92f);
+    color(zinc);
+    citylab::shapes::gableRoof(4.44f, 1.16f, 2.83f);
+    glPopMatrix();
+    for (float side : {-1.0f, 1.0f}) {
+        box(side * 2.0f, 8.18f, 5.04f, 0.29f, 0.32f, 0.27f, trim);
+    }
+}
+
+void entrance(bool museum, bool night) {
     const Color accent = museum ? copper : cedar;
-    box(0, 0.16f, 0, 14.5f, 0.32f, 9.5f, baseStone);
-    if (night) emission(warmWhite(0.10f));
-    box(0, 2.24f, 0, 14, 3.84f, 9, stone);
-    if (night) emission(warmWhite(0.20f));
-    box(0, 4.19f, 0, 14.46f, 0.25f, 9.5f, trim);
-    if (night) emission({});
-    box(0, 4.41f, 0, 14.25f, 0.14f, 9.22f, accent);
-    box(0, 2.65f, 4.74f, 5.96f, 0.23f, 1.66f, trim);
-    if (night) emission(warmWhite(0.68f));
+    box(0, 3.43f, 4.47f, 4.05f, 6.25f, 1.15f, stone);
+    drawStoneOpening(0, 0.31f, 5.065f, 0, 1.64f, 1.37f, true);
+    drawStoneOpening(0, 4.39f, 5.065f, 0, 1.07f, 0.85f);
     for (float side : {-1.0f, 1.0f}) {
-        box(side * 1.62f, 2.52f, 5.03f, 0.52f, 0.052f, 0.16f, trim);
+        box(side * 1.71f, 3.37f, 5.0f, 0.27f, 5.96f, 0.28f, trim);
+        box(side * 1.71f, 5.94f, 5.16f, 0.44f, 0.23f, 0.37f, trim);
+        if (night) emission(warmWhite(0.57f));
+        box(side * 1.77f, 2.72f, 5.21f, 0.20f, 0.44f, 0.20f, trim);
+        if (night) emission({});
     }
-    if (night) emission({});
-    for (float side : {-1.0f, 1.0f}) {
-        box(side * 2.65f, 1.38f, 5.31f, 0.32f, 2.42f, 0.32f, stone);
-        box(side * 4.6f, 2.13f, 4.54f, 2.44f, 1.58f, 0.13f, trim);
-        box(side * 4.6f, 2.13f, 4.63f, 2.18f, 1.3f, 0.06f, glass);
-        box(side * 4.6f, 2.13f, 4.69f, 0.065f, 1.3f, 0.05f, accent);
-        box(side * 4.15f, 2.03f, -4.54f, 2.33f, 1.37f, 0.14f, trim);
-        box(side * 4.15f, 2.03f, -4.62f, 2.05f, 1.12f, 0.06f, glass);
-        box(side * 7.03f, 2.16f, 0, 0.12f, 1.49f, 3.3f, trim);
-        box(side * 7.12f, 2.16f, 0, 0.07f, 1.22f, 2.97f, glass);
-    }
-    box(0, 1.37f, 4.55f, 2.15f, 2.36f, 0.16f, metal);
-    box(0, 0.13f, 4.93f, 5.83f, 0.26f, 1.49f, baseStone);
-    box(0, 3.21f, 4.58f, 4.7f, 0.49f, 0.22f, accent);
-    for (int i = -2; i <= 2; ++i) {
-        const float height = museum ? 0.19f + 0.025f * (i * i) : 0.23f;
-        box(i * 0.41f, 3.21f, 4.71f, 0.26f, height, 0.06f, trim);
-    }
+    box(0, 0.11f, 5.25f, 4.28f, 0.22f, 1.76f, baseStone);
+    box(0, 0.22f, 4.99f, 3.72f, 0.26f, 1.26f, trim);
+    box(0, 3.90f, 5.22f, 3.88f, 0.21f, 0.76f, accent);
     if (!museum) {
         glPushMatrix();
-        glTranslatef(0, 0.24f, 4.65f);
+        glTranslatef(0, 0.34f, 5.10f);
         serviceDoor();
         glPopMatrix();
     }
+}
+
+void pavilion(float x, bool museum, bool night) {
+    glPushMatrix();
+    glTranslatef(x, 0, pavilionZ);
+    box(0, 0.18f, 0, 14.43f, 0.36f, 9.43f, baseStone);
+    if (night) emission(warmWhite(0.10f));
+    box(0, 3.33f, 0, 14, 6.46f, 9, stone);
+    if (night) emission(warmWhite(0.20f));
+    box(0, 3.42f, 0, 14.33f, 0.16f, 9.32f, trim);
+    box(0, wallTop, 0, 14.52f, 0.25f, 9.58f, trim);
+    if (night) emission({});
+    box(0, wallTop + 0.19f, 0, 14.62f, 0.16f, 9.68f, baseStone);
+
+    for (float side : {-1.0f, 1.0f}) {
+        for (float z : {-4.49f, 4.49f}) {
+            box(side * 6.74f, 3.37f, z, 0.50f, 5.99f, 0.36f, trim);
+            box(side * 6.74f, 0.62f, z, 0.69f, 0.32f, 0.51f, baseStone);
+        }
+        for (float y : {0.83f, 3.91f}) {
+            drawStoneOpening(side * 4.57f, y, 4.535f, 0, 1.25f, 0.92f);
+            drawStoneOpening(side * 4.50f, y, -4.535f, 180, 1.14f, 0.92f);
+            for (float z : {-2.17f, 2.17f}) {
+                drawStoneOpening(side * 7.035f, y, z, side * 90, 1.06f, 0.92f);
+            }
+        }
+        for (float y : {0.77f, 2.04f, 3.86f, 5.13f}) {
+            box(side * 6.74f, y, 4.70f, 0.68f, 0.15f, 0.13f, baseStone);
+        }
+    }
+    pavilionRoof();
+    entrance(museum, night);
+    if (museum) museumLantern();
+    else servicesPediment();
     glPopMatrix();
 }
 
 }  // namespace
 
 void drawCivicBuildings(bool night) {
+    glPushAttrib(GL_ENABLE_BIT | GL_POLYGON_BIT);
+    glEnable(GL_CULL_FACE);
+    glCullFace(GL_BACK);
     pavilion(-pavilionX, true, night);
     pavilion(pavilionX, false, night);
+    glPopAttrib();
+
     glPushMatrix();
     glTranslatef(-17, 0, 35.5f);
     outdoorDisplay();
@@ -125,10 +211,13 @@ void drawCivicBuildings(bool night) {
 
 void addCivicColliders(citylab::Context& ctx) {
     for (float x : {-pavilionX, pavilionX}) {
-        ctx.addCollider({x - 7, 0, pavilionZ - 4.5f}, {x + 7, 4.5f, pavilionZ + 4.57f});
+        ctx.addCollider({x - 7, 0, pavilionZ - 4.5f}, {x + 7, 8.35f, pavilionZ + 4.54f});
+    }
+    for (float x : {-pavilionX, pavilionX}) {
+        ctx.addCollider({x - 2.0f, 0, pavilionZ + 4.5f}, {x + 2.0f, 6.55f, pavilionZ + 5.05f});
     }
     ctx.addCollider({-18.25f, 0, 34.7f}, {-15.75f, 1.5f, 36.3f});
-    ctx.addCollider({25, 0, 31.57f}, {26.1f, 2.55f, 32.45f});
+    ctx.addCollider({25, 0, 32.05f}, {26.1f, 2.62f, 32.95f});
 }
 
 }  // namespace team21
