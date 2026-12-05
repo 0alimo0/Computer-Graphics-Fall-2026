@@ -134,6 +134,78 @@ void drawLobby(const TransformDemo& demo) {
     }
 }
 
+constexpr int seatingRows = 4;
+constexpr float firstRowZ = -5.7f;
+constexpr float rowDepth = 2.55f;
+constexpr float stepRise = 0.18f;
+
+float rowZ(int row) { return firstRowZ + rowDepth * row; }
+float rowHeight(int row) { return floorY + stepRise * row; }
+
+void drawSeat() {
+    tint(navy);
+    box(0.0f, 0.21f, 0.03f, 0.67f, 0.42f, 0.49f);
+    glColor3f(0.25f, 0.35f, 0.47f);
+    box(0.0f, 0.47f, 0.0f, 0.91f, 0.14f, 0.77f);
+    box(0.0f, 0.80f, 0.38f, 0.91f, 0.67f, 0.16f);
+}
+
+void drawTheater() {
+    tint(navy);
+    box(0.0f, 0.18f, -9.05f, 11.6f, 0.36f, 2.15f);
+    tint(bronze);
+    box(0.0f, 0.36f, -7.94f, 11.6f, 0.045f, 0.08f);
+    for (int row = 0; row < seatingRows; ++row) {
+        tint(navy);
+        const float y = rowHeight(row);
+        const float z = rowZ(row);
+        box(0.0f, y * 0.5f, z, 15.4f, y, rowDepth);
+        tint(bronze);
+        box(0.0f, y + 0.014f, z - rowDepth * 0.5f + 0.10f, 15.4f, 0.028f, 0.08f);
+        for (const float side : {-1.0f, 1.0f}) {
+            for (int seat = 0; seat < 5; ++seat) {
+                glPushMatrix();
+                glTranslatef(side * (2.17f + 1.11f * seat), y, z + 0.15f);
+                glRotatef(side * (3.0f + seat * 1.7f), 0.0f, 1.0f, 0.0f);
+                glScalef(0.99f + (row % 2) * 0.05f, 1.0f, 0.91f);
+                drawSeat();
+                glPopMatrix();
+            }
+        }
+    }
+
+    // Steps from the lobby approach rise toward the highest seating row.
+    const float lastRowEdge = rowZ(seatingRows - 1) + rowDepth * 0.5f;
+    tint(navy);
+    for (int step = 0; step < seatingRows - 1; ++step) {
+        const float y = rowHeight(seatingRows - 2 - step);
+        box(0.0f, y * 0.5f, lastRowEdge + 0.46f * (step + 0.5f), 2.70f, y, 0.46f);
+    }
+
+    tint(limestone);
+    box(-5.1f, 0.56f, 5.45f, 1.06f, 1.12f, 0.93f);
+    tint(navy);
+    box(-5.1f, 1.36f, 5.39f, 0.86f, 0.48f, 0.95f);
+    tint(teal);
+    box(-5.1f, 1.38f, 4.88f, 0.48f, 0.26f, 0.13f);
+}
+
+void addTheaterColliders(citylab::Context& ctx, float x, float z) {
+    for (int row = 0; row < seatingRows; ++row) {
+        collider(ctx, x, z + rowZ(row), 15.4f, rowDepth, rowHeight(row));
+        for (const float side : {-1.0f, 1.0f}) {
+            collider(ctx, x + side * 4.39f, z + rowZ(row) + 0.30f,
+                     5.34f, 0.98f, rowHeight(row) + 1.14f, rowHeight(row));
+        }
+    }
+    const float lastRowEdge = rowZ(seatingRows - 1) + rowDepth * 0.5f;
+    for (int step = 0; step < seatingRows - 1; ++step) {
+        collider(ctx, x, z + lastRowEdge + 0.46f * (step + 0.5f), 2.70f, 0.46f,
+                 rowHeight(seatingRows - 2 - step));
+    }
+    collider(ctx, x - 5.1f, z + 5.45f, 1.06f, 0.93f, 1.61f);
+}
+
 void drawLobbyShell() {
     constexpr float middle = (lobbyFront + lobbyBack) * 0.5f;
     constexpr float depth = lobbyFront - lobbyBack;
@@ -170,6 +242,7 @@ void drawPlanetarium(const TransformDemo& demo) {
     tint(bronze);
     ring(13.18f, 13.28f, domeSpring - 0.09f);
     drawDome();
+    drawTheater();
     glPopMatrix();
     drawLobbyShell();
     drawLobby(demo);
@@ -178,6 +251,7 @@ void drawPlanetarium(const TransformDemo& demo) {
 void addPlanetariumColliders(citylab::Context& ctx, const PlotLayout& layout) {
     const float x = layout.planetariumX, z = layout.planetariumZ;
     theaterWall.addColliders(ctx, x, z + theaterZ);
+    addTheaterColliders(ctx, x, z + theaterZ);
     collider(ctx, x - 4.65f, z + 12.62f, 3.0f, 1.30f, 1.29f);
     collider(ctx, x + 4.65f, z + 12.02f, 2.5f, 0.86f, 1.38f);
     for (const float side : {-1.0f, 1.0f}) {
