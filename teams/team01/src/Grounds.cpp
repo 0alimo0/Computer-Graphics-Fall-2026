@@ -256,7 +256,7 @@ struct Planting {
 
 // Front beds frame both courts. Side and rear beds break up the long returns.
 constexpr Planting plantings[] = {
-    {-0.77f, 0.905f, 9.0f, 4.7f, 2}, {-0.37f, 0.905f, 9.2f, 4.2f, 2},
+    {-0.77f, 0.905f, 9.0f, 4.7f, 2}, {-0.37f, 0.905f, 9.2f, 4.2f, 1},
     {0.37f, 0.905f, 9.2f, 4.2f, 2}, {0.77f, 0.905f, 9.0f, 4.7f, 2},
     {-0.72f, 0.518f, 10.1f, 4.5f, 2}, {-0.19f, 0.552f, 5.2f, 4.6f, 1},
     {0.20f, 0.547f, 5.6f, 4.4f, 1}, {0.72f, 0.518f, 10.1f, 4.5f, 2},
