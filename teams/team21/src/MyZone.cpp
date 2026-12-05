@@ -60,7 +60,7 @@ public:
     }
 
     void draw(const citylab::Context& ctx) const override {
-        if (night_) enablePalaceLights();
+        if (night_) enableNightLights();
         if (scenery_ != 0) {
             glCallList(scenery_ + (night_ ? 1 : 0));
         } else {

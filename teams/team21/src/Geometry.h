@@ -15,6 +15,10 @@ inline constexpr Color roof{0.28f, 0.28f, 0.25f};
 inline constexpr Color metal{0.16f, 0.20f, 0.19f};
 inline constexpr Color glass{0.15f, 0.23f, 0.25f};
 
+constexpr Color warmWhite(float intensity) {
+    return {intensity, 0.91f * intensity, 0.77f * intensity};
+}
+
 inline void color(Color value) {
     glColor3f(value.red, value.green, value.blue);
 }

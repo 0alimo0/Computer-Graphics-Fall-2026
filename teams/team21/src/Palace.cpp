@@ -16,8 +16,8 @@ constexpr float towerHalfWidth = 3.4f;
 constexpr Color darkRoof{0.20f, 0.23f, 0.25f};
 constexpr Color dialStone{0.80f, 0.67f, 0.43f};
 constexpr Color windowStone{0.58f, 0.54f, 0.47f};
-constexpr Color amberGlow{0.50f, 0.24f, 0.05f};
-constexpr Color whiteGlow{0.30f, 0.32f, 0.34f};
+constexpr Color stoneGlow = warmWhite(0.23f);
+constexpr Color clockGlow = warmWhite(0.39f);
 
 struct ProfilePoint {
     float x, y;
@@ -117,15 +117,17 @@ void pilaster() {
     box(0, 3.04f, 0, 0.7f, 0.20f, 0.50f, trim);
 }
 
-void wing(float side) {
+void wing(float side, bool night) {
     constexpr float width = 21;
     glPushMatrix();
     glTranslatef(side * 16.5f, 0, -1.2f);
     box(0, 5.65f, 0, width, 11.3f, 20, stone);
     box(0, 0.55f, 0, width + 0.25f, 1.1f, 20.25f, baseStone);
+    if (night) emission(stoneGlow);
     for (float y : {3.8f, 7.25f, 10.85f}) {
         box(0, y, 0, width + 0.34f, 0.17f, 20.34f, trim);
     }
+    if (night) emission({});
     box(0, 11.50f, 0, width + 0.65f, 0.38f, 20.65f, baseStone);
     glPushMatrix();
     glTranslatef(0, 11.69f, 0);
@@ -166,7 +168,7 @@ void clockFace(bool night) {
     glPushMatrix();
     glTranslatef(0, 0, 0.03f);
     glRotatef(90, 1, 0, 0);
-    if (night) emission({0.72f, 0.66f, 0.53f});
+    if (night) emission(warmWhite(0.60f));
     color({0.91f, 0.86f, 0.73f});
     citylab::shapes::disk(1.59f, 32);
     if (night) emission({});
@@ -257,7 +259,7 @@ void cornerUrn(float x, float z) {
 void dialBrow(bool night) {
     glPushMatrix();
     glTranslatef(0, 0.09f, -0.02f);
-    if (night) emission(amberGlow);
+    if (night) emission(clockGlow);
     color(dialStone);
     archCap(1.76f, 2.22f, 0, 0.21f, 16);
     glTranslatef(0, 0, -0.04f);
@@ -272,7 +274,7 @@ void towerFace(bool night) {
     glTranslatef(0, 0, towerHalfWidth + 0.025f);
     for (float x : {-2.94f, 2.94f}) {
         box(x, 21.60f, 0.08f, 0.49f, 17.76f, 0.38f, windowStone);
-        if (night) emission(whiteGlow);
+        if (night) emission(stoneGlow);
         for (float edge : {-0.16f, 0.16f}) {
             box(x + edge, 21.60f, 0.30f, 0.087f, 17.76f, 0.11f, trim);
         }
@@ -282,7 +284,7 @@ void towerFace(bool night) {
         if (night) emission({});
     }
 
-    if (night) emission(whiteGlow);
+    if (night) emission(stoneGlow);
     for (float y : {15.4f, 18.0f, 23.4f}) {
         box(0, y, 0.14f, 6.28f, 0.17f, 0.37f, trim);
     }
@@ -299,7 +301,7 @@ void towerFace(bool night) {
     box(0, 26.65f, 0.045f, 4.91f, 5.77f, 0.075f, windowStone);
     for (float x : {-2.44f, 2.44f}) {
         opening(x, 25.11f, 0.13f, 0, 0.60f, 1.46f);
-        if (night) emission(amberGlow);
+        if (night) emission(clockGlow);
         box(x, 24.84f, 0.23f, 0.90f, 0.16f, 0.39f, dialStone);
         box(x, 28.53f, 0.15f, 0.66f, 0.095f, 0.22f, dialStone);
         if (night) emission({});
@@ -314,7 +316,7 @@ void tower(bool night) {
     glTranslatef(0, 0, towerDepth);
     box(0, 15.26f, 0, 6.8f, 30.52f, 6.8f, stone);
     box(0, 18.55f, 0, 7.0f, 0.24f, 7.0f, baseStone);
-    if (night) emission(whiteGlow);
+    if (night) emission(stoneGlow);
     box(0, 23.57f, 0, 7.16f, 0.22f, 7.16f, trim);
     box(0, 30.43f, 0, 7.25f, 0.22f, 7.25f, baseStone);
     box(0, 30.71f, 0, 7.55f, 0.28f, 7.55f, trim);
@@ -349,12 +351,14 @@ void tower(bool night) {
 void drawPalace(bool night) {
     glPushMatrix();
     glTranslatef(0, 0, palaceZ);
-    wing(-1);
-    wing(1);
+    wing(-1, night);
+    wing(1, night);
     box(0, 7.1f, 0, 12, 14.2f, 20.2f, stone);
     box(0, 0.55f, 0, 12.35f, 1.1f, 20.43f, baseStone);
+    if (night) emission(stoneGlow);
     box(0, 14.19f, 0, 12.44f, 0.32f, 20.55f, trim);
     box(0, 13.08f, facadeZ, 12.16f, 0.22f, 0.54f, trim);
+    if (night) emission({});
     for (float side : {-1.0f, 1.0f}) {
         box(side * 4.92f, 6.55f, facadeZ, 0.76f, 13.1f, 0.64f, trim);
         opening(side * 3.34f, 1.18f, facadeZ + 0.03f, 0, 1.03f, 1.12f);
@@ -368,43 +372,48 @@ void drawPalace(bool night) {
             1.9f - 0.40f * step, step % 2 == 0 ? baseStone : stone);
     }
     opening(0, 0.63f, facadeZ + 0.03f, 0, 2.65f, 2.65f, true);
+    if (night) emission(stoneGlow);
     box(0, 6.93f, facadeZ, 8.0f, 0.22f, 0.82f, trim);
+    if (night) emission({});
     tower(night);
     glPopMatrix();
 }
 
-void enablePalaceLights() {
-    struct Spotlight {
+void enableNightLights() {
+    struct Light {
         GLenum slot;
-        glm::vec3 position;
+        glm::vec4 position;
         glm::vec3 target;
-        Color beam;
+        float intensity;
         float cutoff;
     };
 
+    // The pair of front floods covers the wings as well as the tower.
+    // The rear flood covers the garden facade, and a soft overhead fill lifts the square.
     constexpr float z = palaceZ + towerDepth;
-    const Spotlight lights[] = {
-        {GL_LIGHT1, {12, 14, z + 15}, {1, 21, z}, {0.72f, 0.77f, 0.83f}, 47},
-        {GL_LIGHT2, {-12, 14, z + 15}, {-1, 21, z}, {0.72f, 0.77f, 0.83f}, 47},
-        {GL_LIGHT3, {0, 22, z + 10}, {0, 28, z}, {1.0f, 0.62f, 0.23f}, 29},
-        {GL_LIGHT4, {0, 17, z - 14}, {0, 25, z}, {0.75f, 0.67f, 0.53f}, 45},
+    const Light lights[] = {
+        {GL_LIGHT1, {23, 12, z + 24, 1}, {13, 12, z}, 0.96f, 74},
+        {GL_LIGHT2, {-23, 12, z + 24, 1}, {-13, 12, z}, 0.96f, 74},
+        {GL_LIGHT3, {0, 16, z - 24, 1}, {0, 14, z}, 1.05f, 78},
+        {GL_LIGHT4, {0, 1, 0.48f, 0}, {0, 0, 0}, 0.31f, 180},
     };
-    for (const Spotlight& light : lights) {
-        const auto aim = glm::normalize(light.target - light.position);
-        const GLfloat position[] = {light.position.x, light.position.y, light.position.z, 1};
+    constexpr GLfloat dark[] = {0, 0, 0, 1};
+    for (const Light& light : lights) {
+        const auto aim = glm::normalize(light.target - glm::vec3(light.position));
+        const auto beam = warmWhite(light.intensity);
+        const GLfloat position[] = {light.position.x, light.position.y, light.position.z, light.position.w};
         const GLfloat direction[] = {aim.x, aim.y, aim.z};
-        const GLfloat diffuse[] = {light.beam.red, light.beam.green, light.beam.blue, 1};
-        constexpr GLfloat dark[] = {0, 0, 0, 1};
+        const GLfloat diffuse[] = {beam.red, beam.green, beam.blue, 1};
         glLightfv(light.slot, GL_POSITION, position);
         glLightfv(light.slot, GL_SPOT_DIRECTION, direction);
         glLightfv(light.slot, GL_DIFFUSE, diffuse);
         glLightfv(light.slot, GL_AMBIENT, dark);
         glLightfv(light.slot, GL_SPECULAR, dark);
         glLightf(light.slot, GL_SPOT_CUTOFF, light.cutoff);
-        glLightf(light.slot, GL_SPOT_EXPONENT, 2.0f);
+        glLightf(light.slot, GL_SPOT_EXPONENT, 1.4f);
         glLightf(light.slot, GL_CONSTANT_ATTENUATION, 1.0f);
-        glLightf(light.slot, GL_LINEAR_ATTENUATION, 0.014f);
-        glLightf(light.slot, GL_QUADRATIC_ATTENUATION, 0.0015f);
+        glLightf(light.slot, GL_LINEAR_ATTENUATION, 0.007f);
+        glLightf(light.slot, GL_QUADRATIC_ATTENUATION, 0.00055f);
         glEnable(light.slot);
     }
 }
