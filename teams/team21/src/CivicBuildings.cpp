@@ -135,6 +135,23 @@ void servicesPediment() {
     }
 }
 
+void entranceCanopy(Color accent) {
+    // In canopy-local coordinates the drip edge falls toward the square.
+    constexpr float slope = -0.31f;
+    constexpr GLfloat shear[] = {
+        1, 0,     0, 0,
+        0, 1,     0, 0,
+        0, slope, 1, 0,
+        0, 0,     0, 1,
+    };
+    glPushMatrix();
+    glTranslatef(0, 3.93f, 5.38f);
+    glMultMatrixf(shear);
+    box(0, 0, 0, 3.88f, 0.19f, 1.82f, accent);
+    box(0, 0.055f, 0.84f, 3.99f, 0.10f, 0.19f, zinc);
+    glPopMatrix();
+}
+
 void entrance(bool museum, bool night) {
     const Color accent = museum ? copper : cedar;
     box(0, 3.43f, 4.47f, 4.05f, 6.25f, 1.15f, stone);
@@ -149,7 +166,7 @@ void entrance(bool museum, bool night) {
     }
     box(0, 0.11f, 5.25f, 4.28f, 0.22f, 1.76f, baseStone);
     box(0, 0.22f, 4.99f, 3.72f, 0.26f, 1.26f, trim);
-    box(0, 3.90f, 5.22f, 3.88f, 0.21f, 0.76f, accent);
+    entranceCanopy(accent);
     if (!museum) {
         glPushMatrix();
         glTranslatef(0, 0.34f, 5.10f);
