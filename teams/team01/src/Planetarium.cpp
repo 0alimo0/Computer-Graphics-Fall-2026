@@ -1,4 +1,5 @@
 #include "CampusGeometry.h"
+#include "Constellations.h"
 #include "Plot.h"
 
 namespace team01 {
@@ -206,6 +207,61 @@ void addTheaterColliders(citylab::Context& ctx, float x, float z) {
     collider(ctx, x - 5.1f, z + 5.45f, 1.06f, 0.93f, 1.61f);
 }
 
+float skyY(float x, float z) {
+    constexpr float innerRadius = 12.88f;
+    return domeSpring + (domeRise - 0.30f) *
+        std::sqrt(1.0f - (x * x + z * z) / (innerRadius * innerRadius)) - 0.29f;
+}
+
+void drawCeilingStar(float x, float z, float size) {
+    const float y = skyY(x, z) - 0.02f;
+    glBegin(GL_QUADS);
+    glVertex3f(x - size, y, z);
+    glVertex3f(x, y, z - size);
+    glVertex3f(x + size, y, z);
+    glVertex3f(x, y, z + size);
+    glEnd();
+}
+
+void drawStarCeiling() {
+    constexpr glm::vec2 centers[] = {{-4.9f, -4.4f}, {4.65f, -3.50f},
+                                     {-4.20f, 4.25f}, {4.30f, 4.35f}};
+    glPushAttrib(GL_LIGHTING_BIT);
+    glDisable(GL_LIGHTING);
+
+    for (int star = 0; star < 175; ++star) {
+        const float angle = 2.399963f * star;
+        const float radius = 11.95f * std::sqrt((star + 0.5f) / 175.0f);
+        const float brightness = 0.39f + 0.067f * (star % 7);
+        glColor3f(brightness * 0.82f, brightness * 0.94f, brightness);
+        drawCeilingStar(radius * std::cos(angle), radius * std::sin(angle),
+                        0.025f + 0.013f * (star % 5));
+    }
+
+    for (std::size_t group = 0; group < constellations.size(); ++group) {
+        const auto& pattern = constellations[group];
+        const auto position = [&](int star) { return centers[group] + 2.45f * pattern.stars[star]; };
+        glColor3f(0.29f, 0.51f, 0.68f);
+        glBegin(GL_QUADS);
+        for (int i = 0; i < pattern.linkCount; ++i) {
+            const auto a = position(pattern.links[i].x);
+            const auto b = position(pattern.links[i].y);
+            const auto edge = b - a;
+            const auto n = glm::normalize(glm::vec2{edge.y, -edge.x}) * 0.028f;
+            for (const auto v : {a - n, a + n, b + n, b - n}) {
+                glVertex3f(v.x, skyY(v.x, v.y), v.y);
+            }
+        }
+        glEnd();
+        glColor3f(0.88f, 0.94f, 1.0f);
+        for (int i = 0; i < pattern.count; ++i) {
+            const auto star = position(i);
+            drawCeilingStar(star.x, star.y, i % 3 == 0 ? 0.13f : 0.089f);
+        }
+    }
+    glPopAttrib();
+}
+
 void drawLobbyShell() {
     constexpr float middle = (lobbyFront + lobbyBack) * 0.5f;
     constexpr float depth = lobbyFront - lobbyBack;
@@ -243,6 +299,7 @@ void drawPlanetarium(const TransformDemo& demo) {
     ring(13.18f, 13.28f, domeSpring - 0.09f);
     drawDome();
     drawTheater();
+    drawStarCeiling();
     glPopMatrix();
     drawLobbyShell();
     drawLobby(demo);
