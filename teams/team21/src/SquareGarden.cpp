@@ -1,6 +1,8 @@
 #include "SquareGarden.h"
 #include "Geometry.h"
 
+#include <cmath>
+
 namespace team21 {
 namespace {
 
@@ -13,6 +15,8 @@ constexpr Color borderPaving{0.57f, 0.51f, 0.44f};
 constexpr Color cypressGreen{0.19f, 0.33f, 0.24f};
 constexpr Color flowerYellow{0.80f, 0.58f, 0.23f};
 constexpr Color flowerRed{0.56f, 0.29f, 0.31f};
+constexpr Color benchWood{0.43f, 0.28f, 0.16f};
+constexpr float tau = 6.28318531f;
 constexpr float fountainX = -11.5f, fountainZ = 11.0f;
 
 struct Bed {
@@ -27,6 +31,15 @@ constexpr Bed beds[] = {
     {-31.0f, -14.0f, 4.0f, 8.5f}, {31.0f, -14.0f, 4.0f, 8.5f},
     {-27.0f, -34.0f, 9.0f, 7.0f}, {27.0f, -34.0f, 9.0f, 7.0f},
     {-7.5f, -35.0f, 7.0f, 8.0f}, {7.5f, -35.0f, 7.0f, 8.0f},
+};
+
+constexpr float lampRows[] = {8.0f, 23.0f, 39.0f};
+constexpr glm::vec2 bollards[] = {
+    {-5.6f, 46.0f}, {5.6f, 46.0f},
+    {-19.6f, 33.9f}, {19.6f, 33.9f},
+    {-22.2f, 12.65f}, {22.2f, 12.65f},
+    {-22.2f, 18.35f}, {22.2f, 18.35f},
+    {-10.0f, -44.0f}, {10.0f, -44.0f},
 };
 
 void planter(const Bed& bed) {
@@ -65,10 +78,91 @@ void plazaLamp(bool night) {
     box(0, 1.49f, 0, 0.13f, 2.5f, 0.13f, metal);
     box(0, 2.78f, 0.27f, 0.10f, 0.12f, 0.57f, metal);
     box(0, 2.66f, 0.54f, 0.44f, 0.13f, 0.44f, metal);
-    if (night) emission({0.77f, 0.57f, 0.29f});
+    if (night) emission(warmWhite(0.69f));
     box(0, 2.49f, 0.54f, 0.35f, 0.22f, 0.35f, trim);
     if (night) emission({});
     box(0, 2.35f, 0.54f, 0.40f, 0.07f, 0.40f, metal);
+}
+
+void bollard(glm::vec2 position, bool night) {
+    const float x = position.x, z = position.y;
+    box(x, 0.175f, z, 0.38f, 0.35f, 0.38f, baseStone);
+    box(x, 0.43f, z, 0.22f, 0.28f, 0.22f, metal);
+    if (night) emission(warmWhite(0.69f));
+    box(x, 0.62f, z, 0.24f, 0.13f, 0.24f, trim);
+    if (night) emission({});
+    box(x, 0.715f, z, 0.31f, 0.07f, 0.31f, metal);
+}
+
+void lightPool(float x, float z, float radius, float intensity) {
+    constexpr int segments = 20;
+    constexpr auto tint = warmWhite(1);
+    glBegin(GL_TRIANGLE_FAN);
+    glColor4f(tint.red, tint.green, tint.blue, intensity);
+    glVertex3f(x, 0.115f, z);
+    glColor4f(tint.red, tint.green, tint.blue, 0);
+    for (int step = 0; step <= segments; ++step) {
+        const float angle = -tau * step / segments;
+        glVertex3f(x + radius * std::cos(angle), 0.115f, z + radius * std::sin(angle));
+    }
+    glEnd();
+}
+
+void drawLightPools() {
+    // Layer low-cost ground gradients under the fixtures without adding light slots.
+    glPushAttrib(GL_ENABLE_BIT | GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT | GL_CURRENT_BIT);
+    glDisable(GL_LIGHTING);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask(GL_FALSE);
+    for (float side : {-1.0f, 1.0f}) {
+        for (float z : lampRows) lightPool(side * 4.7f, z, 5.2f, 0.34f);
+    }
+    for (const auto& position : bollards) lightPool(position.x, position.y, 3.7f, 0.27f);
+    lightPool(fountainX, fountainZ, 5.0f, 0.37f);
+    glPopAttrib();
+}
+
+void pavedFountainRing() {
+    constexpr int stones = 24;
+    constexpr float inner = 3.24f, outer = 4.0f, y = 0.069f;
+    glNormal3f(0, 1, 0);
+    glBegin(GL_QUADS);
+    for (int stoneIndex = 0; stoneIndex < stones; ++stoneIndex) {
+        const float start = tau * stoneIndex / stones + 0.009f;
+        const float end = tau * (stoneIndex + 1) / stones - 0.009f;
+        const float ax = std::cos(start), az = std::sin(start);
+        const float bx = std::cos(end), bz = std::sin(end);
+        color(stoneIndex % 3 == 0 ? borderPaving : palePaving);
+        glVertex3f(fountainX + inner * ax, y, fountainZ + inner * az);
+        glVertex3f(fountainX + inner * bx, y, fountainZ + inner * bz);
+        glVertex3f(fountainX + outer * bx, y, fountainZ + outer * bz);
+        glVertex3f(fountainX + outer * ax, y, fountainZ + outer * az);
+    }
+    glEnd();
+}
+
+void seatingBay(float side) {
+    rectangle(side * 19.9f, 0.073f, 15.5f, 6.5f, 6.85f, borderPaving);
+    for (int slab = -2; slab <= 2; ++slab) {
+        rectangle(side * 19.9f, 0.081f, 15.5f + 1.32f * slab, 6.26f, 1.27f,
+                  slab % 2 == 0 ? palePaving : stone);
+    }
+
+    glPushMatrix();
+    glTranslatef(side * 21, 0.081f, 15.5f);
+    glRotatef(side * -90, 0, 1, 0);
+    for (float x : {-1.0f, 1.0f}) {
+        box(x, 0.22f, 0, 0.29f, 0.44f, 0.58f, baseStone);
+        box(x, 0.63f, -0.23f, 0.12f, 0.59f, 0.13f, metal);
+    }
+    for (float z : {-0.20f, 0.0f, 0.20f}) {
+        box(0, 0.46f, z, 2.63f, 0.075f, 0.17f, benchWood);
+    }
+    for (float y : {0.70f, 0.88f}) {
+        box(0, y, -0.24f, 2.63f, 0.12f, 0.077f, benchWood);
+    }
+    glPopMatrix();
 }
 
 void fountain(bool night) {
@@ -94,7 +188,7 @@ void fountain(bool night) {
     color(trim);
     citylab::shapes::torus(0.73f, 0.13f, 16, 5);
     color(water);
-    if (night) emission({0.025f, 0.075f, 0.08f});
+    if (night) emission(warmWhite(0.09f));
     citylab::shapes::cylinder(0.68f, 0.025f, 14);
     if (night) emission({});
     glPopMatrix();
@@ -152,13 +246,16 @@ void ironRailing(float x, float z, float width) {
 
 void drawSquareGarden(bool night) {
     for (const Bed& bed : beds) planter(bed);
+    pavedFountainRing();
     fountain(night);
+    for (const auto& position : bollards) bollard(position, night);
     for (float side : {-1.0f, 1.0f}) {
         cypress(side * 21, 6.1f, 4.7f);
         cypress(side * 32, -2.0f, 5.2f);
         cypress(side * 27, -33.0f, 5.2f);
         cypress(side * 7.5f, -35.0f, 4.0f);
         ironRailing(side * 25.0f, 47.15f, 16.0f);
+        seatingBay(side);
 
         // Dark stone borders lead from the crosswalk to the palace stair.
         rectangle(side * 4.02f, 0.061f, 12.8f, 0.28f, 24.9f, borderPaving);
@@ -168,7 +265,7 @@ void drawSquareGarden(bool night) {
     }
 
     for (float side : {-1.0f, 1.0f}) {
-        for (float z : {8.0f, 23.0f, 39.0f}) {
+        for (float z : lampRows) {
             glPushMatrix();
             glTranslatef(side * 5.5f, 0, z);
             glRotatef(side * -90, 0, 1, 0);
@@ -208,6 +305,7 @@ void drawSquareGarden(bool night) {
         glEnd();
         glPopMatrix();
     }
+    if (night) drawLightPools();
 }
 
 void addGardenColliders(citylab::Context& ctx) {
@@ -217,6 +315,14 @@ void addGardenColliders(citylab::Context& ctx) {
     }
     for (float side : {-1.0f, 1.0f}) {
         ctx.addCollider({side * 25 - 8.27f, 0, 46.86f}, {side * 25 + 8.27f, 1.38f, 47.44f});
+    }
+    for (const auto& position : bollards) {
+        ctx.addCollider({position.x - 0.19f, 0, position.y - 0.19f},
+                        {position.x + 0.19f, 0.75f, position.y + 0.19f});
+    }
+    for (float side : {-1.0f, 1.0f}) {
+        const float x = side * 21;
+        ctx.addCollider({x - 0.29f, 0, 14.19f}, {x + 0.29f, 1.0f, 16.81f});
     }
     // Approximate the round fountain using three overlapping strips.
     for (int strip = -1; strip <= 1; ++strip) {
