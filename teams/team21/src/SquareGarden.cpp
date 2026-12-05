@@ -1,7 +1,9 @@
 #include "SquareGarden.h"
 #include "Geometry.h"
 
+#include <array>
 #include <cmath>
+#include <utility>
 
 namespace team21 {
 namespace {
@@ -195,20 +197,53 @@ void seatingBay(float side) {
     glPopMatrix();
 }
 
+glm::mat3 rotationY(float angle) {
+    const float c = std::cos(angle), s = std::sin(angle);
+    return {c, 0, -s, 0, 1, 0, s, 0, c};
+}
+
+void revolvedBasin() {
+    // The section follows the solid base, molded lip, and inner bowl back to the axis.
+    constexpr std::array<glm::vec2, 15> profile{{
+        {0, 0}, {2.84f, 0}, {3.04f, 0.10f}, {3.22f, 0.16f}, {3.20f, 0.24f},
+        {3.04f, 0.29f}, {2.99f, 0.43f}, {3.13f, 0.49f}, {3.15f, 0.59f}, {3.08f, 0.67f},
+        {2.90f, 0.66f}, {2.82f, 0.59f}, {2.84f, 0.46f}, {2.72f, 0.35f}, {0, 0.35f},
+    }};
+    constexpr int slices = 24;
+    std::array<glm::mat3, slices> rotations{};
+    for (int slice = 0; slice < slices; ++slice) {
+        rotations[slice] = rotationY(tau * slice / slices);
+    }
+
+    glBegin(GL_QUADS);
+    for (std::size_t band = 1; band < profile.size(); ++band) {
+        const auto a = profile[band - 1];
+        const auto b = profile[band];
+        const auto tangent = b - a;
+        const glm::vec3 normal = glm::normalize(glm::vec3(tangent.y, -tangent.x, 0));
+        color(band < 5 ? baseStone : (band < 10 ? trim : stone));
+        for (int slice = 0; slice < slices; ++slice) {
+            const auto& left = rotations[slice];
+            const auto& right = rotations[(slice + 1) % slices];
+            for (const auto& pair : {std::pair{left, a}, std::pair{right, a},
+                                     std::pair{right, b}, std::pair{left, b}}) {
+                const glm::vec3 n = pair.first * normal;
+                const glm::vec3 v = pair.first * glm::vec3(pair.second, 0);
+                glNormal3f(n.x, n.y, n.z);
+                glVertex3f(v.x, v.y, v.z);
+            }
+        }
+    }
+    glEnd();
+}
+
 void fountain(bool night) {
     glPushMatrix();
     glTranslatef(fountainX, 0.055f, fountainZ);
-    color(baseStone);
-    citylab::shapes::cylinder(3.2f, 0.29f, 18);
-    glTranslatef(0, 0.29f, 0);
-    color(stone);
-    citylab::shapes::cylinder(3.06f, 0.16f, 18);
-    glTranslatef(0, 0.16f, 0);
+    revolvedBasin();
+    glTranslatef(0, 0.463f, 0);
     color(water);
-    citylab::shapes::cylinder(2.93f, 0.04f, 18);
-    glTranslatef(0, 0.07f, 0);
-    color(trim);
-    citylab::shapes::torus(2.94f, 0.18f, 20, 6);
+    citylab::shapes::disk(2.84f, 24);
     color(stone);
     citylab::shapes::cylinder(0.52f, 0.81f, 12);
     glTranslatef(0, 0.70f, 0);
