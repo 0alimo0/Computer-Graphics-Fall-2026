@@ -28,6 +28,30 @@ inline void emission(Color value) {
     glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, rgba);
 }
 
+enum class Accent : GLubyte {
+    off, stone, clockBrow, dial, lens, entranceLens, pavilionWall, pavilionTrim, water, ground, count
+};
+
+struct Appearance {
+    bool useLists;
+    bool night;
+};
+
+constexpr float accentStrength(Accent accent) {
+    constexpr float strengths[] = {0, 0.23f, 0.39f, 0.60f, 0.69f, 0.57f, 0.10f, 0.20f, 0.09f};
+    return strengths[static_cast<GLubyte>(accent)];
+}
+
+inline void callAppearance(Accent accent) {
+    const auto offset = static_cast<GLubyte>(accent);
+    glCallLists(1, GL_UNSIGNED_BYTE, &offset);
+}
+
+inline void glow(const Appearance& appearance, Accent accent) {
+    if (appearance.useLists) callAppearance(accent);
+    else if (appearance.night) emission(warmWhite(accentStrength(accent)));
+}
+
 inline void box(float x, float y, float z, float w, float h, float d, Color finish) {
     glPushMatrix();
     glTranslatef(x, y, z);

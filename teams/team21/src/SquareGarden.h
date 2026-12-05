@@ -4,7 +4,10 @@
 
 namespace team21 {
 
-void drawSquareGarden(bool night);
+struct Appearance;
+
+void drawSquareGarden(const Appearance& appearance);
+void drawGardenGroundAccents(bool night);
 void addGardenColliders(citylab::Context& ctx);
 
 }  // namespace team21

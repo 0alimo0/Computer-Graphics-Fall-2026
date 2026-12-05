@@ -96,24 +96,24 @@ void planter(const Bed& bed) {
     glEnd();
 }
 
-void plazaLamp(bool night) {
+void plazaLamp(const Appearance& appearance) {
     box(0, 0.14f, 0, 0.46f, 0.28f, 0.46f, baseStone);
     box(0, 1.49f, 0, 0.13f, 2.5f, 0.13f, metal);
     box(0, 2.78f, 0.27f, 0.10f, 0.12f, 0.57f, metal);
     box(0, 2.66f, 0.54f, 0.44f, 0.13f, 0.44f, metal);
-    if (night) emission(warmWhite(0.69f));
+    glow(appearance, Accent::lens);
     box(0, 2.49f, 0.54f, 0.35f, 0.22f, 0.35f, trim);
-    if (night) emission({});
+    glow(appearance, Accent::off);
     box(0, 2.35f, 0.54f, 0.40f, 0.07f, 0.40f, metal);
 }
 
-void bollard(glm::vec2 position, bool night) {
+void bollard(glm::vec2 position, const Appearance& appearance) {
     const float x = position.x, z = position.y;
     box(x, 0.175f, z, 0.38f, 0.35f, 0.38f, baseStone);
     box(x, 0.43f, z, 0.22f, 0.28f, 0.22f, metal);
-    if (night) emission(warmWhite(0.69f));
+    glow(appearance, Accent::lens);
     box(x, 0.62f, z, 0.24f, 0.13f, 0.24f, trim);
-    if (night) emission({});
+    glow(appearance, Accent::off);
     box(x, 0.715f, z, 0.31f, 0.07f, 0.31f, metal);
 }
 
@@ -237,7 +237,7 @@ void revolvedBasin() {
     glEnd();
 }
 
-void fountain(bool night) {
+void fountain(const Appearance& appearance) {
     glPushMatrix();
     glTranslatef(fountainX, 0.055f, fountainZ);
     revolvedBasin();
@@ -253,9 +253,9 @@ void fountain(bool night) {
     color(trim);
     citylab::shapes::torus(0.73f, 0.13f, 16, 5);
     color(water);
-    if (night) emission(warmWhite(0.09f));
+    glow(appearance, Accent::water);
     citylab::shapes::cylinder(0.68f, 0.025f, 14);
-    if (night) emission({});
+    glow(appearance, Accent::off);
     glPopMatrix();
 }
 
@@ -483,7 +483,7 @@ void ironRailing(float x, float z, float width) {
 
 }  // namespace
 
-void drawSquareGarden(bool night) {
+void drawSquareGarden(const Appearance& appearance) {
     // Plants use closed meshes and the beds face upward.
     glPushAttrib(GL_ENABLE_BIT | GL_POLYGON_BIT);
     glEnable(GL_CULL_FACE);
@@ -492,9 +492,9 @@ void drawSquareGarden(bool night) {
     for (const Tree& tree : trees) matureTree(tree);
     glPopAttrib();
     pavingRing(fountainX, fountainZ, 3.24f, 4.0f);
-    fountain(night);
+    fountain(appearance);
     sundial();
-    for (const auto& position : bollards) bollard(position, night);
+    for (const auto& position : bollards) bollard(position, appearance);
     for (float side : {-1.0f, 1.0f}) {
         cypress(side * 21, 6.1f, 4.7f);
         cypress(side * 33, -2.0f, 5.2f);
@@ -517,7 +517,7 @@ void drawSquareGarden(bool night) {
             glTranslatef(side * 5.5f, 0, z);
             glRotatef(side * -90, 0, 1, 0);
             glScalef(1, z == 8 ? 0.93f : 1.0f, 1);
-            plazaLamp(night);
+            plazaLamp(appearance);
             glPopMatrix();
         }
         glPushMatrix();
@@ -550,6 +550,11 @@ void drawSquareGarden(bool night) {
         glEnd();
         glPopMatrix();
     }
+    if (appearance.useLists) callAppearance(Accent::ground);
+    else drawGroundAccents(appearance.night);
+}
+
+void drawGardenGroundAccents(bool night) {
     drawGroundAccents(night);
 }
 

@@ -17,8 +17,6 @@ constexpr float towerHalfWidth = 3.4f;
 constexpr Color darkRoof{0.20f, 0.23f, 0.25f};
 constexpr Color dialStone{0.80f, 0.67f, 0.43f};
 constexpr Color windowStone{0.58f, 0.54f, 0.47f};
-constexpr Color stoneGlow = warmWhite(0.23f);
-constexpr Color clockGlow = warmWhite(0.39f);
 constexpr float embeddedBack = -0.16f;
 
 void surface(glm::vec3 a, glm::vec3 b, glm::vec3 c, glm::vec3 d) {
@@ -277,14 +275,14 @@ void wingRoof(float side) {
     box(side * 17.9f, 12.02f, 3.9f, 2.56f, 0.10f, 3.78f, zinc);
 }
 
-void wing(float side, bool night) {
+void wing(float side, const Appearance& appearance) {
     wingMasonry(side, 0, 11.3f, 0, stone);
     wingMasonry(side, 0, 1.10f, 0.13f, baseStone);
-    if (night) emission(stoneGlow);
+    glow(appearance, Accent::stone);
     for (float y : {3.8f, 7.25f, 10.85f}) {
         wingMasonry(side, y - 0.085f, y + 0.085f, 0.18f, trim);
     }
-    if (night) emission({});
+    glow(appearance, Accent::off);
     wingMasonry(side, 11.30f, 11.69f, 0.29f, baseStone);
     wingRoof(side);
 
@@ -410,7 +408,7 @@ void clockHand(float length, float halfWidth, float yaw, float z) {
     glPopMatrix();
 }
 
-void clockFace(bool night) {
+void clockFace(const Appearance& appearance) {
     glPushMatrix();
     glTranslatef(0, 0, -0.115f);
     glRotatef(90, 1, 0, 0);
@@ -420,10 +418,10 @@ void clockFace(bool night) {
     glPushMatrix();
     glTranslatef(0, 0, 0.03f);
     glRotatef(90, 1, 0, 0);
-    if (night) emission(warmWhite(0.60f));
+    glow(appearance, Accent::dial);
     color({0.91f, 0.86f, 0.73f});
     citylab::shapes::disk(1.59f, 32);
-    if (night) emission({});
+    glow(appearance, Accent::off);
     glPopMatrix();
 
     dialMarks();
@@ -498,16 +496,16 @@ void cornerUrn(float x, float z) {
     glPopMatrix();
 }
 
-void dialBrow(bool night) {
+void dialBrow(const Appearance& appearance) {
     glPushMatrix();
     glTranslatef(0, 0.09f, -0.02f);
-    if (night) emission(clockGlow);
+    glow(appearance, Accent::clockBrow);
     color(dialStone);
     archCap(1.76f, 2.22f, 0, 0.21f, 16);
     glTranslatef(0, 0, -0.04f);
     color(trim);
     archCap(2.23f, 2.41f, 0, 0.24f, 16);
-    if (night) emission({});
+    glow(appearance, Accent::off);
     color({0.43f, 0.38f, 0.28f});
     glNormal3f(0, 0, 1);
     glBegin(GL_QUADS);
@@ -542,26 +540,26 @@ void stoneRosette(float x, float y) {
     glPopMatrix();
 }
 
-void towerFace(bool night) {
+void towerFace(const Appearance& appearance) {
     // All face details are local to the same facade plane.
     glTranslatef(0, 0, towerHalfWidth + 0.025f);
     for (float x : {-2.94f, 2.94f}) {
         box(x, 21.60f, 0.08f, 0.49f, 17.76f, 0.38f, windowStone);
-        if (night) emission(stoneGlow);
+        glow(appearance, Accent::stone);
         for (float edge : {-0.16f, 0.16f}) {
             box(x + edge, 21.60f, 0.30f, 0.087f, 17.76f, 0.11f, trim);
         }
         for (float y : {15.25f, 18.64f, 23.35f, 30.42f}) {
             box(x, y, 0.22f, 0.73f, 0.28f, 0.57f, trim);
         }
-        if (night) emission({});
+        glow(appearance, Accent::off);
     }
 
-    if (night) emission(stoneGlow);
+    glow(appearance, Accent::stone);
     for (float y : {15.4f, 18.0f, 23.4f}) {
         box(0, y, 0.14f, 6.28f, 0.17f, 0.37f, trim);
     }
-    if (night) emission({});
+    glow(appearance, Accent::off);
     for (float y : {13.6f, 16.0f}) {
         opening(-1.1f, y, 0.02f, 0, 0.83f, 0.87f);
         opening(1.1f, y, 0.02f, 0, 0.83f, 0.87f);
@@ -581,14 +579,14 @@ void towerFace(bool night) {
     for (float x : {-1.65f, 1.65f}) stoneRosette(x, 25.32f);
     for (float x : {-2.44f, 2.44f}) {
         opening(x, 25.11f, 0.13f, 0, 0.60f, 1.46f);
-        if (night) emission(clockGlow);
+        glow(appearance, Accent::clockBrow);
         box(x, 24.84f, 0.23f, 0.90f, 0.16f, 0.39f, dialStone);
         box(x, 28.53f, 0.15f, 0.66f, 0.095f, 0.22f, dialStone);
-        if (night) emission({});
+        glow(appearance, Accent::off);
     }
     glTranslatef(0, clockHeight, 0.19f);
-    dialBrow(night);
-    clockFace(night);
+    dialBrow(appearance);
+    clockFace(appearance);
 }
 
 void roofFlag() {
@@ -622,16 +620,16 @@ void roofFlag() {
     glPopAttrib();
 }
 
-void tower(bool night) {
+void tower(const Appearance& appearance) {
     glPushMatrix();
     glTranslatef(0, 0, towerDepth);
     box(0, 15.26f, 0, 6.8f, 30.52f, 6.8f, stone);
     box(0, 18.55f, 0, 7.0f, 0.24f, 7.0f, baseStone);
-    if (night) emission(stoneGlow);
+    glow(appearance, Accent::stone);
     box(0, 23.57f, 0, 7.16f, 0.22f, 7.16f, trim);
     box(0, 30.43f, 0, 7.25f, 0.22f, 7.25f, baseStone);
     box(0, 30.71f, 0, 7.55f, 0.28f, 7.55f, trim);
-    if (night) emission({});
+    glow(appearance, Accent::off);
     box(0, 31.03f, 0, 7.35f, 0.36f, 7.35f, darkRoof);
     lanternRoof();
 
@@ -645,7 +643,7 @@ void tower(bool night) {
             box(post * 0.90f, 31.57f, 3.27f, 0.22f, 0.70f, 0.22f, baseStone);
         }
         box(0, 31.98f, 3.27f, 4.85f, 0.18f, 0.32f, trim);
-        towerFace(night);
+        towerFace(appearance);
         glPopMatrix();
     }
 
@@ -655,20 +653,20 @@ void tower(bool night) {
 
 }  // namespace
 
-void drawPalace(bool night) {
+void drawPalace(const Appearance& appearance) {
     glPushAttrib(GL_ENABLE_BIT | GL_POLYGON_BIT);
     glEnable(GL_CULL_FACE);
     glCullFace(GL_BACK);
     glPushMatrix();
     glTranslatef(0, 0, palaceZ);
-    wing(-1, night);
-    wing(1, night);
+    wing(-1, appearance);
+    wing(1, appearance);
     box(0, 7.1f, 0, 12, 14.2f, 20.2f, stone);
     box(0, 0.55f, 0, 12.35f, 1.1f, 20.43f, baseStone);
-    if (night) emission(stoneGlow);
+    glow(appearance, Accent::stone);
     box(0, 14.19f, 0, 12.44f, 0.32f, 20.55f, trim);
     box(0, 13.08f, facadeZ, 12.16f, 0.22f, 0.54f, trim);
-    if (night) emission({});
+    glow(appearance, Accent::off);
     for (float side : {-1.0f, 1.0f}) {
         box(side * 4.92f, 6.55f, facadeZ, 0.76f, 13.1f, 0.64f, trim);
         opening(side * 3.34f, 1.18f, facadeZ + 0.03f, 0, 1.03f, 1.12f);
@@ -682,10 +680,10 @@ void drawPalace(bool night) {
             1.9f - 0.40f * step, step % 2 == 0 ? baseStone : stone);
     }
     opening(0, 0.63f, facadeZ + 0.03f, 0, 2.65f, 2.65f, 16, true);
-    if (night) emission(stoneGlow);
+    glow(appearance, Accent::stone);
     box(0, 6.93f, facadeZ, 8.0f, 0.22f, 0.82f, trim);
-    if (night) emission({});
-    tower(night);
+    glow(appearance, Accent::off);
+    tower(appearance);
     glPopMatrix();
     glPopAttrib();
 }

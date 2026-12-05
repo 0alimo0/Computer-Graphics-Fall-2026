@@ -152,7 +152,7 @@ void entranceCanopy(Color accent) {
     glPopMatrix();
 }
 
-void entrance(bool museum, bool night) {
+void entrance(bool museum, const Appearance& appearance) {
     const Color accent = museum ? copper : cedar;
     box(0, 3.43f, 4.47f, 4.05f, 6.25f, 1.15f, stone);
     drawStoneOpening(0, 0.31f, 5.065f, 0, 1.64f, 1.37f, true);
@@ -160,9 +160,9 @@ void entrance(bool museum, bool night) {
     for (float side : {-1.0f, 1.0f}) {
         box(side * 1.71f, 3.37f, 5.0f, 0.27f, 5.96f, 0.28f, trim);
         box(side * 1.71f, 5.94f, 5.16f, 0.44f, 0.23f, 0.37f, trim);
-        if (night) emission(warmWhite(0.57f));
+        glow(appearance, Accent::entranceLens);
         box(side * 1.77f, 2.72f, 5.21f, 0.20f, 0.44f, 0.20f, trim);
-        if (night) emission({});
+        glow(appearance, Accent::off);
     }
     box(0, 0.11f, 5.25f, 4.28f, 0.22f, 1.76f, baseStone);
     box(0, 0.22f, 4.99f, 3.72f, 0.26f, 1.26f, trim);
@@ -175,16 +175,16 @@ void entrance(bool museum, bool night) {
     }
 }
 
-void pavilion(float x, bool museum, bool night) {
+void pavilion(float x, bool museum, const Appearance& appearance) {
     glPushMatrix();
     glTranslatef(x, 0, pavilionZ);
     box(0, 0.18f, 0, 14.43f, 0.36f, 9.43f, baseStone);
-    if (night) emission(warmWhite(0.10f));
+    glow(appearance, Accent::pavilionWall);
     box(0, 3.33f, 0, 14, 6.46f, 9, stone);
-    if (night) emission(warmWhite(0.20f));
+    glow(appearance, Accent::pavilionTrim);
     box(0, 3.42f, 0, 14.33f, 0.16f, 9.32f, trim);
     box(0, wallTop, 0, 14.52f, 0.25f, 9.58f, trim);
-    if (night) emission({});
+    glow(appearance, Accent::off);
     box(0, wallTop + 0.19f, 0, 14.62f, 0.16f, 9.68f, baseStone);
 
     for (float side : {-1.0f, 1.0f}) {
@@ -204,7 +204,7 @@ void pavilion(float x, bool museum, bool night) {
         }
     }
     pavilionRoof();
-    entrance(museum, night);
+    entrance(museum, appearance);
     if (museum) museumLantern();
     else servicesPediment();
     glPopMatrix();
@@ -212,12 +212,12 @@ void pavilion(float x, bool museum, bool night) {
 
 }  // namespace
 
-void drawCivicBuildings(bool night) {
+void drawCivicBuildings(const Appearance& appearance) {
     glPushAttrib(GL_ENABLE_BIT | GL_POLYGON_BIT);
     glEnable(GL_CULL_FACE);
     glCullFace(GL_BACK);
-    pavilion(-pavilionX, true, night);
-    pavilion(pavilionX, false, night);
+    pavilion(-pavilionX, true, appearance);
+    pavilion(pavilionX, false, appearance);
     glPopAttrib();
 
     glPushMatrix();

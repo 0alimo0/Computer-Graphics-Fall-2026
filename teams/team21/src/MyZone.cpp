@@ -32,12 +32,25 @@ void drawSquare(const citylab::PlotInfo& plot) {
     rectangle(0, path, -44, plot.width - 8, 3.2f, paving);
 }
 
+constexpr GLuint appearanceListCount = static_cast<GLuint>(Accent::count);
+constexpr GLsizei listCount = 1 + 2 * appearanceListCount;
+
+void compileAppearanceLists(GLuint base, bool night) {
+    for (GLuint i = 0; i < appearanceListCount; ++i) {
+        const auto accent = static_cast<Accent>(i);
+        glNewList(base + i, GL_COMPILE);
+        if (accent == Accent::ground) drawGardenGroundAccents(night);
+        else if (night) emission(warmWhite(accentStrength(accent)));
+        glEndList();
+    }
+}
+
 }  // namespace
 
 class CivicSquareZone : public citylab::Zone {
 public:
     ~CivicSquareZone() override {
-        if (scenery_ != 0) glDeleteLists(scenery_, 2);
+        if (scenery_ != 0) glDeleteLists(scenery_, listCount);
     }
 
     void init(citylab::Context& ctx) override {
@@ -45,14 +58,14 @@ public:
         addCivicColliders(ctx);
         addGardenColliders(ctx);
 
-        scenery_ = glGenLists(2);
-        if (scenery_ != 0) {
-            for (GLuint variant = 0; variant < 2; ++variant) {
-                glNewList(scenery_ + variant, GL_COMPILE);
-                drawScenery(ctx.plot(), variant != 0);
-                glEndList();
-            }
-        }
+        scenery_ = glGenLists(listCount);
+        if (scenery_ == 0) return;
+
+        compileAppearanceLists(scenery_ + 1, false);
+        compileAppearanceLists(scenery_ + 1 + appearanceListCount, true);
+        glNewList(scenery_, GL_COMPILE);
+        drawScenery(ctx.plot(), {true, false});
+        glEndList();
     }
 
     void update(const citylab::Frame& frame) override {
@@ -62,18 +75,20 @@ public:
     void draw(const citylab::Context& ctx) const override {
         if (night_) enableNightLights();
         if (scenery_ != 0) {
-            glCallList(scenery_ + (night_ ? 1 : 0));
+            // The one geometry list resolves its appearance slots against this base.
+            glListBase(scenery_ + 1 + (night_ ? appearanceListCount : 0));
+            glCallList(scenery_);
         } else {
-            drawScenery(ctx.plot(), night_);
+            drawScenery(ctx.plot(), {false, night_});
         }
     }
 
 private:
-    static void drawScenery(const citylab::PlotInfo& plot, bool night) {
+    static void drawScenery(const citylab::PlotInfo& plot, const Appearance& appearance) {
         drawSquare(plot);
-        drawPalace(night);
-        drawCivicBuildings(night);
-        drawSquareGarden(night);
+        drawPalace(appearance);
+        drawCivicBuildings(appearance);
+        drawSquareGarden(appearance);
     }
 
     GLuint scenery_ = 0;
