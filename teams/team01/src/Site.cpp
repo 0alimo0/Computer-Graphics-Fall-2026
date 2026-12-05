@@ -151,15 +151,15 @@ void drawSolarSystemSculpture(float x, float z) {
     }
 
     glColor3f(0.99f, 0.67f, 0.16f);
-    shapes::sphere(0.52f, 20, 12);
+    shapes::sphere(0.52f, 16, 10);
     for (const auto& planet : planets) {
         glColor3f(0.73f, 0.62f, 0.43f);
-        shapes::torus(planet.orbit, 0.028f, 36, 6);
+        shapes::torus(planet.orbit, 0.035f, 32, 4);
         glPushMatrix();
         glRotatef(planet.angle, 0.0f, 1.0f, 0.0f);
         glTranslatef(planet.orbit, 0.0f, 0.0f);
         glColor3fv(planet.color.data());
-        shapes::sphere(planet.radius, 12, 8);
+        shapes::sphere(planet.radius, 10, 6);
         glPopMatrix();
     }
 
@@ -168,7 +168,7 @@ void drawSolarSystemSculpture(float x, float z) {
     glTranslatef(saturn.orbit, 0.0f, 0.0f);
     glRotatef(25.0f, 0.0f, 0.0f, 1.0f);
     glColor3f(0.78f, 0.68f, 0.49f);
-    shapes::torus(0.28f, 0.025f, 24, 6);
+    shapes::torus(0.28f, 0.032f, 20, 4);
     glPopMatrix();
 }
 
