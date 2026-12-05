@@ -42,7 +42,7 @@ void museumLid() {
 
 void outdoorDisplay() {
     box(0, 0.12f, 0, 2.45f, 0.24f, 1.6f, baseStone);
-    box(0, 0.52f, 0, 1.55f, 0.8f, 0.78f, stone);
+    scaledBox(0, 0.52f, 0, 1.55f, 0.8f, 0.78f, stone);
     box(0, 0.98f, 0.37f, 1.52f, 0.14f, 0.21f, metal);
     for (float x : {-0.57f, 0.57f}) {
         box(x, 1.17f, -0.21f, 0.105f, 0.54f, 0.105f, metal);
@@ -124,7 +124,7 @@ void museumLantern() {
 void servicesPediment() {
     box(0, 7.34f, 3.89f, 4.02f, 1.35f, 2.49f, stone);
     drawStoneOpening(0, 6.84f, 5.17f, 0, 0.66f, 0.59f);
-    box(0, 8.05f, 3.88f, 4.27f, 0.19f, 2.61f, trim);
+    scaledBox(0, 8.05f, 3.88f, 4.27f, 0.19f, 2.61f, trim);
     glPushMatrix();
     glTranslatef(0, 8.10f, 3.92f);
     color(zinc);
@@ -180,7 +180,7 @@ void pavilion(float x, bool museum, const Appearance& appearance) {
     glTranslatef(x, 0, pavilionZ);
     box(0, 0.18f, 0, 14.43f, 0.36f, 9.43f, baseStone);
     glow(appearance, Accent::pavilionWall);
-    box(0, 3.33f, 0, 14, 6.46f, 9, stone);
+    scaledBox(0, 3.33f, 0, 14, 6.46f, 9, stone);
     glow(appearance, Accent::pavilionTrim);
     box(0, 3.42f, 0, 14.33f, 0.16f, 9.32f, trim);
     box(0, wallTop, 0, 14.52f, 0.25f, 9.58f, trim);

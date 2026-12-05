@@ -53,6 +53,31 @@ inline void glow(const Appearance& appearance, Accent accent) {
 }
 
 inline void box(float x, float y, float z, float w, float h, float d, Color finish) {
+    // All coordinates are in the parent's frame. These untextured details
+    // can submit their six faces without a stack operation for every box.
+    const float left = x - w / 2, right = x + w / 2;
+    const float low = y - h / 2, high = y + h / 2;
+    const float back = z - d / 2, front = z + d / 2;
+    const GLfloat corners[8][3] = {
+        {left, low, front}, {right, low, front}, {right, high, front}, {left, high, front},
+        {left, low, back}, {right, low, back}, {right, high, back}, {left, high, back},
+    };
+    constexpr GLfloat normals[6][3] = {
+        {0, 0, 1}, {0, 0, -1}, {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0},
+    };
+    constexpr int faces[6][4] = {
+        {0, 1, 2, 3}, {5, 4, 7, 6}, {1, 5, 6, 2}, {4, 0, 3, 7}, {3, 2, 6, 7}, {4, 5, 1, 0},
+    };
+    color(finish);
+    glBegin(GL_QUADS);
+    for (int face = 0; face < 6; ++face) {
+        glNormal3fv(normals[face]);
+        for (int point : faces[face]) glVertex3fv(corners[point]);
+    }
+    glEnd();
+}
+
+inline void scaledBox(float x, float y, float z, float w, float h, float d, Color finish) {
     glPushMatrix();
     glTranslatef(x, y, z);
     glScalef(w, h, d);
