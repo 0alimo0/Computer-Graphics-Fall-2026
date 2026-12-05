@@ -73,7 +73,10 @@ void archedOpening(bool doorway) {
     glVertex3f(0, spring, 0.025f);
     for (int i = 0; i <= segments; ++i) vertex(archPoint(i, inner, spring, segments), 0.025f);
     glEnd();
-    box(0, spring / 2, 0.011f, 2 * inner, spring, 0.028f, doorway ? metal : glass);
+    glBegin(GL_QUADS);
+    glVertex3f(-inner, 0, 0.025f); glVertex3f(inner, 0, 0.025f);
+    glVertex3f(inner, spring, 0.025f); glVertex3f(-inner, spring, 0.025f);
+    glEnd();
     color(trim);
     archCap(inner, outer, spring, depth, segments);
     for (float side : {-1.0f, 1.0f}) {
@@ -81,10 +84,22 @@ void archedOpening(bool doorway) {
             outer - inner, spring, depth, trim);
     }
     box(0, 0, 0.12f, 1.52f, 0.14f, 0.34f, trim);
-    box(0, spring / 2 + 0.16f, 0.035f, 0.05f, spring + 0.32f, 0.04f, baseStone);
+    // Mullions lie on the glazing and only need their exposed front faces.
+    color(baseStone);
+    glNormal3f(0, 0, 1);
+    constexpr float front = 0.055f;
+    glBegin(GL_QUADS);
+    glVertex3f(-0.025f, 0, front); glVertex3f(0.025f, 0, front);
+    glVertex3f(0.025f, spring + 0.32f, front); glVertex3f(-0.025f, spring + 0.32f, front);
     if (!doorway) {
-        box(0, spring - 0.08f, 0.036f, 1.06f, 0.045f, 0.04f, baseStone);
+        for (float side : {-1.0f, 1.0f}) {
+            const float left = side < 0 ? -inner : 0.025f;
+            const float right = side < 0 ? -0.025f : inner;
+            glVertex3f(left, spring - 0.1025f, front); glVertex3f(right, spring - 0.1025f, front);
+            glVertex3f(right, spring - 0.0575f, front); glVertex3f(left, spring - 0.0575f, front);
+        }
     }
+    glEnd();
 }
 
 void opening(float x, float y, float z, float yaw, float width, float height, bool doorway = false) {
