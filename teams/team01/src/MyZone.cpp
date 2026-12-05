@@ -43,11 +43,19 @@ public:
 
         glPushMatrix();
         glTranslatef(layout.planetariumX, 0.0f, layout.planetariumZ);
-        drawPlanetarium();
+        drawPlanetarium(transformDemo_);
         glPopMatrix();
     }
 
+    void onKey(int key) override {
+        if (key == 'm') transformDemo_.showVertex = !transformDemo_.showVertex;
+        if (key == 'o') transformDemo_.swappedOrder = !transformDemo_.swappedOrder;
+    }
+
+    void reset() override { transformDemo_ = {}; }
+
 private:
+    TransformDemo transformDemo_;
     std::optional<PlotLayout> layout_;
 };
 

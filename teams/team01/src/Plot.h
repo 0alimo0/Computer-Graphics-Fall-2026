@@ -33,7 +33,12 @@ struct PlotLayout {
 void drawSite(const PlotLayout& layout);
 void addSiteColliders(citylab::Context& ctx, const PlotLayout& layout);
 void drawObservatory();
-void drawPlanetarium();
+struct TransformDemo {
+    bool showVertex = false;
+    bool swappedOrder = false;
+};
+
+void drawPlanetarium(const TransformDemo& demo);
 void addPlanetariumColliders(citylab::Context& ctx, const PlotLayout& layout);
 
 }  // namespace team01

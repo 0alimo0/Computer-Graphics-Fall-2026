@@ -58,6 +58,82 @@ void drawDome() {
     glEnd();
 }
 
+constexpr glm::vec3 shadeAnchor{4.72f, 3.03f, 16.37f};
+constexpr glm::vec3 shadeHinge{0.0f, 0.55f, 0.0f};
+constexpr glm::vec3 shadeVertex{1.31f, -0.55f, 0.065f};
+constexpr float shadeAngle = -30.0f;
+
+void drawShadePanel() {
+    // Chamfered corners give this solid eight side faces and two end faces.
+    constexpr glm::vec2 outline[] = {
+        {1.31f, -0.55f}, {1.46f, -0.40f}, {1.46f, 0.40f}, {1.31f, 0.55f},
+        {-1.31f, 0.55f}, {-1.46f, 0.40f}, {-1.46f, -0.40f}, {-1.31f, -0.55f},
+    };
+    constexpr int corners = sizeof(outline) / sizeof(outline[0]);
+    constexpr float halfDepth = shadeVertex.z;
+    for (const int side : {1, -1}) {
+        tint(side == 1 ? teal : navy);
+        glBegin(GL_TRIANGLE_FAN);
+        glNormal3f(0.0f, 0.0f, static_cast<float>(side));
+        glVertex3f(0.0f, 0.0f, side * halfDepth);
+        for (int i = 0; i <= corners; ++i) {
+            const auto v = outline[(corners + side * i) % corners];
+            glVertex3f(v.x, v.y, side * halfDepth);
+        }
+        glEnd();
+    }
+    tint(bronze);
+    glBegin(GL_QUADS);
+    for (int i = 0; i < corners; ++i) {
+        const auto a = outline[i], b = outline[(i + 1) % corners];
+        glNormal3f(b.y - a.y, a.x - b.x, 0.0f);
+        glVertex3f(a.x, a.y, halfDepth);
+        glVertex3f(a.x, a.y, -halfDepth);
+        glVertex3f(b.x, b.y, -halfDepth);
+        glVertex3f(b.x, b.y, halfDepth);
+    }
+    glEnd();
+}
+
+void drawLobby(const TransformDemo& demo) {
+    // Ticket counter and the opposite display bank leave the central aisle open.
+    tint(navy);
+    box(-4.65f, 0.66f, 12.62f, 2.85f, 1.08f, 1.17f);
+    box(4.65f, 0.55f, 12.02f, 2.38f, 0.86f, 0.74f);
+    tint(limestone);
+    box(-4.65f, 1.24f, 12.62f, 3.0f, 0.10f, 1.30f);
+    tint(bronze);
+    box(4.65f, 1.02f, 12.02f, 2.5f, 0.09f, 0.86f);
+    tint(teal);
+    box(4.65f, 1.22f, 12.02f, 1.98f, 0.32f, 0.62f);
+
+    tint(bronze);
+    for (const float x : {3.55f, 5.89f}) {
+        box(x, shadeAnchor.y + shadeHinge.y, 16.17f, 0.12f, 0.12f, 0.55f);
+    }
+    glPushMatrix();
+    glTranslatef(shadeAnchor.x, shadeAnchor.y, shadeAnchor.z);
+    if (demo.swappedOrder) {
+        glRotatef(shadeAngle, 1.0f, 0.0f, 0.0f);  // R before T(p)
+        glTranslatef(shadeHinge.x, shadeHinge.y, shadeHinge.z);
+    } else {
+        glTranslatef(shadeHinge.x, shadeHinge.y, shadeHinge.z);  // T(p)
+        glRotatef(shadeAngle, 1.0f, 0.0f, 0.0f);                // R
+    }
+    glTranslatef(-shadeHinge.x, -shadeHinge.y, -shadeHinge.z);  // T(-p)
+    drawShadePanel();
+    glPopMatrix();
+
+    if (demo.showVertex) {
+        // The hand-calculated plot-relative vertex before adding the building origin.
+        glPushMatrix();
+        glTranslatef(6.03f, 2.659872f, 16.976292f);
+        glColor3f(1.0f, 0.33f, 0.12f);
+        citylab::shapes::sphere(0.15f, 12, 8);
+        glPopMatrix();
+    }
+}
+
 void drawLobbyShell() {
     constexpr float middle = (lobbyFront + lobbyBack) * 0.5f;
     constexpr float depth = lobbyFront - lobbyBack;
@@ -84,7 +160,7 @@ void drawLobbyShell() {
 
 }  // namespace
 
-void drawPlanetarium() {
+void drawPlanetarium(const TransformDemo& demo) {
     glPushMatrix();
     glTranslatef(0.0f, 0.0f, theaterZ);
     tint(navy);
@@ -96,11 +172,14 @@ void drawPlanetarium() {
     drawDome();
     glPopMatrix();
     drawLobbyShell();
+    drawLobby(demo);
 }
 
 void addPlanetariumColliders(citylab::Context& ctx, const PlotLayout& layout) {
     const float x = layout.planetariumX, z = layout.planetariumZ;
     theaterWall.addColliders(ctx, x, z + theaterZ);
+    collider(ctx, x - 4.65f, z + 12.62f, 3.0f, 1.30f, 1.29f);
+    collider(ctx, x + 4.65f, z + 12.02f, 2.5f, 0.86f, 1.38f);
     for (const float side : {-1.0f, 1.0f}) {
         collider(ctx, x + side * lobbyHalfWidth, z + (lobbyFront + lobbyBack) * 0.5f,
                  0.35f, lobbyFront - lobbyBack, 4.56f);
