@@ -33,5 +33,7 @@ struct PlotLayout {
 void drawSite(const PlotLayout& layout);
 void addSiteColliders(citylab::Context& ctx, const PlotLayout& layout);
 void drawObservatory();
+void drawPlanetarium();
+void addPlanetariumColliders(citylab::Context& ctx, const PlotLayout& layout);
 
 }  // namespace team01

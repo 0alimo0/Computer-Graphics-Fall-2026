@@ -29,6 +29,7 @@ public:
         const auto& layout = layout_.emplace(ctx.plot());
         addSiteColliders(ctx, layout);
         addObservatoryColliders(ctx, layout);
+        addPlanetariumColliders(ctx, layout);
     }
 
     void draw(const citylab::Context&) const override {
@@ -38,6 +39,11 @@ public:
         glPushMatrix();
         glTranslatef(layout.observatoryX, 0.0f, layout.observatoryZ);
         drawObservatory();
+        glPopMatrix();
+
+        glPushMatrix();
+        glTranslatef(layout.planetariumX, 0.0f, layout.planetariumZ);
+        drawPlanetarium();
         glPopMatrix();
     }
 

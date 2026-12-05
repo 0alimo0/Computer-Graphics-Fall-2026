@@ -307,20 +307,6 @@ void drawEntranceGarden(const PlotLayout& layout, float entryHalfWidth) {
     drawFlowerBed(fountainX, gardenZ + 5.0f, 8.8f, 14);
 }
 
-void markPlanetariumCorners(const PlotLayout& layout) {
-    constexpr float lineWidth = 0.28f;
-    constexpr float armLength = 2.5f;
-    glColor3f(0.78f, 0.74f, 0.52f);
-    for (const float xSide : {-1.0f, 1.0f}) {
-        for (const float zSide : {-1.0f, 1.0f}) {
-            const float x = layout.planetariumX + xSide * PlotLayout::planetariumHalfWidth;
-            const float z = layout.planetariumZ + zSide * PlotLayout::planetariumHalfDepth;
-            surface(x - xSide * armLength * 0.5f, curbY, z, armLength, lineWidth);
-            surface(x, pavingY, z - zSide * armLength * 0.5f, lineWidth, armLength);
-        }
-    }
-}
-
 }  // namespace
 
 void addSiteColliders(citylab::Context& ctx, const PlotLayout& layout) {
@@ -362,7 +348,6 @@ void drawSite(const PlotLayout& layout) {
     paving(layout.planetariumX - branchHalfWidth, layout.planetariumX + branchHalfWidth,
            layout.planetariumZ + PlotLayout::planetariumHalfDepth, junctionBack);
 
-    markPlanetariumCorners(layout);
     drawBoundary(layout);
     drawEntranceGarden(layout, entryHalfWidth);
 
