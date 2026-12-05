@@ -42,6 +42,19 @@ constexpr glm::vec2 bollards[] = {
     {-10.0f, -44.0f}, {10.0f, -44.0f},
 };
 
+struct Tree {
+    float x, z, base, spread, height, yaw;
+};
+
+constexpr Tree trees[] = {
+    {-12.5f, 43.5f, 0.63f, 2.95f, 7.6f, -21}, {12.5f, 43.5f, 0.63f, 2.85f, 7.9f, 43},
+    {-13.7f, 30.8f, 0.12f, 3.35f, 8.6f, 30}, {13.7f, 30.8f, 0.12f, 3.15f, 8.2f, 103},
+    {-15.7f, 21.3f, 0.12f, 3.50f, 9.2f, 53}, {15.7f, 21.3f, 0.12f, 3.65f, 9.5f, 144},
+    {-10.3f, 1.8f, 0.12f, 3.15f, 8.4f, -47}, {10.3f, 1.8f, 0.12f, 3.04f, 8.0f, 75},
+    {-27.3f, 8.8f, 0.12f, 3.15f, 8.0f, 115}, {27.3f, 8.8f, 0.12f, 3.28f, 8.5f, -38},
+    {-27.0f, -34.0f, 0.63f, 3.20f, 8.6f, -92}, {27.0f, -34.0f, 0.63f, 3.25f, 9.0f, 10},
+};
+
 void planter(const Bed& bed) {
     box(bed.x, 0.28f, bed.z, bed.width, 0.56f, bed.depth, baseStone);
     box(bed.x, 0.56f, bed.z, bed.width + 0.13f, 0.12f, bed.depth + 0.13f, trim);
@@ -94,32 +107,40 @@ void bollard(glm::vec2 position, bool night) {
     box(x, 0.715f, z, 0.31f, 0.07f, 0.31f, metal);
 }
 
-void lightPool(float x, float z, float radius, float intensity) {
-    constexpr int segments = 20;
-    constexpr auto tint = warmWhite(1);
+void softGroundDisc(float x, float y, float z, float radius, Color tint, float opacity) {
+    constexpr int segments = 16;
     glBegin(GL_TRIANGLE_FAN);
-    glColor4f(tint.red, tint.green, tint.blue, intensity);
-    glVertex3f(x, 0.115f, z);
+    glColor4f(tint.red, tint.green, tint.blue, opacity);
+    glVertex3f(x, y, z);
     glColor4f(tint.red, tint.green, tint.blue, 0);
     for (int step = 0; step <= segments; ++step) {
         const float angle = -tau * step / segments;
-        glVertex3f(x + radius * std::cos(angle), 0.115f, z + radius * std::sin(angle));
+        glVertex3f(x + radius * std::cos(angle), y, z + radius * std::sin(angle));
     }
     glEnd();
 }
 
-void drawLightPools() {
-    // Layer low-cost ground gradients under the fixtures without adding light slots.
+void drawGroundAccents(bool night) {
     glPushAttrib(GL_ENABLE_BIT | GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT | GL_CURRENT_BIT);
     glDisable(GL_LIGHTING);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE);
-    for (float side : {-1.0f, 1.0f}) {
-        for (float z : lampRows) lightPool(side * 4.7f, z, 5.2f, 0.34f);
+    if (night) {
+        constexpr auto tint = warmWhite(1);
+        for (float side : {-1.0f, 1.0f}) {
+            for (float z : lampRows) softGroundDisc(side * 4.7f, 0.115f, z, 5.2f, tint, 0.34f);
+        }
+        for (const auto& position : bollards) {
+            softGroundDisc(position.x, 0.115f, position.y, 3.7f, tint, 0.27f);
+        }
+        softGroundDisc(fountainX, 0.115f, fountainZ, 5.0f, tint, 0.37f);
+    } else {
+        constexpr Color shade{0.20f, 0.23f, 0.14f};
+        for (const Tree& tree : trees) {
+            softGroundDisc(tree.x + 0.62f, 0.097f, tree.z + 0.27f, tree.spread * 1.1f, shade, 0.36f);
+        }
     }
-    for (const auto& position : bollards) lightPool(position.x, position.y, 3.7f, 0.27f);
-    lightPool(fountainX, fountainZ, 5.0f, 0.37f);
     glPopAttrib();
 }
 
@@ -211,6 +232,60 @@ void cypress(float x, float z, float height) {
     glPopMatrix();
 }
 
+void treeWell(const Tree& tree) {
+    constexpr int segments = 10;
+    constexpr float inner = 0.92f, outer = 1.18f;
+    glPushMatrix();
+    glTranslatef(tree.x, tree.base, tree.z);
+    color(soil);
+    citylab::shapes::disk(inner, segments);
+    glNormal3f(0, 1, 0);
+    glBegin(GL_QUADS);
+    for (int segment = 0; segment < segments; ++segment) {
+        const float a = -tau * segment / segments;
+        const float b = -tau * (segment + 1) / segments;
+        color(segment % 2 == 0 ? trim : stone);
+        glVertex3f(std::cos(a) * outer, 0, std::sin(a) * outer);
+        glVertex3f(std::cos(b) * outer, 0, std::sin(b) * outer);
+        glVertex3f(std::cos(b) * inner, 0, std::sin(b) * inner);
+        glVertex3f(std::cos(a) * inner, 0, std::sin(a) * inner);
+    }
+    glEnd();
+    glPopMatrix();
+}
+
+void crownLobe(float x, float y, float z, float w, float h, float d, Color leaves) {
+    glPushMatrix();
+    glTranslatef(x, y, z);
+    glScalef(w, h, d);
+    color(leaves);
+    citylab::shapes::sphere(1, 7, 4);
+    glPopMatrix();
+}
+
+void matureTree(const Tree& tree) {
+    if (tree.base < 0.5f) treeWell(tree);
+    glPushMatrix();
+    glTranslatef(tree.x, tree.base, tree.z);
+    glRotatef(tree.yaw, 0, 1, 0);
+    const float h = tree.height;
+    const float r = tree.spread;
+    constexpr Color bark{0.34f, 0.24f, 0.16f};
+    color(bark);
+    citylab::shapes::cylinder(0.27f, h * 0.61f, 6);
+    for (float side : {-1.0f, 1.0f}) {
+        glPushMatrix();
+        glTranslatef(0, h * 0.33f, 0);
+        glRotatef(side * 37, 0, 0, 1);
+        citylab::shapes::cone(0.19f, h * 0.39f, 6);
+        glPopMatrix();
+    }
+    crownLobe(-0.45f * r, 0.69f * h, 0.13f * r, 0.64f * r, 0.225f * h, 0.70f * r, foliage);
+    crownLobe(0.51f * r, 0.72f * h, 0.12f * r, 0.61f * r, 0.22f * h, 0.68f * r, {0.26f, 0.40f, 0.21f});
+    crownLobe(0, 0.81f * h, -0.23f * r, 0.74f * r, 0.19f * h, 0.73f * r, {0.39f, 0.51f, 0.24f});
+    glPopMatrix();
+}
+
 void ironRailing(float x, float z, float width) {
     glPushMatrix();
     glTranslatef(x, 0, z);
@@ -246,13 +321,13 @@ void ironRailing(float x, float z, float width) {
 
 void drawSquareGarden(bool night) {
     for (const Bed& bed : beds) planter(bed);
+    for (const Tree& tree : trees) matureTree(tree);
     pavedFountainRing();
     fountain(night);
     for (const auto& position : bollards) bollard(position, night);
     for (float side : {-1.0f, 1.0f}) {
         cypress(side * 21, 6.1f, 4.7f);
         cypress(side * 33, -2.0f, 5.2f);
-        cypress(side * 27, -33.0f, 5.2f);
         cypress(side * 7.5f, -35.0f, 4.0f);
         ironRailing(side * 25.0f, 47.15f, 16.0f);
         seatingBay(side);
@@ -303,13 +378,19 @@ void drawSquareGarden(bool night) {
         glEnd();
         glPopMatrix();
     }
-    if (night) drawLightPools();
+    drawGroundAccents(night);
 }
 
 void addGardenColliders(citylab::Context& ctx) {
     for (const Bed& bed : beds) {
         ctx.addCollider({bed.x - bed.width / 2, 0, bed.z - bed.depth / 2},
                         {bed.x + bed.width / 2, 0.62f, bed.z + bed.depth / 2});
+    }
+    for (const Tree& tree : trees) {
+        if (tree.base > 0.5f) continue;  // The planter collider already covers these trunks.
+        constexpr float radius = 0.29f;
+        ctx.addCollider({tree.x - radius, 0, tree.z - radius},
+                        {tree.x + radius, tree.height * 0.55f, tree.z + radius});
     }
     for (float side : {-1.0f, 1.0f}) {
         ctx.addCollider({side * 25 - 8.27f, 0, 46.86f}, {side * 25 + 8.27f, 1.38f, 47.44f});
