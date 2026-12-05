@@ -110,15 +110,54 @@ void drawViewingTelescope(float x, float z, float yaw) {
     glPopMatrix();
 }
 
+void drawSundial(float x, float z) {
+    glPushMatrix();
+    glTranslatef(x, 0.0f, z);
+    tint(limestone);
+    shapes::cylinder(3.12f, 0.14f, 36);
+    tint(navy);
+    ring(2.65f, 2.94f, 0.145f);
+    tint(limestone);
+    disk(0.0f, 0.15f, 0.0f, 2.60f);
+    tint(bronze);
+    ring(2.53f, 2.58f, 0.154f);
+    constexpr float sinLatitude = 0.58f;
+    for (int hour = -6; hour <= 6; ++hour) {
+        const float angle = pi * hour / 12.0f;
+        const float markAngle = std::atan2(sinLatitude * std::sin(angle), std::cos(angle));
+        const float dx = std::sin(markAngle), dz = -std::cos(markAngle);
+        stroke(dx * 1.95f, dz * 1.95f, dx * 2.45f, dz * 2.45f, 0.160f, 0.066f);
+    }
+
+    // Solid bronze gnomon. The upper edge rises along the marked meridian.
+    constexpr float w = 0.11f;
+    constexpr glm::vec3 a{-w, 0.16f, -1.32f}, b{-w, 0.16f, 1.21f}, c{-w, 1.91f, -1.32f};
+    constexpr glm::vec3 right{2.0f * w, 0.0f, 0.0f};
+    glBegin(GL_QUADS);
+    face(a, c, c + right, a + right);
+    face(b, b + right, c + right, c);
+    face(a, a + right, b + right, b);
+    glEnd();
+    glBegin(GL_TRIANGLES);
+    glNormal3f(-1.0f, 0.0f, 0.0f);
+    for (const auto v : {a, b, c}) glVertex3f(v.x, v.y, v.z);
+    glNormal3f(1.0f, 0.0f, 0.0f);
+    for (const auto v : {c + right, b + right, a + right}) glVertex3f(v.x, v.y, v.z);
+    glEnd();
+    glPopMatrix();
+}
+
 }  // namespace
 
 void drawCampusGrounds(const PlotLayout& layout) {
     drawMeridianPavilion(layout.pavilionZ);
+    drawSundial(layout.sundialX, layout.sundialZ);
     drawViewingTelescope(layout.observatoryX - 7.1f, layout.pavilionZ, -30.0f);
     drawViewingTelescope(layout.observatoryX + 4.5f, layout.pavilionZ, 28.0f);
 }
 
 void addCampusColliders(Context& ctx, const PlotLayout& layout) {
+    collider(ctx, layout.sundialX, layout.sundialZ - 0.055f, 0.24f, 2.53f, 1.91f);
     collider(ctx, layout.observatoryX - 7.1f, layout.pavilionZ, 1.28f, 1.40f, 2.50f);
     collider(ctx, layout.observatoryX + 4.5f, layout.pavilionZ, 1.28f, 1.40f, 2.50f);
     for (const float x : {-pavilionColumnX, pavilionColumnX}) {

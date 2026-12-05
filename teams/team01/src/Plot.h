@@ -13,7 +13,9 @@ struct PlotLayout {
           observatoryZ(-0.36f * halfDepth),
           planetariumX(0.50f * halfWidth),
           planetariumZ(observatoryZ),
-          pavilionZ(-halfDepth + 7.6f) {}
+          pavilionZ(-halfDepth + 7.6f),
+          sundialX(-0.370f * halfWidth),
+          sundialZ(halfDepth - 24.7f) {}
 
     static constexpr float observatoryRadius = 16.0f;
     static constexpr float observatoryRoofY = 17.2f;
@@ -30,6 +32,8 @@ struct PlotLayout {
     float planetariumX;
     float planetariumZ;
     float pavilionZ;
+    float sundialX;
+    float sundialZ;
 };
 
 void drawSite(const PlotLayout& layout);
