@@ -1,4 +1,5 @@
 #include "Geometry.h"
+#include "Palace.h"
 
 namespace team21 {
 namespace {
@@ -28,8 +29,13 @@ void drawSquare(const citylab::PlotInfo& plot) {
 
 class CivicSquareZone : public citylab::Zone {
 public:
+    void init(citylab::Context& ctx) override {
+        addPalaceColliders(ctx);
+    }
+
     void draw(const citylab::Context& ctx) const override {
         drawSquare(ctx.plot());
+        drawPalace();
     }
 };
 
