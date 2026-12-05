@@ -99,6 +99,47 @@ void drawBuilding() {
     drawEntrance();
 }
 
+constexpr glm::vec2 exhibits[] = {{-8.8f, 4.2f}, {8.8f, 4.2f}, {-9.8f, -4.7f}, {9.8f, -4.7f}};
+
+void drawGallery() {
+    mesh::tint(mesh::navy);
+    mesh::disk(0.0f, 0.095f, 0.0f, 6.05f, 36);
+    mesh::tint(mesh::bronze);
+    mesh::ring(5.85f, 5.94f, 0.098f);
+    mesh::ring(4.49f, 4.53f, 0.099f);
+    mesh::stroke(0.0f, -5.76f, 0.0f, 12.75f, 0.105f, 0.065f);
+
+    for (int i = 0; i < 4; ++i) {
+        const auto place = exhibits[i];
+        glPushMatrix();
+        glTranslatef(place.x, 0.08f, place.y);
+        glRotatef(place.x < 0.0f ? 31.0f : -31.0f, 0.0f, 1.0f, 0.0f);
+        mesh::tint(mesh::limestone);
+        boxAt(0.0f, 0.50f, 0.0f, 2.10f, 1.00f, 1.10f);
+        mesh::tint(mesh::navy);
+        boxAt(0.0f, 1.02f, 0.0f, 2.24f, 0.14f, 1.21f);
+        boxAt(0.0f, 1.25f, 0.38f, 1.81f, 0.42f, 0.16f);
+        mesh::tint(mesh::bronze);
+        boxAt(0.0f, 1.28f, 0.47f, 1.49f, 0.055f, 0.03f);
+        glTranslatef(0.0f, 1.63f, -0.08f);
+        glRotatef(21.0f + i * 19.0f, 0.0f, 0.0f, 1.0f);
+        if (i < 2) {
+            mesh::tint(i == 0 ? mesh::teal : mesh::limestone);
+            glScalef(1.10f, 0.87f, 1.0f);
+            shapes::sphere(0.39f, 14, 8);
+            mesh::tint(mesh::bronze);
+            shapes::torus(0.58f, 0.033f, 18, 5);
+        } else {
+            mesh::tint(mesh::bronze);
+            shapes::cylinder(0.20f, 0.51f, 12);
+            mesh::tint(mesh::teal);
+            boxAt(-0.61f, 0.26f, 0.0f, 0.90f, 0.065f, 0.47f);
+            boxAt(0.61f, 0.26f, 0.0f, 0.90f, 0.065f, 0.47f);
+        }
+        glPopMatrix();
+    }
+}
+
 constexpr float domeRadius = 13.55f;
 constexpr float domeHeight = 11.55f;
 constexpr float shellInner = 0.965f;
@@ -276,11 +317,15 @@ void addObservatoryColliders(citylab::Context& ctx, const PlotLayout& layout) {
     auto wall = baseWall;
     wall.top = galleryWall.top;
     wall.addColliders(ctx, x, z);
+    for (const auto exhibit : exhibits) {
+        mesh::collider(ctx, x + exhibit.x, z + exhibit.y, 2.48f, 2.15f, 1.57f);
+    }
     mesh::collider(ctx, x - 1.60f, z + buildingRadius + 0.71f, 0.35f, 1.65f, 2.96f);
 }
 
 void drawObservatory() {
     drawBuilding();
+    drawGallery();
     // The dome slit and the telescope use the same heading.
     glPushMatrix();
     glRotatef(-35.0f, 0.0f, 1.0f, 0.0f);
