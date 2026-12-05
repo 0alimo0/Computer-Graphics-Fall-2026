@@ -599,6 +599,8 @@ void roofFlag() {
     constexpr float width = 3.25f, stripeHeight = 0.58f, baseY = 37.53f;
     constexpr Color stripes[] = {{0.71f, 0.16f, 0.18f},
                                  {0.95f, 0.94f, 0.88f}, {0.17f, 0.51f, 0.29f}};
+    glPushAttrib(GL_ENABLE_BIT);
+    glDisable(GL_CULL_FACE);  // Both sides of the flag cloth are visible.
     glPushMatrix();
     glRotatef(-12.0f, 0, 1, 0);
     glBegin(GL_QUADS);
@@ -617,6 +619,7 @@ void roofFlag() {
     }
     glEnd();
     glPopMatrix();
+    glPopAttrib();
 }
 
 void tower(bool night) {
@@ -653,6 +656,9 @@ void tower(bool night) {
 }  // namespace
 
 void drawPalace(bool night) {
+    glPushAttrib(GL_ENABLE_BIT | GL_POLYGON_BIT);
+    glEnable(GL_CULL_FACE);
+    glCullFace(GL_BACK);
     glPushMatrix();
     glTranslatef(0, 0, palaceZ);
     wing(-1, night);
@@ -681,6 +687,7 @@ void drawPalace(bool night) {
     if (night) emission({});
     tower(night);
     glPopMatrix();
+    glPopAttrib();
 }
 
 void enableNightLights() {

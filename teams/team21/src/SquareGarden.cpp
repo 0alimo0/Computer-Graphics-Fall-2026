@@ -420,8 +420,13 @@ void ironRailing(float x, float z, float width) {
 }  // namespace
 
 void drawSquareGarden(bool night) {
+    // Plants use closed meshes and the beds face upward.
+    glPushAttrib(GL_ENABLE_BIT | GL_POLYGON_BIT);
+    glEnable(GL_CULL_FACE);
+    glCullFace(GL_BACK);
     for (const Bed& bed : beds) planter(bed);
     for (const Tree& tree : trees) matureTree(tree);
+    glPopAttrib();
     pavingRing(fountainX, fountainZ, 3.24f, 4.0f);
     fountain(night);
     sundial();
