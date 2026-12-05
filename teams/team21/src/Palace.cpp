@@ -395,6 +395,34 @@ void towerFace(bool night) {
     clockFace(night);
 }
 
+void roofFlag() {
+    constexpr float mastBase = 34.95f, mastHeight = 4.65f;
+    box(0, mastBase + mastHeight / 2, 0, 0.09f, mastHeight, 0.09f, metal);
+
+    constexpr int panels = 8;
+    constexpr float width = 3.25f, stripeHeight = 0.58f, baseY = 37.53f;
+    constexpr Color stripes[] = {{0.71f, 0.16f, 0.18f},
+                                 {0.95f, 0.94f, 0.88f}, {0.17f, 0.51f, 0.29f}};
+    glPushMatrix();
+    glRotatef(-12.0f, 0, 1, 0);
+    glBegin(GL_QUADS);
+    for (int stripe = 0; stripe < 3; ++stripe) {
+        color(stripes[stripe]);
+        const float y = baseY + stripeHeight * stripe;
+        for (int panel = 0; panel < panels; ++panel) {
+            const float a = static_cast<float>(panel) / panels;
+            const float b = static_cast<float>(panel + 1) / panels;
+            const float az = 0.18f * std::sin(a * 2.8f * pi);
+            const float bz = 0.18f * std::sin(b * 2.8f * pi);
+            surface({a * width, y - 0.24f * a, az}, {b * width, y - 0.24f * b, bz},
+                    {b * width, y + stripeHeight - 0.24f * b, bz},
+                    {a * width, y + stripeHeight - 0.24f * a, az});
+        }
+    }
+    glEnd();
+    glPopMatrix();
+}
+
 void tower(bool night) {
     glPushMatrix();
     glTranslatef(0, 0, towerDepth);
@@ -422,11 +450,7 @@ void tower(bool night) {
         glPopMatrix();
     }
 
-    constexpr float mastBase = 34.95f;
-    box(0, mastBase + 1.32f, 0, 0.072f, 2.64f, 0.072f, metal);
-    box(0.61f, 37.22f, 0, 1.20f, 0.22f, 0.04f, {0.19f, 0.48f, 0.29f});
-    box(0.61f, 37.00f, 0, 1.20f, 0.22f, 0.04f, trim);
-    box(0.61f, 36.78f, 0, 1.20f, 0.22f, 0.04f, {0.67f, 0.19f, 0.18f});
+    roofFlag();
     glPopMatrix();
 }
 
