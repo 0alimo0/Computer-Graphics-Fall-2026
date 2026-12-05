@@ -1,4 +1,5 @@
 #include "CampusGeometry.h"
+#include "Constellations.h"
 #include "Plot.h"
 
 namespace team01 {
@@ -147,11 +148,53 @@ void drawSundial(float x, float z) {
     glPopMatrix();
 }
 
+constexpr glm::vec2 mapGroups[] = {{-1.70f, -1.60f}, {1.70f, -1.45f},
+                                    {-1.72f, 1.65f}, {1.65f, 1.62f}};
+
+void drawSkyCourt(float x, float z) {
+    glPushMatrix();
+    glTranslatef(x, 0.0f, z);
+    tint(limestone);
+    box(0.0f, 0.055f, 0.0f, 2.0f * PlotLayout::courtHalfWidth,
+        0.11f, 2.0f * PlotLayout::courtHalfDepth);
+    tint(navy);
+    disk(0.0f, 0.124f, 0.0f, 4.55f, 48);
+    tint(bronze);
+    ring(4.27f, 4.36f, 0.129f, 48);
+    ring(3.75f, 3.79f, 0.130f, 48);
+    for (int tick = 0; tick < 24; ++tick) {
+        const float angle = pi * tick / 12.0f;
+        const float dx = std::sin(angle), dz = std::cos(angle);
+        const float inner = tick % 6 == 0 ? 3.95f : 4.08f;
+        stroke(dx * inner, dz * inner, dx * 4.24f, dz * 4.24f,
+               0.135f, tick % 6 == 0 ? 0.08f : 0.042f);
+    }
+    for (std::size_t group = 0; group < constellations.size(); ++group) {
+        const auto& pattern = constellations[group];
+        const auto position = [&](int star) { return mapGroups[group] + 1.14f * pattern.stars[star]; };
+        tint(teal);
+        for (int i = 0; i < pattern.linkCount; ++i) {
+            const auto a = position(pattern.links[i].x);
+            const auto b = position(pattern.links[i].y);
+            stroke(a.x, a.y, b.x, b.y, 0.137f, 0.051f);
+        }
+        tint(limestone);
+        for (int i = 0; i < pattern.count; ++i) {
+            const auto star = position(i);
+            disk(star.x, 0.144f, star.y, i % 3 == 0 ? 0.11f : 0.075f, 8);
+        }
+    }
+    tint(bronze);
+    disk(0.0f, 0.14f, 0.0f, 0.12f, 10);
+    glPopMatrix();
+}
+
 }  // namespace
 
 void drawCampusGrounds(const PlotLayout& layout) {
     drawMeridianPavilion(layout.pavilionZ);
     drawSundial(layout.sundialX, layout.sundialZ);
+    drawSkyCourt(layout.courtX, layout.courtZ);
     drawViewingTelescope(layout.observatoryX - 7.1f, layout.pavilionZ, -30.0f);
     drawViewingTelescope(layout.observatoryX + 4.5f, layout.pavilionZ, 28.0f);
 }
