@@ -1,4 +1,4 @@
-# Team 21 · Tabriz Municipality Palace and Sa’at Tower
+# Team 21 · City Hall and Clock Tower
 
 | Member | Student ID | GitHub |
 |---|---|---|
