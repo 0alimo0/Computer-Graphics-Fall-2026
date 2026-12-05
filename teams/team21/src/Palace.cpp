@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cmath>
+#include <string_view>
 
 namespace team21 {
 namespace {
@@ -302,6 +303,99 @@ void wing(float side, bool night) {
     box(side * elbow.x, 5.65f, elbow.front + 0.04f, 0.60f, 11.3f, 0.42f, windowStone);
 }
 
+void dialStroke(glm::vec2 a, glm::vec2 b, float thickness, float z) {
+    const auto direction = glm::normalize(b - a);
+    const auto edge = glm::vec2(-direction.y, direction.x) * (thickness / 2);
+    for (const auto point : {a - edge, b - edge, b + edge, a + edge}) {
+        glVertex3f(point.x, point.y, z);
+    }
+}
+
+float glyphWidth(char mark) {
+    return mark == 'I' ? 0.102f : 0.155f;
+}
+
+void romanNumeral(std::string_view text, glm::vec2 center) {
+    constexpr float height = 0.245f, gap = 0.026f, faceZ = 0.046f;
+    float width = -gap;
+    for (char mark : text) width += glyphWidth(mark) + gap;
+    float left = center.x - width / 2;
+    const float top = center.y + height / 2;
+    const float bottom = center.y - height / 2;
+    for (char mark : text) {
+        const float span = glyphWidth(mark);
+        const float right = left + span;
+        const float mid = (left + right) / 2;
+        if (mark == 'I') {
+            dialStroke({mid, bottom}, {mid, top}, 0.026f, faceZ);
+            dialStroke({left, top}, {right, top}, 0.014f, faceZ);
+            dialStroke({left, bottom}, {right, bottom}, 0.014f, faceZ);
+        } else if (mark == 'V') {
+            dialStroke({left, top}, {mid, bottom}, 0.026f, faceZ);
+            dialStroke({mid, bottom}, {right, top}, 0.026f, faceZ);
+        } else {
+            dialStroke({left, top}, {right, bottom}, 0.026f, faceZ);
+            dialStroke({left, bottom}, {right, top}, 0.026f, faceZ);
+        }
+        left = right + gap;
+    }
+}
+
+void dialMarks() {
+    constexpr std::array<std::string_view, 12> numerals{
+        "XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI",
+    };
+    constexpr Color ink{0.12f, 0.105f, 0.087f};
+    color(ink);
+    glNormal3f(0, 0, 1);
+    glBegin(GL_QUADS);
+    for (std::size_t hour = 0; hour < numerals.size(); ++hour) {
+        const float angle = pi * hour / 6;
+        romanNumeral(numerals[hour], {1.19f * std::sin(angle), 1.19f * std::cos(angle)});
+    }
+    for (int minute = 0; minute < 60; ++minute) {
+        const float angle = pi * minute / 30;
+        const glm::vec2 direction{std::sin(angle), std::cos(angle)};
+        const bool major = minute % 5 == 0;
+        dialStroke(direction * (major ? 1.465f : 1.51f), direction * 1.55f,
+                   major ? 0.028f : 0.013f, 0.046f);
+    }
+    glEnd();
+
+    // A fine railway track separates the lettering from the clock hands.
+    color({0.36f, 0.32f, 0.25f});
+    glBegin(GL_QUAD_STRIP);
+    for (int mark = 0; mark <= 32; ++mark) {
+        const float angle = pi * mark / 16;
+        const float x = std::cos(angle), y = std::sin(angle);
+        glVertex3f(0.939f * x, 0.939f * y, 0.044f);
+        glVertex3f(0.954f * x, 0.954f * y, 0.044f);
+    }
+    glEnd();
+}
+
+void clockHand(float length, float halfWidth, float yaw, float z) {
+    glPushMatrix();
+    glRotatef(yaw, 0, 0, 1);
+    color({0.095f, 0.085f, 0.070f});
+    glNormal3f(0, 0, 1);
+    glBegin(GL_TRIANGLE_FAN);
+    glVertex3f(0, length * 0.24f, z);
+    glVertex3f(0, -0.22f, z);
+    glVertex3f(halfWidth * 0.63f, -0.092f, z);
+    glVertex3f(halfWidth * 0.44f, length * 0.16f, z);
+    glVertex3f(halfWidth, length * 0.58f, z);
+    glVertex3f(halfWidth * 0.39f, length * 0.82f, z);
+    glVertex3f(0, length, z);
+    glVertex3f(-halfWidth * 0.39f, length * 0.82f, z);
+    glVertex3f(-halfWidth, length * 0.58f, z);
+    glVertex3f(-halfWidth * 0.44f, length * 0.16f, z);
+    glVertex3f(-halfWidth * 0.63f, -0.092f, z);
+    glVertex3f(0, -0.22f, z);
+    glEnd();
+    glPopMatrix();
+}
+
 void clockFace(bool night) {
     glPushMatrix();
     glTranslatef(0, 0, -0.115f);
@@ -318,25 +412,15 @@ void clockFace(bool night) {
     if (night) emission({});
     glPopMatrix();
 
-    glPushMatrix();
-    glScalef(0.8f, 0.8f, 1);
-    for (int tick = 0; tick < 12; ++tick) {
-        glPushMatrix();
-        glRotatef(-30.0f * tick, 0, 0, 1);
-        const bool quarter = tick % 3 == 0;
-        box(0, 1.73f, 0.065f, quarter ? 0.14f : 0.075f, quarter ? 0.39f : 0.24f, 0.055f, metal);
-        glPopMatrix();
-    }
+    dialMarks();
     // Both hands show 10:10 on each face.
+    clockHand(1.00f, 0.098f, 55, 0.073f);
+    clockHand(1.36f, 0.072f, -60, 0.089f);
     glPushMatrix();
-    glRotatef(55, 0, 0, 1);
-    box(0, 0.48f, 0.10f, 0.15f, 1.16f, 0.075f, metal);
-    glPopMatrix();
-    glPushMatrix();
-    glRotatef(-60, 0, 0, 1);
-    box(0, 0.68f, 0.14f, 0.10f, 1.58f, 0.06f, metal);
-    glPopMatrix();
-    box(0, 0, 0.17f, 0.24f, 0.24f, 0.12f, metal);
+    glTranslatef(0, 0, 0.095f);
+    glRotatef(90, 1, 0, 0);
+    color(dialStone);
+    citylab::shapes::cylinder(0.105f, 0.052f, 12);
     glPopMatrix();
 }
 
@@ -410,6 +494,37 @@ void dialBrow(bool night) {
     color(trim);
     archCap(2.23f, 2.41f, 0, 0.24f, 16);
     if (night) emission({});
+    color({0.43f, 0.38f, 0.28f});
+    glNormal3f(0, 0, 1);
+    glBegin(GL_QUADS);
+    for (int joint = 1; joint < 12; ++joint) {
+        const float angle = pi * joint / 12;
+        const glm::vec2 direction{std::cos(angle), std::sin(angle)};
+        dialStroke(direction * 1.82f, direction * 2.19f, 0.012f, 0.263f);
+    }
+    glEnd();
+    glPopMatrix();
+}
+
+void stoneRosette(float x, float y) {
+    glPushMatrix();
+    glTranslatef(x, y, 0.16f);
+    box(0, 0, 0, 0.39f, 0.39f, 0.09f, trim);
+    color(dialStone);
+    glNormal3f(0, 0, 1);
+    glBegin(GL_TRIANGLES);
+    for (int petal = 0; petal < 8; ++petal) {
+        const float angle = pi * petal / 4;
+        const glm::vec2 direction{std::cos(angle), std::sin(angle)};
+        const glm::vec2 edge{-direction.y, direction.x};
+        const auto a = 0.024f * direction + 0.035f * edge;
+        const auto b = 0.024f * direction - 0.035f * edge;
+        const auto c = 0.163f * direction;
+        glVertex3f(a.x, a.y, 0.05f);
+        glVertex3f(b.x, b.y, 0.05f);
+        glVertex3f(c.x, c.y, 0.05f);
+    }
+    glEnd();
     glPopMatrix();
 }
 
@@ -442,7 +557,14 @@ void towerFace(bool night) {
         box(x, 18.82f, 0.23f, 1.01f, 0.14f, 0.42f, baseStone);
     }
 
+    box(0, 18.63f, 0.30f, 5.34f, 0.19f, 0.68f, trim);
+    for (int bracket = -2; bracket <= 2; ++bracket) {
+        box(0.95f * bracket, 18.44f, 0.22f, 0.28f, 0.29f, 0.43f, windowStone);
+    }
+
     box(0, 26.65f, 0.045f, 4.91f, 5.77f, 0.075f, windowStone);
+    box(0, 24.36f, 0.12f, 4.92f, 0.15f, 0.21f, trim);
+    for (float x : {-1.65f, 1.65f}) stoneRosette(x, 25.32f);
     for (float x : {-2.44f, 2.44f}) {
         opening(x, 25.11f, 0.13f, 0, 0.60f, 1.46f);
         if (night) emission(clockGlow);
