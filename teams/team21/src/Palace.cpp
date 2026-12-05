@@ -61,12 +61,11 @@ void archCap(float inner, float outer, float spring, float depth, int segments) 
     glEnd();
 }
 
-void archedOpening(bool doorway) {
+void archedOpening(bool doorway, int segments) {
     constexpr float spring = 1.65f;
     constexpr float inner = 0.53f;
     constexpr float outer = 0.67f;
     constexpr float depth = 0.16f;
-    const int segments = doorway ? 16 : 8;
     color(doorway ? metal : glass);
     glNormal3f(0, 0, 1);
     glBegin(GL_TRIANGLE_FAN);
@@ -102,12 +101,13 @@ void archedOpening(bool doorway) {
     glEnd();
 }
 
-void opening(float x, float y, float z, float yaw, float width, float height, bool doorway = false) {
+void opening(float x, float y, float z, float yaw, float width, float height,
+             int segments = 8, bool doorway = false) {
     glPushMatrix();
     glTranslatef(x, y, z);
     glRotatef(yaw, 0, 1, 0);
     glScalef(width, height, 1);
-    archedOpening(doorway);
+    archedOpening(doorway, segments);
     glPopMatrix();
 }
 
@@ -220,7 +220,7 @@ void wing(float side, bool night) {
         const float x = side * (a.x + b.x) / 2;
         for (float y : wingFloors) {
             opening(x, y, (a.front + b.front) / 2 + 0.04f, frontYaw, 1.15f, 0.91f);
-            opening(x, y, (a.back + b.back) / 2 - 0.04f, rearYaw, 1.0f, 0.91f);
+            opening(x, y, (a.back + b.back) / 2 - 0.04f, rearYaw, 1.0f, 0.91f, 6);
         }
         glPushMatrix();
         glTranslatef(side * (b.x - 0.14f), 7.25f, b.front + 0.02f);
@@ -232,7 +232,7 @@ void wing(float side, bool night) {
     for (float fraction : {0.19f, 0.50f, 0.81f}) {
         const float z = tip.back + fraction * (tip.front - tip.back);
         for (float y : wingFloors) {
-            opening(side * (tip.x + 0.025f), y, z, side * 90, 1.0f, 0.91f);
+            opening(side * (tip.x + 0.025f), y, z, side * 90, 1.0f, 0.91f, 6);
         }
     }
 
@@ -245,9 +245,10 @@ void wing(float side, bool night) {
 
 void clockFace(bool night) {
     glPushMatrix();
+    glTranslatef(0, 0, -0.115f);
     glRotatef(90, 1, 0, 0);
     color(baseStone);
-    citylab::shapes::torus(1.63f, 0.10f, 28, 6);
+    citylab::shapes::cylinder(1.73f, 0.135f, 28);
     glPopMatrix();
     glPushMatrix();
     glTranslatef(0, 0, 0.03f);
@@ -479,7 +480,7 @@ void drawPalace(bool night) {
         box(0, y / 2, 11.03f - 0.20f * step, 6.55f - 0.23f * step, y,
             1.9f - 0.40f * step, step % 2 == 0 ? baseStone : stone);
     }
-    opening(0, 0.63f, facadeZ + 0.03f, 0, 2.65f, 2.65f, true);
+    opening(0, 0.63f, facadeZ + 0.03f, 0, 2.65f, 2.65f, 16, true);
     if (night) emission(stoneGlow);
     box(0, 6.93f, facadeZ, 8.0f, 0.22f, 0.82f, trim);
     if (night) emission({});
