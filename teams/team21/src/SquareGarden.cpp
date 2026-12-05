@@ -32,10 +32,10 @@ void planter(const Bed& bed) {
     for (int plant = -1; plant <= 1; ++plant) {
         const float spread = 0.27f * bed.width * plant;
         glPushMatrix();
-        glTranslatef(bed.x + spread, 0.69f, bed.z);
+        glTranslatef(bed.x + spread, 0.95f, bed.z);
         glScalef(bed.width >= 7 ? 1.48f : 0.84f, plant == 0 ? 1.15f : 0.73f, 0.62f);
         color(plant == 0 ? paleFoliage : foliage);
-        citylab::shapes::sphere(1, 10, 6);
+        citylab::shapes::sphere(1, 8, 5);
         glPopMatrix();
     }
 }
@@ -94,19 +94,19 @@ void drawSquareGarden() {
 
     // Stone joints on the gate axis and a circular inlay in the forecourt.
     for (int joint = 0; joint < 10; ++joint) {
-        rectangle(0, 0.026f, 27 + 2.35f * joint, 7.65f, 0.045f, baseStone);
+        rectangle(0, 0.105f, 27 + 2.35f * joint, 7.65f, 0.045f, baseStone);
     }
     glPushMatrix();
-    glTranslatef(0, 0.027f, 8.0f);
+    glTranslatef(0, 0.068f, 8.0f);
     color(palePaving);
     citylab::shapes::disk(2.25f, 32);
-    glTranslatef(0, 0.008f, 0);
+    glTranslatef(0, 0.014f, 0);
     color(baseStone);
     citylab::shapes::disk(1.92f, 32);
     glPopMatrix();
     for (int ray = 0; ray < 8; ++ray) {
         glPushMatrix();
-        glTranslatef(0, 0.047f, 8.0f);
+        glTranslatef(0, 0.094f, 8.0f);
         glRotatef(45.0f * ray, 0, 1, 0);
         color(palePaving);
         glNormal3f(0, 1, 0);
