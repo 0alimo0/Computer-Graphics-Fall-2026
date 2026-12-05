@@ -42,6 +42,10 @@ void museumLid() {
 void outdoorDisplay() {
     box(0, 0.12f, 0, 2.45f, 0.24f, 1.6f, baseStone);
     box(0, 0.52f, 0, 1.55f, 0.8f, 0.78f, stone);
+    box(0, 0.98f, 0.37f, 1.52f, 0.14f, 0.21f, metal);
+    for (float x : {-0.57f, 0.57f}) {
+        box(x, 1.17f, -0.21f, 0.105f, 0.54f, 0.105f, metal);
+    }
     glPushMatrix();
     glTranslatef(0, 1.13f, 0);
     constexpr float hingeZ = 0.5f;
