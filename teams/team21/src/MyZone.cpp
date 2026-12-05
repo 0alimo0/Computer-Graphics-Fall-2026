@@ -1,4 +1,5 @@
 #include "Geometry.h"
+#include "CivicBuildings.h"
 #include "Palace.h"
 
 namespace team21 {
@@ -14,10 +15,11 @@ void drawSquare(const citylab::PlotInfo& plot) {
     rectangle(0, 0, 0, plot.width, plot.depth, lawn);
     rectangle(0, 0.016f, halfDepth / 2, 8, halfDepth, paving);
     rectangle(0, 0.012f, 14, 53, 26, paving);
+    rectangle(0, 0.013f, 37, 64, 5.5f, paving);
     rectangle(0, 0.012f, -23, plot.width - 30, 7, paving);
     for (float side : {-1.0f, 1.0f}) {
         rectangle(side * 4.3f, 0.024f, halfDepth / 2 + 13.5f, 0.4f, halfDepth - 27, edge);
-        rectangle(side * (halfWidth - 7), 0.014f, 0, 3.2f, plot.depth - 14, paving);
+        rectangle(side * (halfWidth - 4), 0.014f, 0, 3.2f, plot.depth - 14, paving);
         rectangle(side * (halfWidth - 14), 0.013f, -23, 18, 3.2f, paving);
         rectangle(side * (halfWidth - 15), 0.013f, 14, 21, 3.2f, paving);
         rectangle(side * 15, 0.013f, -37, 3.2f, 28, paving);
@@ -31,11 +33,13 @@ class CivicSquareZone : public citylab::Zone {
 public:
     void init(citylab::Context& ctx) override {
         addPalaceColliders(ctx);
+        addCivicColliders(ctx);
     }
 
     void draw(const citylab::Context& ctx) const override {
         drawSquare(ctx.plot());
         drawPalace();
+        drawCivicBuildings();
     }
 };
 
