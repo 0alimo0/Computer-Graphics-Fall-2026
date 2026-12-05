@@ -69,15 +69,23 @@ void serviceDoor() {
     glPopMatrix();
 }
 
-void pavilion(float x, bool museum) {
+void pavilion(float x, bool museum, bool night) {
     glPushMatrix();
     glTranslatef(x, 0, pavilionZ);
     const Color accent = museum ? copper : cedar;
     box(0, 0.16f, 0, 14.5f, 0.32f, 9.5f, baseStone);
+    if (night) emission(warmWhite(0.10f));
     box(0, 2.24f, 0, 14, 3.84f, 9, stone);
+    if (night) emission(warmWhite(0.20f));
     box(0, 4.19f, 0, 14.46f, 0.25f, 9.5f, trim);
+    if (night) emission({});
     box(0, 4.41f, 0, 14.25f, 0.14f, 9.22f, accent);
     box(0, 2.65f, 4.74f, 5.96f, 0.23f, 1.66f, trim);
+    if (night) emission(warmWhite(0.68f));
+    for (float side : {-1.0f, 1.0f}) {
+        box(side * 1.62f, 2.52f, 5.03f, 0.52f, 0.052f, 0.16f, trim);
+    }
+    if (night) emission({});
     for (float side : {-1.0f, 1.0f}) {
         box(side * 2.65f, 1.38f, 5.31f, 0.32f, 2.42f, 0.32f, stone);
         box(side * 4.6f, 2.13f, 4.54f, 2.44f, 1.58f, 0.13f, trim);
@@ -106,9 +114,9 @@ void pavilion(float x, bool museum) {
 
 }  // namespace
 
-void drawCivicBuildings() {
-    pavilion(-pavilionX, true);
-    pavilion(pavilionX, false);
+void drawCivicBuildings(bool night) {
+    pavilion(-pavilionX, true, night);
+    pavilion(pavilionX, false, night);
     glPushMatrix();
     glTranslatef(-17, 0, 35.5f);
     outdoorDisplay();

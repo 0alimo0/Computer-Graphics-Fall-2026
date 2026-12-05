@@ -4,7 +4,7 @@
 
 namespace team21 {
 
-void drawCivicBuildings();
+void drawCivicBuildings(bool night);
 void addCivicColliders(citylab::Context& ctx);
 
 }  // namespace team21

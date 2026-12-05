@@ -72,7 +72,7 @@ private:
     static void drawScenery(const citylab::PlotInfo& plot, bool night) {
         drawSquare(plot);
         drawPalace(night);
-        drawCivicBuildings();
+        drawCivicBuildings(night);
         drawSquareGarden(night);
     }
 
