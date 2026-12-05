@@ -22,6 +22,7 @@ constexpr float sundialX = 11.5f, sundialZ = 11.0f;
 constexpr float islandX = 9.65f, islandZ = 24.7f;
 constexpr float binX = 21.0f, binZ = 17.9f;
 constexpr Color bronze{0.38f, 0.27f, 0.16f};
+constexpr Color bark{0.34f, 0.24f, 0.16f};
 
 struct Bed {
     float x, z, width, depth;
@@ -49,12 +50,13 @@ constexpr glm::vec2 bollards[] = {
 
 struct Tree {
     float x, z, base, spread, height, yaw;
+    bool branching = false;
 };
 
 constexpr Tree trees[] = {
     {-12.5f, 43.5f, 0.63f, 2.95f, 7.6f, -21}, {12.5f, 43.5f, 0.63f, 2.85f, 7.9f, 43},
     {-13.7f, 30.8f, 0.12f, 3.35f, 8.6f, 30}, {13.7f, 30.8f, 0.12f, 3.15f, 8.2f, 103},
-    {-15.7f, 21.3f, 0.12f, 3.50f, 9.2f, 53}, {15.7f, 21.3f, 0.12f, 3.65f, 9.5f, 144},
+    {-15.7f, 21.3f, 0.12f, 3.50f, 9.2f, 53, true}, {15.7f, 21.3f, 0.12f, 3.65f, 9.5f, 144, true},
     {-10.3f, 1.8f, 0.12f, 3.15f, 8.4f, -47}, {10.3f, 1.8f, 0.12f, 3.04f, 8.0f, 75},
     {-27.3f, 8.8f, 0.12f, 3.15f, 8.0f, 115}, {27.3f, 8.8f, 0.12f, 3.28f, 8.5f, -38},
     {-27.0f, -34.0f, 0.63f, 3.20f, 8.6f, -92}, {27.0f, -34.0f, 0.63f, 3.25f, 9.0f, 10},
@@ -363,6 +365,29 @@ void crownLobe(float x, float y, float z, float w, float h, float d, Color leave
     glPopMatrix();
 }
 
+constexpr int branchingDepth = 2;
+
+void recursiveBranch(float length, float radius, float crownSize, int remainingDepth) {
+    color(bark);
+    citylab::shapes::cylinder(radius, length, 6, false);
+
+    glPushMatrix();
+    glTranslatef(0, length, 0);
+    if (remainingDepth == 0) {
+        crownLobe(0, 0.47f, 0, crownSize, 0.77f * crownSize, 0.84f * crownSize, paleFoliage);
+    } else {
+        for (float side : {-1.0f, 1.0f}) {
+            glPushMatrix();
+            glRotatef(side * 28, 0, 1, 0);
+            glRotatef(side * 31, 0, 0, 1);
+            // Each child starts at the end of its parent, in the parent's frame.
+            recursiveBranch(length * 0.57f, radius * 0.62f, crownSize, remainingDepth - 1);
+            glPopMatrix();
+        }
+    }
+    glPopMatrix();
+}
+
 void matureTree(const Tree& tree) {
     if (tree.base < 0.5f) treeWell(tree);
     glPushMatrix();
@@ -370,7 +395,11 @@ void matureTree(const Tree& tree) {
     glRotatef(tree.yaw, 0, 1, 0);
     const float h = tree.height;
     const float r = tree.spread;
-    constexpr Color bark{0.34f, 0.24f, 0.16f};
+    if (tree.branching) {
+        recursiveBranch(h * 0.45f, 0.27f, r * 0.58f, branchingDepth);
+        glPopMatrix();
+        return;
+    }
     color(bark);
     citylab::shapes::cylinder(0.27f, h * 0.61f, 6);
     for (float side : {-1.0f, 1.0f}) {
