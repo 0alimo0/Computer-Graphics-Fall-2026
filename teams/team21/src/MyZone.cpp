@@ -73,7 +73,7 @@ private:
         drawSquare(plot);
         drawPalace(night);
         drawCivicBuildings();
-        drawSquareGarden();
+        drawSquareGarden(night);
     }
 
     GLuint scenery_ = 0;

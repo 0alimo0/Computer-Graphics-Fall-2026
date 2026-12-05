@@ -4,7 +4,7 @@
 
 namespace team21 {
 
-void drawSquareGarden();
+void drawSquareGarden(bool night);
 void addGardenColliders(citylab::Context& ctx);
 
 }  // namespace team21
