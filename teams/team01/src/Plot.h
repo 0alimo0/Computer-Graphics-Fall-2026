@@ -12,7 +12,8 @@ struct PlotLayout {
           observatoryX(-0.50f * halfWidth),
           observatoryZ(-0.36f * halfDepth),
           planetariumX(0.50f * halfWidth),
-          planetariumZ(observatoryZ) {}
+          planetariumZ(observatoryZ),
+          pavilionZ(-halfDepth + 7.6f) {}
 
     static constexpr float observatoryRadius = 16.0f;
     static constexpr float observatoryRoofY = 17.2f;
@@ -28,9 +29,12 @@ struct PlotLayout {
     float observatoryZ;
     float planetariumX;
     float planetariumZ;
+    float pavilionZ;
 };
 
 void drawSite(const PlotLayout& layout);
+void drawCampusGrounds(const PlotLayout& layout);
+void addCampusColliders(citylab::Context& ctx, const PlotLayout& layout);
 void addSiteColliders(citylab::Context& ctx, const PlotLayout& layout);
 void drawObservatory();
 void addObservatoryColliders(citylab::Context& ctx, const PlotLayout& layout);

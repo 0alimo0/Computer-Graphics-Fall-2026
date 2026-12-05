@@ -8,6 +8,7 @@ public:
     void init(citylab::Context& ctx) override {
         const auto& layout = layout_.emplace(ctx.plot());
         addSiteColliders(ctx, layout);
+        addCampusColliders(ctx, layout);
         addObservatoryColliders(ctx, layout);
         addPlanetariumColliders(ctx, layout);
     }
@@ -15,6 +16,7 @@ public:
     void draw(const citylab::Context&) const override {
         const auto& layout = *layout_;
         drawSite(layout);
+        drawCampusGrounds(layout);
 
         glPushMatrix();
         glTranslatef(layout.observatoryX, 0.0f, layout.observatoryZ);
