@@ -189,17 +189,83 @@ void drawSkyCourt(float x, float z) {
     glPopMatrix();
 }
 
+constexpr float courtPanelX = 6.22f;
+constexpr float courtPanelZ = 2.48f;
+constexpr float courtBenchZ = 5.32f;
+
+void drawBench(float x, float z, float yaw) {
+    glPushMatrix();
+    glTranslatef(x, 0.11f, z);
+    glRotatef(yaw, 0.0f, 1.0f, 0.0f);
+    tint(navy);
+    for (const float side : {-1.0f, 1.0f}) {
+        box(side * 0.81f, 0.21f, 0.0f, 0.15f, 0.42f, 0.54f);
+        box(side * 0.81f, 0.53f, -0.22f, 0.095f, 0.65f, 0.10f);
+    }
+    tint(bronze);
+    box(0.0f, 0.47f, 0.0f, 2.12f, 0.10f, 0.52f);
+    box(0.0f, 0.78f, -0.24f, 2.12f, 0.26f, 0.081f);
+    glPopMatrix();
+}
+
+void drawConstellationPanel(const Constellation& pattern, float x, float z, float yaw) {
+    glPushMatrix();
+    glTranslatef(x, 0.11f, z);
+    glRotatef(yaw, 0.0f, 1.0f, 0.0f);
+    tint(limestone);
+    box(0.0f, 0.15f, 0.0f, 1.34f, 0.3f, 0.53f);
+    tint(bronze);
+    box(0.0f, 0.55f, 0.0f, 0.13f, 0.62f, 0.15f);
+    box(0.0f, 1.24f, 0.0f, 1.42f, 1.02f, 0.13f);
+    tint(navy);
+    box(0.0f, 1.25f, 0.074f, 1.30f, 0.90f, 0.044f);
+    glTranslatef(0.0f, 1.26f, 0.105f);
+    glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
+    tint(teal);
+    for (int i = 0; i < pattern.linkCount; ++i) {
+        const auto a = pattern.stars[pattern.links[i].x];
+        const auto b = pattern.stars[pattern.links[i].y];
+        stroke(a.x * 0.56f, a.y * 0.39f, b.x * 0.56f, b.y * 0.39f, 0.0f, 0.024f);
+    }
+    tint(limestone);
+    for (int i = 0; i < pattern.count; ++i) {
+        const auto star = pattern.stars[i];
+        disk(star.x * 0.56f, 0.004f, star.y * 0.39f, 0.040f, 8);
+    }
+    glPopMatrix();
+}
+
+void drawCourtFurniture(float x, float z) {
+    std::size_t index = 0;
+    for (const float side : {-1.0f, 1.0f}) {
+        for (const float row : {-1.0f, 1.0f}) {
+            drawConstellationPanel(constellations[index++], x + side * courtPanelX, z + row * courtPanelZ,
+                                   -side * 90.0f);
+            drawBench(x + side * 2.35f, z + row * courtBenchZ, row > 0.0f ? 180.0f : 0.0f);
+        }
+    }
+}
+
 }  // namespace
 
 void drawCampusGrounds(const PlotLayout& layout) {
     drawMeridianPavilion(layout.pavilionZ);
     drawSundial(layout.sundialX, layout.sundialZ);
     drawSkyCourt(layout.courtX, layout.courtZ);
+    drawCourtFurniture(layout.courtX, layout.courtZ);
     drawViewingTelescope(layout.observatoryX - 7.1f, layout.pavilionZ, -30.0f);
     drawViewingTelescope(layout.observatoryX + 4.5f, layout.pavilionZ, 28.0f);
 }
 
 void addCampusColliders(Context& ctx, const PlotLayout& layout) {
+    for (const float side : {-1.0f, 1.0f}) {
+        for (const float row : {-1.0f, 1.0f}) {
+            collider(ctx, layout.courtX + side * courtPanelX, layout.courtZ + row * courtPanelZ,
+                     0.54f, 1.42f, 1.86f);
+            collider(ctx, layout.courtX + side * 2.35f, layout.courtZ + row * courtBenchZ,
+                     2.12f, 0.62f, 1.03f);
+        }
+    }
     collider(ctx, layout.sundialX, layout.sundialZ - 0.055f, 0.24f, 2.53f, 1.91f);
     collider(ctx, layout.observatoryX - 7.1f, layout.pavilionZ, 1.28f, 1.40f, 2.50f);
     collider(ctx, layout.observatoryX + 4.5f, layout.pavilionZ, 1.28f, 1.40f, 2.50f);
