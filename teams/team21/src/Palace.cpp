@@ -10,14 +10,18 @@ namespace {
 constexpr float pi = 3.14159265f;
 constexpr float palaceZ = -13;
 constexpr float facadeZ = 10.1f;
-constexpr float clockHeight = 24.7f;
+constexpr float clockHeight = 27.1f;
+constexpr float towerDepth = 2.25f;
+constexpr float towerHalfWidth = 3.4f;
+constexpr Color darkRoof{0.20f, 0.23f, 0.25f};
+constexpr Color dialStone{0.80f, 0.67f, 0.43f};
+constexpr Color windowStone{0.58f, 0.54f, 0.47f};
 
 struct ProfilePoint {
     float x, y;
 };
 
-ProfilePoint archPoint(int segment, float radius, float spring) {
-    constexpr int segments = 12;
+ProfilePoint archPoint(int segment, float radius, float spring, int segments) {
     const float angle = pi * segment / segments;
     return {radius * std::cos(angle), spring + radius * std::sin(angle)};
 }
@@ -27,14 +31,13 @@ void vertex(ProfilePoint point, float z) {
 }
 
 // Extrude the curved upper trim. The two vertical jambs meet its end caps.
-void archCap(float inner, float outer, float spring, float depth) {
-    constexpr int segments = 12;
+void archCap(float inner, float outer, float spring, float depth, int segments) {
     glBegin(GL_QUADS);
     for (int i = 0; i < segments; ++i) {
-        const auto a = archPoint(i, inner, spring);
-        const auto b = archPoint(i + 1, inner, spring);
-        const auto c = archPoint(i + 1, outer, spring);
-        const auto d = archPoint(i, outer, spring);
+        const auto a = archPoint(i, inner, spring, segments);
+        const auto b = archPoint(i + 1, inner, spring, segments);
+        const auto c = archPoint(i + 1, outer, spring, segments);
+        const auto d = archPoint(i, outer, spring, segments);
 
         glNormal3f(0, 0, 1);
         vertex(a, depth); vertex(d, depth); vertex(c, depth); vertex(b, depth);
@@ -61,15 +64,16 @@ void archedOpening(bool doorway) {
     constexpr float inner = 0.53f;
     constexpr float outer = 0.67f;
     constexpr float depth = 0.16f;
+    const int segments = doorway ? 16 : 8;
     color(doorway ? metal : glass);
     glNormal3f(0, 0, 1);
     glBegin(GL_TRIANGLE_FAN);
     glVertex3f(0, spring, 0.025f);
-    for (int i = 0; i <= 12; ++i) vertex(archPoint(i, inner, spring), 0.025f);
+    for (int i = 0; i <= segments; ++i) vertex(archPoint(i, inner, spring, segments), 0.025f);
     glEnd();
     box(0, spring / 2, 0.011f, 2 * inner, spring, 0.028f, doorway ? metal : glass);
     color(trim);
-    archCap(inner, outer, spring, depth);
+    archCap(inner, outer, spring, depth, segments);
     for (float side : {-1.0f, 1.0f}) {
         box(side * (inner + outer) / 2, spring / 2, depth / 2,
             outer - inner, spring, depth, trim);
@@ -100,14 +104,14 @@ void wing(float side) {
     constexpr float width = 21;
     glPushMatrix();
     glTranslatef(side * 16.5f, 0, -1.2f);
-    box(0, 5.25f, 0, width, 10.5f, 20, stone);
+    box(0, 5.65f, 0, width, 11.3f, 20, stone);
     box(0, 0.55f, 0, width + 0.25f, 1.1f, 20.25f, baseStone);
-    for (float y : {3.8f, 7.15f, 10.45f}) {
+    for (float y : {3.8f, 7.25f, 10.85f}) {
         box(0, y, 0, width + 0.34f, 0.17f, 20.34f, trim);
     }
-    box(0, 10.70f, 0, width + 0.65f, 0.38f, 20.65f, baseStone);
+    box(0, 11.50f, 0, width + 0.65f, 0.38f, 20.65f, baseStone);
     glPushMatrix();
-    glTranslatef(0, 10.89f, 0);
+    glTranslatef(0, 11.69f, 0);
     glRotatef(90, 0, 1, 0);
     color(roof);
     citylab::shapes::gableRoof(20.3f, 1.65f, width + 0.40f);
@@ -116,13 +120,13 @@ void wing(float side) {
     for (int bay = -2; bay <= 2; ++bay) {
         const float x = 3.72f * bay;
         const float scale = bay == 0 ? 1.14f : 1.0f;
-        for (float y : {1.23f, 4.12f, 7.48f}) {
+        for (float y : {1.23f, 4.12f, 7.65f}) {
             opening(x, y, 10.025f, 0, scale, 0.91f);
             opening(x, y, -10.025f, 180, scale, 0.91f);
         }
     }
     for (float z : {-6.1f, 0.0f, 6.1f}) {
-        for (float y : {1.23f, 4.12f, 7.48f}) {
+        for (float y : {1.23f, 4.12f, 7.65f}) {
             opening(side * 10.525f, y, z, side * 90, 1.0f, 0.91f);
         }
     }
@@ -140,15 +144,17 @@ void clockFace() {
     glPushMatrix();
     glRotatef(90, 1, 0, 0);
     color(baseStone);
-    citylab::shapes::torus(2.07f, 0.12f, 32, 8);
+    citylab::shapes::torus(1.63f, 0.10f, 28, 6);
     glPopMatrix();
     glPushMatrix();
     glTranslatef(0, 0, 0.03f);
     glRotatef(90, 1, 0, 0);
     color({0.91f, 0.86f, 0.73f});
-    citylab::shapes::disk(2.02f, 48);
+    citylab::shapes::disk(1.59f, 32);
     glPopMatrix();
 
+    glPushMatrix();
+    glScalef(0.8f, 0.8f, 1);
     for (int tick = 0; tick < 12; ++tick) {
         glPushMatrix();
         glRotatef(-30.0f * tick, 0, 0, 1);
@@ -166,73 +172,146 @@ void clockFace() {
     box(0, 0.68f, 0.14f, 0.10f, 1.58f, 0.06f, metal);
     glPopMatrix();
     box(0, 0, 0.17f, 0.24f, 0.24f, 0.12f, metal);
+    glPopMatrix();
 }
 
-// Closed, chamfered frustum for the tower cap. Profile goes clockwise from above.
-void crownCap() {
-    constexpr std::array<glm::vec2, 8> outline{{
-        {-3.65f, 2.82f}, {-2.82f, 3.65f}, {2.82f, 3.65f}, {3.65f, 2.82f},
-        {3.65f, -2.82f}, {2.82f, -3.65f}, {-2.82f, -3.65f}, {-3.65f, -2.82f},
-    }};
-    constexpr float lower = 28.95f, upper = 29.65f, taper = 0.88f;
-    color(baseStone);
-    glBegin(GL_QUADS);
-    for (std::size_t i = 0; i < outline.size(); ++i) {
-        const auto a = outline[i];
-        const auto b = outline[(i + 1) % outline.size()];
-        const auto normal = glm::normalize(glm::vec2(a.y - b.y, b.x - a.x));
-        glNormal3f(normal.x, 0.4f, normal.y);
-        glVertex3f(a.x, lower, a.y); glVertex3f(b.x, lower, b.y);
-        glVertex3f(b.x * taper, upper, b.y * taper); glVertex3f(a.x * taper, upper, a.y * taper);
-    }
-    glEnd();
-    glBegin(GL_TRIANGLE_FAN);
-    glNormal3f(0, 1, 0);
-    glVertex3f(0, upper, 0);
-    for (std::size_t i = 0; i <= outline.size(); ++i) {
-        const auto p = outline[i % outline.size()] * taper;
-        glVertex3f(p.x, upper, p.y);
-    }
-    glEnd();
-    glBegin(GL_TRIANGLE_FAN);
-    glNormal3f(0, -1, 0);
-    glVertex3f(0, lower, 0);
-    for (std::size_t i = outline.size(); ; --i) {
-        const auto p = outline[i % outline.size()];
-        glVertex3f(p.x, lower, p.y);
-        if (i == 0) break;
-    }
-    glEnd();
-}
-
-void tower() {
+// The octagonal roof narrows through a curved shoulder to the flagpole.
+void lanternRoof() {
     glPushMatrix();
-    glTranslatef(0, 0, 2.25f);
-    box(0, 14.0f, 0, 6.8f, 28, 6.8f, stone);
-    box(0, 20.4f, 0, 7.0f, 0.22f, 7.0f, trim);
-    box(0, 27.1f, 0, 7.02f, 0.26f, 7.02f, trim);
-    box(0, 28.0f, 0, 7.34f, 0.28f, 7.34f, trim);
-    box(0, 28.55f, 0, 6.76f, 0.84f, 6.76f, baseStone);
-    crownCap();
-    box(0, 30.0f, 0, 6.1f, 0.7f, 6.1f, trim);
-    box(0, 31.7f, 0, 0.075f, 2.75f, 0.075f, metal);
-    box(0.52f, 32.77f, 0, 1.02f, 0.18f, 0.035f, {0.19f, 0.48f, 0.29f});
-    box(0.52f, 32.59f, 0, 1.02f, 0.18f, 0.035f, trim);
-    box(0.52f, 32.41f, 0, 1.02f, 0.18f, 0.035f, {0.67f, 0.19f, 0.18f});
+    glTranslatef(0, 31.65f, 0);
+    color(darkRoof);
+    citylab::shapes::cylinder(2.18f, 1.65f, 8);
+    glTranslatef(0, 1.59f, 0);
+    color(baseStone);
+    citylab::shapes::cylinder(2.27f, 0.13f, 8);
+    glTranslatef(0, 0.13f, 0);
+    constexpr std::array<ProfilePoint, 6> rings{{
+        {2.25f, 0.0f}, {2.21f, 0.25f}, {1.88f, 0.61f},
+        {1.36f, 0.96f}, {0.72f, 1.29f}, {0.0f, 1.58f},
+    }};
+    color(darkRoof);
+    glBegin(GL_QUADS);
+    for (int face = 0; face < 8; ++face) {
+        const float a = pi * (face + 0.5f) / 4;
+        const float b = a + pi / 4;
+        const glm::vec2 left{std::cos(a), std::sin(a)};
+        const glm::vec2 right{std::cos(b), std::sin(b)};
+        const glm::vec2 outward = glm::normalize(left + right);
+        for (std::size_t ring = 1; ring < rings.size(); ++ring) {
+            const auto low = rings[ring - 1];
+            const auto high = rings[ring];
+            const float rise = high.y - low.y;
+            glNormal3f(outward.x * rise, low.x - high.x, outward.y * rise);
+            glVertex3f(right.x * low.x, low.y, right.y * low.x);
+            glVertex3f(left.x * low.x, low.y, left.y * low.x);
+            glVertex3f(left.x * high.x, high.y, left.y * high.x);
+            glVertex3f(right.x * high.x, high.y, right.y * high.x);
+        }
+    }
+    glEnd();
+    glPopMatrix();
 
     for (int side = 0; side < 4; ++side) {
         glPushMatrix();
         glRotatef(90.0f * side, 0, 1, 0);
-        for (float x : {-2.85f, 2.85f}) {
-            box(x, 20.36f, 3.45f, 0.49f, 14.75f, 0.18f, trim);
-            box(x, 28.7f, 3.0f, 0.59f, 1.25f, 0.59f, trim);
-        }
-        opening(-0.88f, 15.3f, 3.43f, 0, 0.93f, 1.52f);
-        opening(0.88f, 15.3f, 3.43f, 0, 0.93f, 1.52f);
-        glTranslatef(0, clockHeight, 3.52f);
-        clockFace();
+        box(0, 32.39f, 2.03f, 0.88f, 1.04f, 0.24f, baseStone);
+        box(0, 32.40f, 2.18f, 0.72f, 0.83f, 0.07f, glass);
+        box(0, 32.93f, 2.09f, 1.02f, 0.12f, 0.30f, trim);
         glPopMatrix();
     }
+}
+
+void cornerUrn(float x, float z) {
+    glPushMatrix();
+    glTranslatef(x, 31.25f, z);
+    box(0, 0.30f, 0, 0.84f, 0.60f, 0.84f, stone);
+    box(0, 0.65f, 0, 1.00f, 0.16f, 1.00f, trim);
+    glTranslatef(0, 0.75f, 0);
+    color(trim);
+    citylab::shapes::cylinder(0.19f, 0.24f, 8);
+    glTranslatef(0, 0.37f, 0);
+    glScalef(0.25f, 0.35f, 0.25f);
+    citylab::shapes::sphere(1, 8, 6);
+    glPopMatrix();
+}
+
+void dialBrow() {
+    glPushMatrix();
+    glTranslatef(0, 0.09f, -0.02f);
+    color(dialStone);
+    archCap(1.76f, 2.22f, 0, 0.21f, 16);
+    glTranslatef(0, 0, -0.04f);
+    color(trim);
+    archCap(2.23f, 2.41f, 0, 0.24f, 16);
+    glPopMatrix();
+}
+
+void towerFace() {
+    // All face details are local to the same facade plane.
+    glTranslatef(0, 0, towerHalfWidth + 0.025f);
+    for (float x : {-2.94f, 2.94f}) {
+        box(x, 21.60f, 0.08f, 0.49f, 17.76f, 0.38f, windowStone);
+        for (float edge : {-0.16f, 0.16f}) {
+            box(x + edge, 21.60f, 0.30f, 0.087f, 17.76f, 0.11f, trim);
+        }
+        for (float y : {15.25f, 18.64f, 23.35f, 30.42f}) {
+            box(x, y, 0.22f, 0.73f, 0.28f, 0.57f, trim);
+        }
+    }
+
+    for (float y : {15.4f, 18.0f, 23.4f}) {
+        box(0, y, 0.14f, 6.28f, 0.17f, 0.37f, trim);
+    }
+    for (float y : {13.6f, 16.0f}) {
+        opening(-1.1f, y, 0.02f, 0, 0.83f, 0.87f);
+        opening(1.1f, y, 0.02f, 0, 0.83f, 0.87f);
+    }
+    for (float x : {-1.89f, -0.63f, 0.63f, 1.89f}) {
+        opening(x, 19.01f, 0.03f, 0, 0.79f, 1.62f);
+        box(x, 18.82f, 0.23f, 1.01f, 0.14f, 0.42f, baseStone);
+    }
+
+    box(0, 26.65f, 0.045f, 4.91f, 5.77f, 0.075f, windowStone);
+    for (float x : {-2.44f, 2.44f}) {
+        opening(x, 25.11f, 0.13f, 0, 0.60f, 1.46f);
+        box(x, 24.84f, 0.23f, 0.90f, 0.16f, 0.39f, dialStone);
+    }
+    glTranslatef(0, clockHeight, 0.19f);
+    dialBrow();
+    clockFace();
+}
+
+void tower() {
+    glPushMatrix();
+    glTranslatef(0, 0, towerDepth);
+    box(0, 15.26f, 0, 6.8f, 30.52f, 6.8f, stone);
+    box(0, 18.55f, 0, 7.0f, 0.24f, 7.0f, baseStone);
+    box(0, 23.57f, 0, 7.16f, 0.22f, 7.16f, trim);
+    box(0, 30.43f, 0, 7.25f, 0.22f, 7.25f, baseStone);
+    box(0, 30.71f, 0, 7.55f, 0.28f, 7.55f, trim);
+    box(0, 31.03f, 0, 7.35f, 0.36f, 7.35f, darkRoof);
+    lanternRoof();
+
+    for (float x : {-3.08f, 3.08f}) {
+        for (float z : {-3.08f, 3.08f}) cornerUrn(x, z);
+    }
+    for (int side = 0; side < 4; ++side) {
+        glPushMatrix();
+        glRotatef(90.0f * side, 0, 1, 0);
+        for (int post = -2; post <= 2; ++post) {
+            box(post * 0.90f, 31.57f, 3.27f, 0.22f, 0.70f, 0.22f, baseStone);
+        }
+        box(0, 31.98f, 3.27f, 4.85f, 0.18f, 0.32f, trim);
+        towerFace();
+        glPopMatrix();
+    }
+
+    constexpr float mastBase = 34.95f;
+    box(0, mastBase + 1.32f, 0, 0.072f, 2.64f, 0.072f, metal);
+    box(0.61f, 37.22f, 0, 1.20f, 0.22f, 0.04f, {0.19f, 0.48f, 0.29f});
+    box(0.61f, 37.00f, 0, 1.20f, 0.22f, 0.04f, trim);
+    box(0.61f, 36.78f, 0, 1.20f, 0.22f, 0.04f, {0.67f, 0.19f, 0.18f});
+    box(0.61f, 37.0f, 0, 0.17f, 0.16f, 0.051f, {0.67f, 0.19f, 0.18f});
     glPopMatrix();
 }
 
@@ -243,12 +322,12 @@ void drawPalace() {
     glTranslatef(0, 0, palaceZ);
     wing(-1);
     wing(1);
-    box(0, 6.65f, 0, 12, 13.3f, 20.2f, stone);
+    box(0, 7.1f, 0, 12, 14.2f, 20.2f, stone);
     box(0, 0.55f, 0, 12.35f, 1.1f, 20.43f, baseStone);
-    box(0, 13.29f, 0, 12.44f, 0.32f, 20.55f, trim);
-    box(0, 12.23f, facadeZ, 12.16f, 0.22f, 0.54f, trim);
+    box(0, 14.19f, 0, 12.44f, 0.32f, 20.55f, trim);
+    box(0, 13.08f, facadeZ, 12.16f, 0.22f, 0.54f, trim);
     for (float side : {-1.0f, 1.0f}) {
-        box(side * 4.92f, 6.15f, facadeZ, 0.76f, 12.3f, 0.64f, trim);
+        box(side * 4.92f, 6.55f, facadeZ, 0.76f, 13.1f, 0.64f, trim);
         opening(side * 3.34f, 1.18f, facadeZ + 0.03f, 0, 1.03f, 1.12f);
         opening(side * 3.05f, 7.8f, facadeZ + 0.03f, 0, 1.07f, 1.45f);
         opening(side * 1.40f, 7.8f, facadeZ + 0.03f, 0, 1.07f, 1.45f);
@@ -266,9 +345,9 @@ void drawPalace() {
 }
 
 void addPalaceColliders(citylab::Context& ctx) {
-    ctx.addCollider({-27, 0, palaceZ - 11.2f}, {-6, 12.5f, palaceZ + 8.8f});
-    ctx.addCollider({6, 0, palaceZ - 11.2f}, {27, 12.5f, palaceZ + 8.8f});
-    ctx.addCollider({-6, 0, palaceZ - facadeZ}, {6, 30.35f, palaceZ + facadeZ});
+    ctx.addCollider({-27, 0, palaceZ - 11.2f}, {-6, 13.35f, palaceZ + 8.8f});
+    ctx.addCollider({6, 0, palaceZ - 11.2f}, {27, 13.35f, palaceZ + 8.8f});
+    ctx.addCollider({-6, 0, palaceZ - facadeZ}, {6, 34.90f, palaceZ + facadeZ});
 }
 
 }  // namespace team21
