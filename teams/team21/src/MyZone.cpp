@@ -37,7 +37,7 @@ void drawSquare(const citylab::PlotInfo& plot) {
 class CivicSquareZone : public citylab::Zone {
 public:
     ~CivicSquareZone() override {
-        if (scenery_ != 0) glDeleteLists(scenery_, 1);
+        if (scenery_ != 0) glDeleteLists(scenery_, 2);
     }
 
     void init(citylab::Context& ctx) override {
@@ -45,31 +45,39 @@ public:
         addCivicColliders(ctx);
         addGardenColliders(ctx);
 
-        scenery_ = glGenLists(1);
+        scenery_ = glGenLists(2);
         if (scenery_ != 0) {
-            glNewList(scenery_, GL_COMPILE);
-            drawScenery(ctx.plot());
-            glEndList();
+            for (GLuint variant = 0; variant < 2; ++variant) {
+                glNewList(scenery_ + variant, GL_COMPILE);
+                drawScenery(ctx.plot(), variant != 0);
+                glEndList();
+            }
         }
     }
 
+    void update(const citylab::Frame& frame) override {
+        night_ = frame.daylight < 0.22f;
+    }
+
     void draw(const citylab::Context& ctx) const override {
+        if (night_) enablePalaceLights();
         if (scenery_ != 0) {
-            glCallList(scenery_);
+            glCallList(scenery_ + (night_ ? 1 : 0));
         } else {
-            drawScenery(ctx.plot());
+            drawScenery(ctx.plot(), night_);
         }
     }
 
 private:
-    static void drawScenery(const citylab::PlotInfo& plot) {
+    static void drawScenery(const citylab::PlotInfo& plot, bool night) {
         drawSquare(plot);
-        drawPalace();
+        drawPalace(night);
         drawCivicBuildings();
         drawSquareGarden();
     }
 
     GLuint scenery_ = 0;
+    bool night_ = false;
 };
 
 }  // namespace team21

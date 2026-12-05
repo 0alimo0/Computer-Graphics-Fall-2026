@@ -19,6 +19,11 @@ inline void color(Color value) {
     glColor3f(value.red, value.green, value.blue);
 }
 
+inline void emission(Color value) {
+    const GLfloat rgba[] = {value.red, value.green, value.blue, 1.0f};
+    glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, rgba);
+}
+
 inline void box(float x, float y, float z, float w, float h, float d, Color finish) {
     glPushMatrix();
     glTranslatef(x, y, z);
