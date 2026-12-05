@@ -18,18 +18,23 @@ constexpr Color flowerRed{0.56f, 0.29f, 0.31f};
 constexpr Color benchWood{0.43f, 0.28f, 0.16f};
 constexpr float tau = 6.28318531f;
 constexpr float fountainX = -11.5f, fountainZ = 11.0f;
+constexpr float sundialX = 11.5f, sundialZ = 11.0f;
+constexpr float islandX = 9.65f, islandZ = 24.7f;
+constexpr float binX = 21.0f, binZ = 17.9f;
+constexpr Color bronze{0.38f, 0.27f, 0.16f};
 
 struct Bed {
     float x, z, width, depth;
+    bool hasTree = false;
 };
 
 constexpr Bed beds[] = {
-    {-12.5f, 43.5f, 7.5f, 3.2f}, {12.5f, 43.5f, 7.5f, 3.2f},
+    {-12.5f, 43.5f, 7.5f, 3.2f, true}, {12.5f, 43.5f, 7.5f, 3.2f, true},
     {-25.0f, 45.0f, 12.0f, 3.3f}, {25.0f, 45.0f, 12.0f, 3.3f},
     {-21.0f, 7.5f, 5.0f, 7.0f}, {21.0f, 7.5f, 5.0f, 7.0f},
     {-33.0f, 0.0f, 2.4f, 12.0f}, {33.0f, 0.0f, 2.4f, 12.0f},
     {-33.0f, -14.0f, 2.4f, 8.5f}, {33.0f, -14.0f, 2.4f, 8.5f},
-    {-27.0f, -34.0f, 9.0f, 7.0f}, {27.0f, -34.0f, 9.0f, 7.0f},
+    {-27.0f, -34.0f, 9.0f, 7.0f, true}, {27.0f, -34.0f, 9.0f, 7.0f, true},
     {-7.5f, -35.0f, 7.0f, 8.0f}, {7.5f, -35.0f, 7.0f, 8.0f},
 };
 
@@ -60,12 +65,13 @@ void planter(const Bed& bed) {
     box(bed.x, 0.56f, bed.z, bed.width + 0.13f, 0.12f, bed.depth + 0.13f, trim);
     rectangle(bed.x, 0.625f, bed.z, bed.width - 0.35f, bed.depth - 0.35f, soil);
     for (int plant = -1; plant <= 1; ++plant) {
+        if (plant == 0 && bed.hasTree) continue;
         const float spread = 0.27f * bed.width * plant;
         glPushMatrix();
         glTranslatef(bed.x + spread, 0.95f, bed.z);
         glScalef(bed.width >= 7 ? 1.48f : 0.20f * bed.width, plant == 0 ? 1.15f : 0.73f, 0.62f);
         color(plant == 0 ? paleFoliage : foliage);
-        citylab::shapes::sphere(1, 8, 5);
+        citylab::shapes::sphere(1, 7, 4);
         glPopMatrix();
     }
     glNormal3f(0, 1, 0);
@@ -135,6 +141,7 @@ void drawGroundAccents(bool night) {
             softGroundDisc(position.x, 0.115f, position.y, 3.7f, tint, 0.27f);
         }
         softGroundDisc(fountainX, 0.115f, fountainZ, 5.0f, tint, 0.37f);
+        softGroundDisc(sundialX, 0.115f, sundialZ, 4.0f, tint, 0.26f);
     } else {
         constexpr Color shade{0.20f, 0.23f, 0.14f};
         for (const Tree& tree : trees) {
@@ -144,9 +151,9 @@ void drawGroundAccents(bool night) {
     glPopAttrib();
 }
 
-void pavedFountainRing() {
+void pavingRing(float x, float z, float inner, float outer) {
     constexpr int stones = 24;
-    constexpr float inner = 3.24f, outer = 4.0f, y = 0.069f;
+    constexpr float y = 0.069f;
     glNormal3f(0, 1, 0);
     glBegin(GL_QUADS);
     for (int stoneIndex = 0; stoneIndex < stones; ++stoneIndex) {
@@ -155,10 +162,10 @@ void pavedFountainRing() {
         const float ax = std::cos(start), az = std::sin(start);
         const float bx = std::cos(end), bz = std::sin(end);
         color(stoneIndex % 3 == 0 ? borderPaving : palePaving);
-        glVertex3f(fountainX + inner * ax, y, fountainZ + inner * az);
-        glVertex3f(fountainX + inner * bx, y, fountainZ + inner * bz);
-        glVertex3f(fountainX + outer * bx, y, fountainZ + outer * bz);
-        glVertex3f(fountainX + outer * ax, y, fountainZ + outer * az);
+        glVertex3f(x + inner * ax, y, z + inner * az);
+        glVertex3f(x + inner * bx, y, z + inner * bz);
+        glVertex3f(x + outer * bx, y, z + outer * bz);
+        glVertex3f(x + outer * ax, y, z + outer * az);
     }
     glEnd();
 }
@@ -212,6 +219,99 @@ void fountain(bool night) {
     if (night) emission(warmWhite(0.09f));
     citylab::shapes::cylinder(0.68f, 0.025f, 14);
     if (night) emission({});
+    glPopMatrix();
+}
+
+void sundial() {
+    pavingRing(sundialX, sundialZ, 1.77f, 2.45f);
+    glPushMatrix();
+    glTranslatef(sundialX, 0.055f, sundialZ);
+    color(baseStone);
+    citylab::shapes::cylinder(1.71f, 0.17f, 12);
+    glTranslatef(0, 0.17f, 0);
+    color(stone);
+    citylab::shapes::cylinder(1.35f, 0.14f, 12);
+    glTranslatef(0, 0.14f, 0);
+    color(trim);
+    citylab::shapes::cylinder(0.61f, 0.18f, 8);
+    glTranslatef(0, 0.17f, 0);
+    color(stone);
+    citylab::shapes::cylinder(0.42f, 0.78f, 8);
+    glTranslatef(0, 0.72f, 0);
+    color(bronze);
+    citylab::shapes::cylinder(0.93f, 0.11f, 20);
+    glTranslatef(0, 0.114f, 0);
+    color(palePaving);
+    citylab::shapes::disk(0.86f, 20);
+
+    color(bronze);
+    glNormal3f(0, 1, 0);
+    glBegin(GL_TRIANGLES);
+    for (int i = 0; i < 12; ++i) {
+        const float angle = tau * i / 12;
+        const float x = std::cos(angle), z = std::sin(angle);
+        glVertex3f(0.81f * x - 0.024f * z, 0.009f, 0.81f * z + 0.024f * x);
+        glVertex3f(0.81f * x + 0.024f * z, 0.009f, 0.81f * z - 0.024f * x);
+        glVertex3f(0.69f * x, 0.009f, 0.69f * z);
+    }
+    glNormal3f(1, 0, 0);
+    glVertex3f(0.045f, 0, -0.57f); glVertex3f(0.045f, 0.44f, -0.45f); glVertex3f(0.045f, 0, 0.57f);
+    glNormal3f(-1, 0, 0);
+    glVertex3f(-0.045f, 0, -0.57f); glVertex3f(-0.045f, 0, 0.57f); glVertex3f(-0.045f, 0.44f, -0.45f);
+    glEnd();
+    glBegin(GL_QUADS);
+    glNormal3f(0, 0.92f, 0.40f);
+    glVertex3f(-0.045f, 0, 0.57f); glVertex3f(0.045f, 0, 0.57f);
+    glVertex3f(0.045f, 0.44f, -0.45f); glVertex3f(-0.045f, 0.44f, -0.45f);
+    glNormal3f(0, 0.26f, -0.96f);
+    glVertex3f(0.045f, 0, -0.57f); glVertex3f(-0.045f, 0, -0.57f);
+    glVertex3f(-0.045f, 0.44f, -0.45f); glVertex3f(0.045f, 0.44f, -0.45f);
+    glEnd();
+    glPopMatrix();
+}
+
+void flowerIsland(float x) {
+    glPushMatrix();
+    glTranslatef(x, 0.055f, islandZ);
+    color(baseStone);
+    citylab::shapes::cylinder(1.62f, 0.46f, 8);
+    glTranslatef(0, 0.39f, 0);
+    color(trim);
+    citylab::shapes::cylinder(1.73f, 0.14f, 8);
+    glTranslatef(0, 0.144f, 0);
+    color(soil);
+    citylab::shapes::disk(1.46f, 8);
+    glNormal3f(0, 1, 0);
+    glBegin(GL_TRIANGLES);
+    for (int ring = 1; ring <= 3; ++ring) {
+        for (int flower = 0; flower < ring * 6; ++flower) {
+            const float angle = tau * flower / (ring * 6) + 0.2f * ring;
+            const float a = 0.39f * ring * std::cos(angle);
+            const float b = 0.39f * ring * std::sin(angle);
+            color((flower + ring) % 3 == 0 ? flowerYellow : flowerRed);
+            glVertex3f(a - 0.16f, 0.06f, b - 0.12f);
+            glVertex3f(a, 0.27f, b);
+            glVertex3f(a + 0.16f, 0.06f, b - 0.12f);
+            glVertex3f(a - 0.16f, 0.06f, b + 0.12f);
+            glVertex3f(a + 0.16f, 0.06f, b + 0.12f);
+            glVertex3f(a, 0.27f, b);
+        }
+    }
+    glEnd();
+    glPopMatrix();
+}
+
+void litterBin(float x) {
+    glPushMatrix();
+    glTranslatef(x, 0.081f, binZ);
+    color(bronze);
+    citylab::shapes::cylinder(0.29f, 0.69f, 8);
+    glTranslatef(0, 0.69f, 0);
+    color(metal);
+    citylab::shapes::cylinder(0.34f, 0.10f, 8);
+    glTranslatef(0, 0.104f, 0);
+    color({0.105f, 0.11f, 0.10f});
+    citylab::shapes::disk(0.19f, 8);
     glPopMatrix();
 }
 
@@ -322,8 +422,9 @@ void ironRailing(float x, float z, float width) {
 void drawSquareGarden(bool night) {
     for (const Bed& bed : beds) planter(bed);
     for (const Tree& tree : trees) matureTree(tree);
-    pavedFountainRing();
+    pavingRing(fountainX, fountainZ, 3.24f, 4.0f);
     fountain(night);
+    sundial();
     for (const auto& position : bollards) bollard(position, night);
     for (float side : {-1.0f, 1.0f}) {
         cypress(side * 21, 6.1f, 4.7f);
@@ -331,6 +432,8 @@ void drawSquareGarden(bool night) {
         cypress(side * 7.5f, -35.0f, 4.0f);
         ironRailing(side * 25.0f, 47.15f, 16.0f);
         seatingBay(side);
+        flowerIsland(side * islandX);
+        litterBin(side * binX);
 
         // Dark stone borders lead from the crosswalk to the palace stair.
         rectangle(side * 4.02f, 0.061f, 12.8f, 0.28f, 24.9f, borderPaving);
@@ -398,6 +501,16 @@ void addGardenColliders(citylab::Context& ctx) {
     for (const auto& position : bollards) {
         ctx.addCollider({position.x - 0.19f, 0, position.y - 0.19f},
                         {position.x + 0.19f, 0.75f, position.y + 0.19f});
+    }
+    ctx.addCollider({sundialX - 0.92f, 0, sundialZ - 0.92f},
+                    {sundialX + 0.92f, 1.70f, sundialZ + 0.92f});
+    for (float side : {-1.0f, 1.0f}) {
+        const float x = side * islandX;
+        ctx.addCollider({x - 1.48f, 0, islandZ - 1.48f},
+                        {x + 1.48f, 0.59f, islandZ + 1.48f});
+        const float bin = side * binX;
+        ctx.addCollider({bin - 0.30f, 0, binZ - 0.30f},
+                        {bin + 0.30f, 0.88f, binZ + 0.30f});
     }
     for (float side : {-1.0f, 1.0f}) {
         const float x = side * 21;
