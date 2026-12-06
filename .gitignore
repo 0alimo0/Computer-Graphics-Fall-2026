@@ -22,3 +22,7 @@ __pycache__/
 
 # The viewer's own settings (mouse, field of view, speeds)
 /settings.json
+
+# Team notes that are not part of the submission
+teams/team26/HANDOFF_FA.md
+teams/team26/STUDY_FA.md
