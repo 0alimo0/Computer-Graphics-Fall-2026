@@ -611,11 +611,13 @@ void addGardenColliders(citylab::Context& ctx) {
                         {bed.x + bed.width / 2, 0.62f, bed.z + bed.depth / 2});
     }
     for (const Tree& tree : trees) {
-        if (tree.base > 0.5f) continue;  // The planter collider already covers these trunks.
-        constexpr float radius = 0.29f;
-        ctx.addCollider({tree.x - radius, 0, tree.z - radius},
-                        {tree.x + radius, tree.height * 0.55f, tree.z + radius});
-    }
+    constexpr float radius = 0.29f;
+    const float bottom = tree.base;
+    const float top = tree.base + tree.height * 0.62f;
+
+    ctx.addCollider({tree.x - radius, bottom, tree.z - radius},
+                    {tree.x + radius, top, tree.z + radius});
+}
     for (float side : {-1.0f, 1.0f}) {
         ctx.addCollider({side * 25 - 8.27f, 0, 46.86f}, {side * 25 + 8.27f, 1.38f, 47.44f});
     }
