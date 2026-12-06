@@ -9,6 +9,7 @@ namespace {
 constexpr Color lawn{0.34f, 0.43f, 0.26f};
 constexpr Color paving{0.65f, 0.61f, 0.54f};
 constexpr Color edge{0.48f, 0.46f, 0.41f};
+constexpr float nightDaylightThreshold = 0.22f;
 
 void drawSquare(const citylab::PlotInfo& plot) {
     const float halfWidth = plot.width / 2.0f;
@@ -74,7 +75,7 @@ public:
     }
 
     void update(const citylab::Frame& frame) override {
-        night_ = frame.daylight < 0.22f;
+        night_ = frame.daylight < nightDaylightThreshold;
     }
 
     void draw(const citylab::Context& ctx) const override {
