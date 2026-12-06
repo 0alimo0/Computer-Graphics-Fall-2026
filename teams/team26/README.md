@@ -1,119 +1,139 @@
 # team26 - Wind Farm - Phase 1
 
-Prepared locally on 2026-11-27. This is a static C++17 scene using classic OpenGL.
+A static C++17 scene built with classic OpenGL for CityLab.
 
 ## Team and assignment
 
-- Team: `team26`
+- Team ID: `team26`
 - Theme: Wind Farm / مزرعه‌ی بادی
-- Assigned plot: `EN-2` (energy district, 80 x 100 m)
+- Assigned plot: `EN-2` ([CityLab layout](../../city/layout.json))
 
 | Member | Name | Student ID | GitHub |
 |---|---|---|---|
-| 1 | Hossein Goodarzi | 40131041 | amoogoodarz |
-| 2 | Mobin Kabiri | 40131037 | Mobin-Kabiri |
+| 1 | Mobin Kabiri | 40131037 | Mobin-Kabiri |
+| 2 | Hossein Goodarzi | 40131041 | amoogoodarz |
 
-Hossein Goodarzi and Mobin Kabiri share the plot, the report, and the delivery. Both can explain any part of the scene.
+We split the work about evenly, and both of us can explain the whole plot. Hossein spent more time on the main site: the ground and paths, the buildings, the turbines, and the calculations in this report. Mobin spent more time on the extra parts: the display list, the leaning sculpture, the recursive trees, the energy tanks, and the night lamps.
+
 
 ## Plot idea
 
-This is a compact wind-energy demonstration and service site. Five static turbines make the theme visible from the street; the tallest turbine anchors the entrance axis. A two-storey operations building and visitor centre frame the public approach, while a maintenance garage and substation occupy the service area behind them. Connected cross roads serve every turbine and support structure. A blade exhibit and tilted solar demonstrator bring the geometry down to eye level. Pale turbines, teal accents, dark roads, light paving, trees, lamps, and benches create a coherent modern appearance. The turbines are scaled for the assignment's height limit rather than representing a full-size utility wind farm.
+A compact wind-energy demonstration and service site. Five turbines make the theme visible from the street, and the tallest one stands on the entrance axis as the landmark. A two-storey operations building and a visitor centre frame the public approach; a maintenance garage and a substation sit behind them. Cross roads connect the gate to every building and turbine. Two exhibits at eye level bring the theme down to human scale: a real-size blade section and a tilted solar demonstrator. Pale turbines, teal accents, dark roads, light paving, trees and lamps match the modern, bright look of the city. The turbines are scaled to the 40 m height limit of the plot, not to a real utility-scale farm.
 
 ## Plan and scale
 
-The plot frame is `+x` to the right when viewed from the street, `+y` upwards, and `+z` towards the gate. The origin is the ground-level plot centre. `init()` obtains half-width, half-depth, and gate width from `ctx.plot()` rather than encoding fixed plot edges.
+The plot frame has `+x` to the right when viewed from the street, `+y` up and `+z` towards the gate. The origin is the plot centre on the ground. `init()` reads half-width, half-depth and gate width from `ctx.plot()`, so no plot edge is hard-coded in the geometry.
 
 ```text
                          -z / BACK
        -x                                      +x
         +---------------------------------------+
-        |===== rear cross road =================|
+        |===== rear cross road (z=-46) =========|
         |   T4                          T5      |
-        | |                                   | |
-        |===== cross road ======================|
+        | |   tree          tree              | |
+        |===== cross road (z=-24) ==============|
         |   T2                          T3      |
-        |                 T1                    |
+        |        tree   T1   tree               |
         |              landmark                 |
-        |===== cross road ======================|
-        | | GARAGE       ||     SUBSTATION   | |
-        | |              ||  solar exhibit   | |
-        |===== cross road ======================|
-        | | OPERATIONS   ||     VISITORS     | |
-        | | (2 floors)   || blade exhibit    | |
-        |===== front cross road ================|
+        |===== cross road (z=-2) ===============|
+        | | GARAGE      ||     SUBSTATION     | |
+        | | tanks       ||     solar exhibit    |
+        |===== cross road (z=20) ===============|
+        | | OPERATIONS  ||     VISITORS       | |
+        | | sculpture   ||     blade exhibit    |
+        |===== front cross road (z=42) =========|
         |                ||                     |
         +----------------  ---------------------+
                      clear 10 m gate
                        +z / STREET
 
-        || entrance axis; | outer service roads
+        || entrance axis;  | outer service roads
         paved spurs connect every structure
 ```
 
-In the standard 80 x 100 m preview, support-building roots are operations `(-22.4,0,31)`, garage `(-22.4,0,6)`, visitors `(22.4,0,31)`, and substation `(22.4,0,6)`. The centre turbine root is `(0,0,-12)`; outer turbines use `x=+/-24.8`, `z=-18 or -37`. These positions are results of layout rules, not coordinates baked into geometry.
+![Overhead view of EN-2 with the gate at the bottom, four support structures in front and five turbines behind](report/overhead.png)
 
-Cross roads are 4 m wide and spaced 22 m apart, leaving grass bands only 18 m deep. A clear 20 x 20 m empty patch cannot fit between them, even on a double-width plot. Building spurs are 3 m wide; outer turbine spurs are 2 m wide. Pads connect the spurs to the doors, and turbine approaches extend 0.2 m beneath the pedestal edge to leave no grass gap. Doors are about 2.2 m high, control storeys are 3.5 m each, and all main facades face `+z`.
+![Oblique aerial view of the wind farm at night](report/aerial.jpg)
 
-Grass, roads, and paving have different colours and heights (`0.01`, `0.025`, `0.035` m). Boxes are lifted by half their height; cylinders begin at their bases. Separate colliders for pads, bodies, columns, turbine bases, and benches allow visitors to approach the closed doors without an invisible porch-sized obstacle.
+Standard 80 x 100 m plot, positions of the roots (they are the results of layout rules in `init()`, not numbers baked into geometry):
+
+| Object | Root position (x, y, z) |
+|---|---|
+| Operations building | (-22.4, 0, 31) |
+| Visitor centre | (22.4, 0, 31) |
+| Maintenance garage | (-22.4, 0, 6) |
+| Substation | (22.4, 0, 6) |
+| Landmark turbine T1 | (0, 0, -12) |
+| Turbines T2, T3 | (+/-24.8, 0, -18) |
+| Turbines T4, T5 | (+/-24.8, 0, -37) |
+| Blade exhibit | (12, 0, 31) |
+| Wind sculpture (bonus) | (-12, 0, 31) |
+| Solar demonstrator | (12, 1.4, 9) |
+| Energy tanks (bonus) | (-11, 0, 4) and (-11, 0, 11.5) |
+| Recursive trees (bonus) | (+/-12, 0, -12) and (+/-12, 0, -35) |
+
+Five cross roads, 4 m wide and 22 m apart, leave grass bands only 18 m deep, so no empty patch of 20 x 20 m can exist, even on a double-width plot. Two outer roads run along the sides and the entrance axis (10 m, as wide as the gate) runs from the gate to the landmark. Building spurs are 3 m wide, turbine spurs 2 m. Doors are about 2.2 m high and each control-building storey is 3.5 m. All main facades face `+z`.
+
+Grass, roads and paving have different colours and heights (0.01, 0.025 and 0.035 m) to avoid z-fighting. Boxes are lifted by half their height; cylinders start at their base.
+
+Colliders are registered in `registerColliders()` for pads, bodies, columns, turbine bases, tanks, tree trunks and the sculpture, so a visitor can walk up to the closed doors without an invisible porch-sized obstacle.
 
 ## Requirements and evidence
 
-A component means one `shapes::` call or one custom shape call. Triangles inside a custom shape are faces, not separate components. No `props::` objects contribute to these counts.
+A component is one `shapes::` call or one custom-shape call. Triangles inside a custom shape are faces, not components. No `props::` object is counted.
 
 | Requirement | Value in this plot | File and function |
 |---|---|---|
-| Full ground and connected paths | Full ground; five cross roads, two outer roads, entrance axis, four building spurs, and four outer turbine spurs | `src/MyZone.cpp`: `buildGroundLayout()`, `buildSites()`, `buildTurbineLayout()`, `drawGroundAndPaths()` |
-| At least 3 main structures; 4 on a double plot | Four support structures on either width: operations, garage, visitor centre, substation | `src/Structures.h`: `drawControlBuilding()`, `drawMaintenanceGarage()`, `drawVisitorCenter()`, `drawSubstation()` |
-| At least 8 components per main structure | Support structures have 62 / 31 / 29 / 76 components; each turbine has 28 including its hatch | Same four functions; `src/Turbine.h`: `drawTurbine()` |
-| At least 2 floors or height above 8 m | Operations has two 3.5 m storeys; turbine hub heights are 18-24 m | `drawControlBuilding()`; `src/MyZone.cpp`: `buildTurbineLayout()` |
-| Landmark at least 4 m tall and 5 components | Central turbine: 28 components, 24 m hub height, 8 m blades, approximately 32.40 m total height; on the entrance axis | `src/Turbine.h`: `drawTurbine()`; `buildTurbineLayout()` |
-| Repeated translate, rotate, scale | Data-driven roots, varied furniture rotations/scales, turbine yaw/rotor angles, geometry leaf dimensions | `src/MyZone.cpp`: `applyPlacement()`, `buildFurnitureLayout()`; `src/Turbine.h`: `drawTurbine()`, `drawRotor()` |
-| Non-uniform scale in at least 3 parts | Blade sections, structure boxes, roofs, solar panel, and ground patches | `src/Turbine.h`: `drawRotor()`; `src/Structures.h`: `structureBox()`, `structureRoof()`; `src/MyZone.cpp`: `drawSurface()` |
-| Rotation around an axis other than y | Rotor/blades and hatch use z; solar panel and horizontal shafts use x | `src/Turbine.h`: `drawRotor()`, `drawNacelleHatch()`; `src/Mechanisms.h`: `applySolarPivot()` |
-| At least 2 pivot-rotation components | One solar panel about its lower edge plus five nacelle covers about their hinges; `T(p)`, `R`, `T(-p)` marked in code | `src/Mechanisms.h`: `applySolarPivot()`, `drawSolarStation()`; `src/Turbine.h`: `drawNacelleHatch()` |
-| At least 3 composite geometries reused 5 times | Trees: 10 x 3 parts; lamps: 10 x 4; benches: 6 x 8. Extra reuse: 5 turbines and 24 three-part windows | `src/Furniture.h`: `drawTree()`, `drawLamp()`, `drawBench()`; `src/MyZone.cpp`: `buildFurnitureLayout()`, `drawFurniture()`; `src/Structures.h`: `structureWindow()` |
-| Two closed custom shapes, one at least 10 faces | Blade section: 28 triangles, 84 emitted vertices. Shed roof: 6 quads, 24 emitted vertices. Both used in the scene | `src/CustomGeometry.h`: `drawBladeSection()`, `drawShedRoof()` |
-| Outward winding and custom-shape normal | Closed indexed meshes, counter-clockwise faces outside; one `glNormal3f(0,1,0)` before each `glBegin` | `src/CustomGeometry.h`: vertex/face arrays and both draw functions |
-| At least 3 nested levels, 12 final leaves | Farm -> turbine -> rotor -> blade -> segment; 3 blades x 4 section leaves per turbine | `src/MyZone.cpp`: `drawFarm()`; `src/Turbine.h`: `drawTurbine()`, `drawRotor()` |
-| Changing only the root moves children | `farmRoot_` moves all complete turbines; turbine position/yaw moves one turbine. Collider transforms share those roots | `src/MyZone.cpp`: `farmRoot_`, `drawFarm()`, `registerColliders()`, `addLocalCollider()` |
-| Static scene; const draw only draws | Layout/derived dimensions/colliders prepared in `init()`; no animation override or display lists | `src/MyZone.cpp`: `WindFarmZone::init()`, `draw()`; `src/Turbine.h`: `prepareTurbine()` |
-| City compatibility | C++17; SDK graphics; balanced matrices; no camera/projection/fog changes; no models or textures | All `src/` files; official `check` and `lint` below |
-| Human-scale details and whole-site design | Six benches, ten lamps, ten trees, front canopies, a clear entrance fence, meadow beds, road markings, and two learning exhibits | `src/Furniture.h`; `src/MyZone.cpp`: `buildSiteDetails()`, `drawSiteDetails()`, `drawLearningExhibits()` |
-| Report and understanding | Matrix calculation, order experiment, hierarchy, screenshot slots | This report |
+| Full ground and connected paths | Full ground; 5 cross roads, 2 outer roads, entrance axis, 4 building spurs, 4 turbine spurs | `src/MyZone.cpp`: `buildGroundLayout()`, `buildSites()`, `buildTurbineLayout()`, `drawGroundAndPaths()` |
+| At least 3 main structures | 4 support structures: operations, garage, visitor centre, substation | `src/Structures.h`: `drawControlBuilding()`, `drawMaintenanceGarage()`, `drawVisitorCenter()`, `drawSubstation()` |
+| At least 8 components each | Structures: 62 / 31 / 29 / 76; each turbine: 30 | same functions; `src/Turbine.h`: `drawTurbine()` |
+| Two floors or taller than 8 m | Operations has two 3.5 m storeys; turbine hubs are 18-24 m high | `drawControlBuilding()`; `buildTurbineLayout()` |
+| Landmark: 5+ components, 4 m+, visible from the street | Central turbine: 30 components before the beacon, 24 m hub, 8 m blades and about 33.3 m including the beacon, on the entrance axis | `src/Turbine.h`: `drawTurbine()`, `prepareTurbine()`, `aviationBeaconLocal()` |
+| Translate, rotate, scale in many places | Data-driven roots (`Placement`), turbine yaw and rotor angles, leaf dimensions | `applyPlacement()`, `buildFurnitureLayout()`; `drawTurbine()`, `drawRotor()` |
+| Non-uniform scale in 3+ parts | Blade sections, structure boxes, roofs, solar panel, ground patches | `drawRotor()`; `structureBox()`, `structureRoof()`; `drawSurface()` |
+| Rotation about an axis other than y | Rotor, blades and hatch about z; solar panel and shafts about x | `drawRotor()`, `drawNacelleHatch()`; `applySolarPivot()` |
+| 2+ pivot rotations | Solar panel about its lower edge; five nacelle hatches about their hinges. `T(p)`, `R`, `T(-p)` are commented | `src/Mechanisms.h`: `applySolarPivot()`; `src/Turbine.h`: `drawNacelleHatch()` |
+| 3 composite geometries x 5 instances | Trees 10 (3 parts), lamps 10 (4 parts), windows 24 (3 parts); also 5 turbines and about 60 fence posts | `src/Furniture.h`: `drawTree()`, `drawLampBody()`, `drawLampHead()`; `src/Structures.h`: `structureWindow()`; `buildFurnitureLayout()` |
+| 2 custom closed shapes, one with 10+ faces | Blade section: 28 triangles. Shed roof: 6 quads. Both used in the scene | `src/CustomGeometry.h`: `drawBladeSection()`, `drawShedRoof()` |
+| Winding and normal | Counter-clockwise faces seen from outside; one `glNormal3f(0,1,0)` before each `glBegin` | `src/CustomGeometry.h` |
+| 3 nested levels, 12 leaves | Farm -> turbine -> rotor -> blade -> segment; 3 blades x 4 segments = 12 leaves per rotor | `drawFarm()`; `drawTurbine()`, `drawRotor()` |
+| Moving only the root moves everything | `farmRoot_` moves all turbines; `turbine.position` / `yaw` moves one. Colliders use the same roots | `farmRoot_`, `drawFarm()`, `registerColliders()` |
+| `draw()` only draws | Layout, derived sizes, colliders, bonus meshes and the display list are prepared in `init()`; `draw()` is `const` | `WindFarmZone::init()`, `draw()`; `prepareTurbine()` |
+| City compatibility | C++17, SDK shapes, balanced matrices, no camera/projection/fog changes, no models | all `src/` files; `check` and `lint` below |
+| Human-scale details | 10 lamps, 10 trees, canopies over entrances, perimeter fence with an open gate, road markings, two exhibits | `src/Furniture.h`; `buildSiteDetails()`, `drawSiteDetails()`, `drawLearningExhibits()` |
 
 ## Geometry and counts
 
-The blade is a tapered, bevelled eight-sided prism. Eight side patches become 16 triangles; each closed end uses 6 triangles. It therefore has 28 triangular faces and 10 underlying surface patches, satisfying the minimum either way. Four sections form a blade. Each successive section scales its width by `0.72` and thickness by `2/3`, matching the previous tapered end. Section lengths are one quarter of blade length. The mesh appears 60 times in the five turbine rotors and once in the ground-level exhibit.
+The blade is a tapered, bevelled octagonal prism. Eight side patches become 16 triangles and each closed end uses 6 triangles, so the mesh has 28 triangles (10 surface patches). Four sections form a blade; each section scales width by `0.72` and thickness by `2/3` to match the previous end. The mesh appears 60 times in the five rotors and once in the blade exhibit.
 
-The roof is a closed wedge: bottom, sloping top, front, back, left, and right. Its local footprint is `[-0.5,0.5]` in x and z, bottom y=0, and top y=0.25 at the front / 0.75 at the back. It forms the garage roof, visitor roof, and solar demonstrator. Lighting follows the assignment's single-normal convention.
+The roof is a closed wedge: bottom, sloping top, front, back, left and right. Its footprint is `[-0.5, 0.5]` in x and z, the bottom is at y = 0 and the top is at y = 0.25 (front) and 0.75 (back). It is used for the garage roof, the visitor-centre roof and the solar panel.
 
 Component arithmetic:
 
-- Operations: `1 pad + 2 x 26 floor parts + 1 roof + 2 strips + 3 door parts + 3 canopy parts = 62`.
+- Operations: `1 pad + 2 x 26 floor parts + 1 roof slab + 2 corner columns + 3 door parts + 3 canopy parts = 62`.
 - Garage: `3 pad/body/roof + 2 x 10 door parts + 2 lamps + 6 window parts = 31`.
-- Visitors: `3 pad/body/roof + 12 front-window parts + 6 side-window parts + 3 door parts + 3 canopy parts + 2 strips = 29`.
+- Visitor centre: `3 pad/body/roof + 12 front-window parts + 6 side-window parts + 3 door parts + 3 canopy parts + 2 strips = 29`.
 - Substation: `1 pad + 2 x 24 transformer parts + 3 gantry parts + 12 terminal parts + 3 cabinet parts + 3 rails + 6 posts = 76`.
+- Turbine: `5 tower + 6 nacelle (casing, band, 3 vents, shaft) + 3 hatch + 2 antenna + 2 rotor (hub, nose) + 12 blade sections = 30`. The blinking beacon sphere is drawn by the zone.
 
-Additional site details use the same geometry at data-driven positions. On the standard plot there are 6 five-part meadow beds, 60 three-part fence posts, and 118 individual rails. On a double-width plot the placement rules produce 32 meadow beds, 88 posts, and 174 rails. The meadow beds alternate `-8/+8` degree yaw and vary their uniform scale. The fence leaves more than the full gate width open.
+Fence: 60 three-part posts and 118 rails on the standard plot, placed by `addFenceRun()` from the plot size; the fence leaves the whole gate open.
 
 ## Math in code: solar panel about an edge
 
-Code locations: `src/MyZone.cpp::drawLearningExhibits()` supplies the solar root transform; `src/Mechanisms.h::applySolarPivot()` supplies `T(p) * R * T(-p)`; `drawSolarSurface()` supplies the leaf scale and custom roof mesh. The following derivation was independently checked against emitted geometry.
+Code: `drawLearningExhibits()` gives the root transform, `applySolarPivot()` gives `T(p) * R * T(-p)`, `drawSolarSurface()` gives the leaf scale and the custom roof mesh.
 
-Use column vectors. A point `(x,y,z)` becomes the homogeneous vector `(x,y,z,1)`. For the default and double-width layouts:
+Column vectors, homogeneous coordinates `(x, y, z, 1)`:
 
 ```text
 q = (gateWidth/2 + 7, 1.4, 9) = (12, 1.4, 9)
-p = (0, 0, 2)             lower/front edge in physical panel-local coordinates
+p = (0, 0, 2)             lower/front edge of the panel, in metres
 S = S(2, 0.1, 4)
-M = T(q) * T(p) * Rx(30 degrees) * T(-p) * S
+M = T(q) * T(p) * Rx(30 deg) * T(-p) * S
 ```
 
-`S` sizes the custom mesh. `T(-p)` takes the hinge to the origin; `Rx(30)` tilts the panel; `T(p)` returns the hinge; `T(q)` places the demonstrator in the plot. The pivot is defined after sizing: unit-mesh bottom-front point `(0,0,0.5)` becomes `p=(0,0,2)`.
+`S` sizes the unit mesh, `T(-p)` moves the hinge to the origin, `Rx(30)` tilts the panel, `T(p)` moves the hinge back and `T(q)` places the exhibit in the plot. The unit-mesh bottom-front edge `(0, 0, 0.5)` becomes `p = (0, 0, 2)` after `S`.
 
-OpenGL post-multiplies the current matrix. Code follows the product left-to-right, while a vertex experiences it right-to-left: size, shift hinge to zero, rotate, restore hinge, place in plot. The city's existing modelview remains on the left and is never reset.
-
-With `c=cos(30 degrees)=0.866025404`, `s=sin(30 degrees)=0.5`:
+OpenGL post-multiplies the current matrix, so the code reads the product left to right while a vertex meets it right to left. With `c = cos 30 = 0.866025404` and `s = 0.5`:
 
 ```text
 Rx(30) = [ 1   0   0   0 ]
@@ -127,155 +147,162 @@ M = [ 2      0            0            12          ]
     [ 0      0            0             1          ]
 ```
 
-This is a mathematical derivation; the source uses basic transform calls, without the optional `glMultMatrixf` bonus.
+### Hand calculation of one vertex
 
-### Hand calculation and verification sphere
-
-Choose vertex 5 from `custom_detail::kRoofVertices`:
+Vertex 5 of `kRoofVertices`, `v = (0.5, 0.75, -0.5, 1)`:
 
 ```text
-v                       = (0.5, 0.75, -0.5, 1)
-S*v                     = (1,   0.075, -2,   1)
-T(-p)*S*v               = (1,   0.075, -4,   1)
-Rx(30)*T(-p)*S*v        = (1,   0.075*c + 4*s,
-                                0.075*s - 4*c, 1)
-                         = (1,   2.064951906, -3.426601615, 1)
-T(p)*...                = (1,   2.064951906, -1.426601615, 1)
-T(q)*...                = (13,  3.464951906,  7.573398385, 1)
+S*v                = (1,  0.075, -2,  1)
+T(-p)*S*v          = (1,  0.075, -4,  1)
+Rx(30)*...         = (1,  0.075*c + 4*s,  0.075*s - 4*c,  1)
+                   = (1,  2.064951906, -3.426601615,  1)
+T(p)*...           = (1,  2.064951906, -1.426601615,  1)
+T(q)*...           = (13, 3.464951906,  7.573398385,  1)
 ```
 
-The source includes a small verification sphere controlled by `kShowVertexMarker` in `src/Mechanisms.h`. Enable it, rebuild, and inspect the solar exhibit close up. In `init()`, `vertexMarker_` is obtained by applying the root transform to the independently hand-calculated local result `(1,2.064951906,-1.426601615)`. A separate emitted-geometry audit verified that this equals the transformed mesh vertex. The marker is drawn after restoring the panel matrix; applying that matrix again would transform the point twice. Restore the switch to `false` after the capture.
+Verification: with `kShowVertexMarker = true` in `src/Mechanisms.h` a small pink sphere is drawn at this point. `vertexMarker_` is computed in `init()` by applying the root transform of the exhibit to the hand-calculated local point `kHandCalculatedVertex = (1, 2.064951906, -1.426601615)`. The marker is drawn outside the panel's matrix scope, because applying that matrix again would transform the point twice.
 
-The implemented marker code is in `drawVertexMarker()`; `WindFarmZone::draw()` calls it with `vertexMarker_`:
+![Vertex marker on the calculated roof corner](report/vertex_verification.png)
 
-```cpp
-if constexpr (kShowVertexMarker) {
-    glPushMatrix();
-    glTranslatef(point.x, point.y, point.z);
-    glColor3f(0.95f, 0.05f, 0.65f);
-    citylab::shapes::sphere(0.085f, 12, 8);
-    glPopMatrix();
-}
-```
+## Order experiment
 
-![vertex verification](report/vertex_verification.png)
-
-### Order-swap experiment
-
-In `src/Mechanisms.h`, change only `kSwapSolarOrder=false` to `true`. The two branches in `applySolarPivot()` exchange the first local translation `T(p)` and `Rx(30)`, keeping the root, inverse translation, and size unchanged:
+In `src/Mechanisms.h`, `kSwapSolarOrder = true` exchanges the first local translation and the rotation:
 
 ```text
 Normal:  T(q) * T(p) * Rx(30) * T(-p) * S
-Swapped: T(q) * Rx(30) * T(p) * T(-p) * S
-       = T(q) * Rx(30) * S
+Swapped: T(q) * Rx(30) * T(p) * T(-p) * S  =  T(q) * Rx(30) * S
 ```
 
-Normally the panel rotates around its lower edge. Swapping makes the two translations cancel, so rotation occurs around the local origin. Translation and rotation generally do not commute. The same vertex now gives:
+The two translations now cancel, so the panel turns about its own origin instead of its edge. Translation and rotation do not commute. The same vertex becomes:
 
 ```text
-S*v      = (1, 0.075, -2)
 Rx*S*v   = (1, 1.064951906, -1.694550808)
 T(q)*... = (13, 2.464951906, 7.305449192)
-Swapped - normal = (0, -1, -0.267949193)
+swapped - normal = (0, -1, -0.267949193)
 ```
 
-The normal hinge stays at `(12,1.4,11)`. The swapped hinge moves to `(12,0.4,10.732050808)`, losing alignment with its support. This deliberately incorrect experiment is static. Keep the same camera for both images; restore `kSwapSolarOrder=false` afterwards.
+The hinge stays at `(12, 1.4, 11)` in the normal order and moves to `(12, 0.4, 10.732)` in the swapped one, so the panel separates from its supports. Use the same camera for both pictures.
 
-![normal order](report/order_before.png)
+![Normal order](report/order_before.png)
 
-![swapped order](report/order_after.png)
+![Swapped order](report/order_after.png)
 
-The other pivot example is the nacelle cover: `p=(-0.6,0,0)` in the cover's local frame, fixed `Rz(35 degrees)`. Its parent frame belongs to the nacelle roof, so moving/yawing the turbine also carries the hatch and hinge.
+The second pivot is the nacelle hatch: `p = (-0.6, 0, 0)` in the cover's own frame and a fixed `Rz(35 deg)`:
+`T(p) * Rz(35) * T(-p) * S(1.2, 0.08, 1.4)`. Its parent frame belongs to the nacelle, so moving or yawing the turbine moves the hatch and its hinge with it.
 
 ## Coordinate tree and root-change demonstration
 
 ```text
 plot frame (set by the city)
 |
-+-- farmRoot_: T(farm.position) * Ry(farm.yaw) * S(uniform)
-    +-- turbine: T(turbine.position) * Ry(turbine.yaw)
-        +-- tower leaves: local T * S where needed
-        +-- nacelle: T(0,towerHeight,0)
-        |   +-- casing, band, vents, shaft
-        |   +-- hatch frame: T(0,0.75,-0.8)
-        |       +-- cover: T(p)*Rz(35)*T(-p)*S(1.2,0.08,1.4)
-        +-- rotor: T(0,towerHeight,2.7) * Rz(rotorAngle)
-            +-- blade: Rz(0/120/240) * T(0,0.55,0)
-                +-- segment: T(segment.position) * S(segment.size)
++-- farmRoot_ : T(farm.position) * Ry(farm.yaw) * S(uniform)
+    +-- turbine : T(turbine.position) * Ry(turbine.yaw)
+        +-- tower leaves : T * S where needed
+        +-- nacelle : T(0, towerHeight, 0)
+        |   +-- casing, band, vents, shaft, antenna
+        |   +-- hatch frame : T(0, 0.75, -0.8)
+        |       +-- cover : T(p) * Rz(35) * T(-p) * S(1.2, 0.08, 1.4)
+        +-- rotor : T(0, towerHeight, 2.7) * Rz(rotorAngle)
+            +-- blade : Rz(0 / 120 / 240) * T(0, 0.55, 0)
+                +-- segment : T(segment.position) * S(segment.size)
                     +-- drawBladeSection()
 
 3 blades x 4 segments = 12 final leaves per rotor
 
-Mleaf = Tfarm * Ryfarm * Suniform
-      * Tturbine * Ryturbine
-      * Trotor * Rzrotor
-      * Rzblade * Tblade
-      * Tsegment * Ssegment
+Mleaf = Tfarm * Ryfarm * Sfarm * Tturbine * Ryturbine
+      * Trotor * Rzrotor * Rzblade * Tblade * Tsegment * Ssegment
 ```
 
-Non-uniform scale is confined to leaves; a non-uniform parent would distort rotated children. `Placement` exposes only one uniform scale scalar.
+Non-uniform scale lives only in the leaves. A non-uniform parent would distort rotated children, because the parent's scale is applied after the child's rotation. `Placement` therefore holds a single uniform scale.
 
-For the live demonstration, make a small change to `farmRoot_.position` or `farmRoot_.yaw` in `src/MyZone.cpp`: all five complete turbines and their colliders move together. To move one turbine, change its root data in `buildTurbineLayout()`. Rebuild and check bounds. Fixed roads are not children of the turbine group. Restore the original root afterwards.
+Live demonstration: change `farmRoot_.position` or `farmRoot_.yaw` in `src/MyZone.cpp`; all five turbines and their colliders move together. To move one turbine, change its data in `buildTurbineLayout()`. Roads are not children of the turbines. Restore the root afterwards.
+
+## Bonus (claimed)
+
+Each item is implemented and used in the scene. This plot meets all minimums of Table 1.
+
+**1. Display list for static parts (3).** `WindFarmZone::init()` records `drawStaticScene()` once with `glNewList` / `glEndList` into `staticList_`; `draw()` calls `glCallList(staticList_)`. Ground, furniture, exhibits, bonus objects, turbines, buildings, fence are in the list. The night-lamp heads, light pools and blinking beacons depend on time and the camera and are drawn outside it. There is no nested `glNewList`. The constant `kUseDisplayList` in `src/MyZone.cpp` switches back to direct drawing for the comparison.
+
+| | draw() average | draw() maximum |
+|---|---|---|
+| Without display list (`kUseDisplayList = false`) | 6.16 ms | 105.78 ms |
+| With display list (`kUseDisplayList = true`) | 5.76 ms | 104.85 ms |
+
+Each row covers 90 frames from the CityLab checker on the same offscreen Mesa software renderer. Both configurations produced 61,668 vertices in the checker’s geometry sample. With the display list, average `draw()` time fell by about 6.5% in this run.
+
+**2. Custom matrix with `glMultMatrixf` (2).** `src/Bonus.h`: `multiplyShearX(k)` and `drawWindSculpture()`. A stack of six slabs, authored as straight boxes, is sheared by one matrix so that the tower leans downwind. OpenGL reads the 16 floats column by column (`m[column*4 + row]`), so the shear factor `k` sits in column 1, row 0, which is `m[4]`:
+
+```text
+        | 1  k  0  0 |
+   H =  | 0  1  0  0 |      array: {1,0,0,0,  k,1,0,0,  0,0,1,0,  0,0,0,1}
+        | 0  0  1  0 |      m[4] = k
+        | 0  0  0  1 |
+```
+
+`x' = x + k*y` with `k = -0.30`: the top (y about 7.15 m) moves 2.15 m in the -x direction. The colliders of the six slabs are boxed over the x range that the shear sweeps (`registerColliders()`).
+
+**3. Recursive tree (3).** `src/Bonus.h`: `drawBranch(level)`. Each branch is a cylinder in its own frame and draws three children inside it:
+`T(0, 0.92*L, 0) * Ry(120*i + 25*level) * Rz(38 deg) * S(0.72)`.
+Depth is 4 levels (trunk, 2 middle levels, tips). Each tree has 1 + 3 + 9 + 27 = 40 branches and 27 leaf cones. The SDK emits 30 vertices per capped 6-slice cylinder and 22 per capped 5-slice cone, for `40 × 30 + 27 × 22 = 1,794` vertices per tree and `7,176` across the four trees. [Recursive tree close-up](report/bonus-tree.png).
+
+**4. Surface of revolution (2).** `src/Bonus.h`: `buildRevolvedSurface()` in `init()`. A 2D profile (flat bottom, rounded edge, straight wall, elliptical dome; 11 points) is turned into 11 rings of 24 vertices by `v = Ry(2*pi*i/24) * (r, y, 0)`, with `Ry` written by hand in `rotationY()`:
+
+```text
+        |  cos  0  sin |
+ Ry  =  |   0   1   0  |
+        | -sin  0  cos |
+```
+
+`drawRevolvedSurface()` draws 10 `GL_QUAD_STRIP`s with 50 vertices each (the last pair closes the seam), 500 vertices per tank, for two tanks.
 
 ## Validation and limitations
 
-The official `check team26` on plot EN-2 returns **PASS**, with **zero FAIL rows** and **zero check warnings**. It measures 46,620 vertices of 100,000 and 30 colliders. On this computer `draw()` averaged 2.23 ms and peaked at 9.99 ms. Lint reports no rule errors. The team folder stays under the 15 MB limit.
+| Item | Result |
+|---|---|
+| CityLab checker | PASS, 0 failures and 0 warnings, in the offscreen run with the display list |
+| `lint` | Passed, 7 source files and zero rule violations |
+| Vertices per frame | 61,668 of 100,000 in the sampled frame |
+| Colliders | 37 |
+| `draw()` time in the final check | 5.69 ms average, 105.36 ms maximum |
 
-| Verification | Standard 80 x 100 m | Double 160 x 100 m |
-|---|---:|---:|
-| Emitted vertices, normal scene | 46,620 | 75,996 |
-| Emitted vertices with verification marker | 47,196 | 76,572 |
-| Colliders | 30 | 30 |
-| Maximum emitted height | 32.399483 m | 32.399483 m |
-| Out-of-plot vertices | 0 | 0 |
-| Full 10 m gate corridor | Clear | Clear |
+The checker ran with CityLab’s renderer on a temporary offscreen EGL window backend using Mesa llvmpipe. It verified the plot bounds, the open gate and balanced OpenGL usage. It also reported moving geometry as informational. Outside the display list, the lamp and beacon halos face the camera and can change the rendered vertex positions and count between frames. [Night lamp close-up](report/light.png).
 
-The double-width figures come from an independent audit that ran the same initialization/draw functions with a 160 m plot, without changing the shared city registry. That audit checked emitted vertices, begin/end and matrix-stack balance, and static repeated drawing after a time update. The hierarchy had 12 blade-section leaves per turbine; maximum nested stack depth was 7. Moving/turning a turbine or farm root moved every descendant with numerical error below 0.00002 m. Independent scalar calculations also matched the solar vertex and swapped-order result. Both experiment switches are `false` in the normal deliverable.
+All authored source stays inside this team folder. Original SDK and engine files are unchanged. No models, external textures or external graphics libraries are used.
 
-The zone is registered as team26 on plot EN-2. Automatic checks test runtime and compatibility; component counts, custom faces, hierarchy, and meaningful design need the evidence in this report too.
 
-All authored source stays inside this team folder. Original engine/SDK source files are unchanged. No bonus is claimed: no display lists, custom `glMultMatrixf`, recursive plants, or hand-computed surfaces of revolution.
+## Scene screenshots
 
-## Required presentation screenshots
+| ![Gate view at dusk, showing the entrance axis and landmark turbine](report/front.png) | ![Landmark turbine rotor and blades at dusk](report/turbine.png) |
+| :---: | :---: |
+| *Gate view at dusk, showing the entrance axis and landmark turbine* | *Landmark turbine rotor and blades at dusk* |
 
-Use `F12` and place PNG/JPG copies in `report/`. The host normally saves captures under the repository's `screenshots/`. Keep the complete team folder below 15 MB, resizing report images if needed. Automatic checker captures support verification; these six report slots remain for the students' selected F12 images.
+| ![Nacelle and beacon from above](report/turbine-up.png) | ![Two-storey operations building](report/building1.png) |
+| :---: | :---: |
+| *Nacelle and beacon from above* | *Two-storey operations building* |
 
-![gate view](report/gate_view.png)
+| ![Maintenance garage and energy tanks](report/building2.png) | ![Substation and solar demonstrator](report/building3.png) |
+| :---: | :---: |
+| *Maintenance garage and energy tanks* | *Substation and solar demonstrator* |
 
-![top view](report/top_view.png)
-
-![landmark close-up](report/landmark_closeup.png)
-
-The other three slots are vertex verification and normal/swapped order above.
+| ![Visitor centre and blade exhibit](report/building4.png) | |
+| :---: | :---: |
+| *Visitor centre and blade exhibit* | |
 
 ## Running and submission
 
-Run from the repository root containing `tools/citylab.py`. On this Windows installation, `py -3` selects installed Python instead of the Microsoft Store alias:
-
-```powershell
-py -3 tools\citylab.py run team26
-py -3 tools\citylab.py check team26
-py -3 tools\citylab.py lint team26
-```
-
-There are no team-specific runtime keys or animation controls. Host controls include `F9` for camera mode, `F11` for collision, `F12` for screenshots, and `F3` for statistics. Marker and order experiments are compile-time switches.
-
-After completing student fields/screenshots, restoring experiment switches, and confirming the team ID, use the requested official submission command:
-
-```powershell
-py -3 tools\citylab.py pack team26 --phase 1
-```
-
-Linux/macOS equivalent:
+From the repository root containing `tools/citylab.py`:
 
 ```bash
-python3 tools/citylab.py pack team26 --phase 1
+python tools/citylab.py run team26
+python tools/citylab.py check team26
+python tools/citylab.py lint team26
+python tools/citylab.py pack team26 --phase 1
 ```
 
-It writes `dist/CG_PROJ_P1_team26.zip` and records the Git commit of this folder. Run it after the member records are filled in.
+Host keys: `F9` camera mode, `F11` collision, `F12` screenshot, `F3` statistics. The marker and order experiments are compile-time switches in `src/Mechanisms.h`; both must be `false` in the delivered version.
 
 ## Sources
 
-- Assignment: phase 1 document, CityLab: Build the Plot.
-- [CityLab repository](https://github.com/MajidNami/Computer-Graphics-Fall-2026): SDK geometry helpers, zone interface, original template, city application, and verification tools.
-- Geometry, layout, custom blade and roof meshes, and explanations were prepared for this project. No downloaded models, external textures, or external graphics library are used.
+- [CityLab Phase 1 assignment](../../docs/phases/phase1-build-the-plot.pdf).
+- [CityLab repository](https://github.com/MajidNami/Computer-Graphics-Fall-2026): SDK shapes, zone interface and verification tools.
+- Geometry, layout, custom blade/roof meshes and bonus items were written for this project. No downloaded models or external textures.

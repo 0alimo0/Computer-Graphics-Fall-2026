@@ -1,6 +1,8 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 
 #include "CustomGeometry.h"
 #include "Furniture.h"
@@ -22,6 +24,7 @@ struct TurbineData {
     float tubeBottom = 0.0f;
     float tubeHeight = 0.0f;
     bool showHatch = false;
+    float antennaHeight = 0.0f;  // set by prepareTurbine(): beacon ends above the highest blade tip
 };
 
 namespace turbine_detail {
@@ -38,6 +41,10 @@ inline constexpr float kConeHeightFraction = 0.78f;
 inline constexpr float kNacelleHalfHeight = 0.75f;
 inline constexpr float kRotorZ = 2.7f;
 inline constexpr float kBladeRootOffset = 0.55f;
+inline constexpr float kAntennaZ = 0.9f;        // on the nacelle roof, between hatch and hub
+inline constexpr float kBeaconClearance = 0.8f;  // beacon sits this far above the highest blade tip
+inline constexpr float kAntennaRadius = 0.05f;
+inline constexpr float kBeaconRadius = 0.16f;
 inline constexpr float kHatchPivotX = -0.6f;
 inline constexpr float kHatchAngle = 35.0f;
 inline constexpr std::array<float, 3> kBladeAngles{{0.0f, 120.0f, 240.0f}};
@@ -94,6 +101,16 @@ inline void drawNacelleHatch() {
     glPopMatrix();
 }
 
+// Thin mast with a base plate; the blinking beacon on top is drawn by the zone.
+inline void drawAviationAntenna(const TurbineData& data) {
+    furnitureBox({0.0f, kNacelleHalfHeight + 0.03f, kAntennaZ}, {0.3f, 0.06f, 0.3f}, kMetal);
+    glPushMatrix();
+    glTranslatef(0.0f, kNacelleHalfHeight, kAntennaZ);
+    glColor3f(kMetal.r, kMetal.g, kMetal.b);
+    citylab::shapes::cylinder(kAntennaRadius, data.antennaHeight, kHubSlices);
+    glPopMatrix();
+}
+
 // The nacelle frame is translated once; children use local constants.
 inline void drawNacelle(const TurbineData& data) {
     glPushMatrix();
@@ -112,6 +129,7 @@ inline void drawNacelle(const TurbineData& data) {
     citylab::shapes::cylinder(0.42f, 0.7f, kTowerSlices);
     glPopMatrix();
     if (data.showHatch) drawNacelleHatch();
+    drawAviationAntenna(data);
     glPopMatrix();
 }
 
@@ -143,12 +161,31 @@ inline void drawRotor(const std::array<BladeSegment, 4>& segments) {
 
 }  // namespace turbine_detail
 
+// Beacon centre in the turbine's own frame (top of the antenna).
+inline glm::vec3 aviationBeaconLocal(const TurbineData& data) {
+    return {0.0f, data.towerHeight + turbine_detail::kNacelleHalfHeight +
+                      data.antennaHeight + turbine_detail::kBeaconRadius * 0.5f,
+            turbine_detail::kAntennaZ};
+}
+
 // Call once from init(), after assigning the turbine's dimensions.
 inline void prepareTurbine(TurbineData& data) {
     data.coneHeight = data.towerHeight * turbine_detail::kConeHeightFraction;
     data.tubeBottom = turbine_detail::kTowerStart +
                       data.coneHeight * (1.0f - turbine_detail::kUpperRadiusFraction);
     data.tubeHeight = data.towerHeight - turbine_detail::kNacelleHalfHeight - data.tubeBottom;
+
+    // Highest blade tip above the hub: blade reach times the largest cosine of its angle.
+    float bladeLength = 0.0f;
+    for (const BladeSegment& segment : data.segments) bladeLength += segment.size.y;
+    const float reach = turbine_detail::kBladeRootOffset + bladeLength;
+    float highest = 0.0f;
+    for (const float bladeAngle : turbine_detail::kBladeAngles) {
+        const float radians = (data.rotorAngle + bladeAngle) * 3.14159265f / 180.0f;
+        highest = std::max(highest, reach * std::cos(radians));
+    }
+    data.antennaHeight = highest + turbine_detail::kBeaconClearance - turbine_detail::kNacelleHalfHeight -
+                         turbine_detail::kBeaconRadius * 0.5f;
 }
 
 // Edit only data.position or data.yaw to move every descendant together.

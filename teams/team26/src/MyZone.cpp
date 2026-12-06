@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cmath>
+#include <utility>
 #include <vector>
 
 #include "Furniture.h"
@@ -9,6 +10,7 @@
 #include "Turbine.h"
 #include "Structures.h"
 #include "Mechanisms.h"
+#include "Bonus.h"
 
 namespace team26 {
 using namespace citylab;
@@ -16,12 +18,24 @@ using namespace citylab;
 constexpr float kGrassY = 0.01f;
 constexpr float kRoadY = 0.025f;
 constexpr float kPavingY = 0.035f;
+constexpr float kPoolY = 0.06f;
 constexpr float kRoadWidth = 4.0f;
 constexpr float kCrossRoadSpacing = 22.0f;
 constexpr float kEdgeInset = 1.0f;
 constexpr float kBuildingXFraction = 0.56f;
+// Bonus 1: switch to false to draw the same scene without the display list (timing comparison).
+constexpr bool kUseDisplayList = true;
+// Night lamps look like the boulevard lamps: glowing head, additive pool on the ground, halo.
+constexpr float kEntrancePoolRadius = 7.0f;
+constexpr float kServicePoolRadius = 5.5f;
+constexpr float kHaloSize = 1.0f;
+constexpr int kGlowTextureSize = 64;
+// Aviation beacons: on for kBeaconOnSeconds at the start of every kBeaconPeriodSeconds.
+constexpr float kBeaconPeriodSeconds = 1.5f;
+constexpr float kBeaconOnSeconds = 0.4f;
+constexpr float kBeaconHaloSize = 1.8f;
 
-const glm::vec3 kGrassColor{0.39f, 0.58f, 0.32f};
+const glm::vec3 kGrassColor{0.26f, 0.45f, 0.21f};
 const glm::vec3 kRoadColor{0.23f, 0.29f, 0.32f};
 const glm::vec3 kPavingColor{0.77f, 0.79f, 0.72f};
 
@@ -40,6 +54,12 @@ struct Placement {
 struct BuildingSite {
     Placement root;
     glm::vec2 footprint;
+};
+
+// One lamp's light: where the head is, and how wide its pool of light on the ground is.
+struct LampLight {
+    glm::vec3 head;
+    float poolRadius;
 };
 
 struct Rail {
@@ -102,21 +122,178 @@ public:
         solarRoot_ = {{gateWidth_ * 0.5f + 7.0f, kSolarRootHeight, 9.0f}, 0.0f, 1.0f};
         solarSupports_ = prepareSolarSupports();
         vertexMarker_ = glm::vec3(placementMatrix(solarRoot_) * glm::vec4(kHandCalculatedVertex, 1.0f));
+        buildFeatureLayout();
         buildSiteDetails();
+        glowTexture_ = createGlowTexture(ctx);
+        beacons_.clear();
+        for (const auto& turbine : turbines_) {
+            const glm::mat4 root = placementMatrix(farmRoot_) *
+                                   placementMatrix(Placement{turbine.position, turbine.yaw, 1.0f});
+            beacons_.push_back(glm::vec3(root * glm::vec4(aviationBeaconLocal(turbine), 1.0f)));
+        }
         registerColliders(ctx);
+        // Bonus 1: everything that never changes is recorded once.
+        staticList_ = glGenLists(1);
+        glNewList(staticList_, GL_COMPILE);
+        drawStaticScene();
+        glEndList();
     }
 
-    void draw(const Context&) const override {
+    void draw(const Context& ctx) const override {
+        const float night = glm::clamp(1.6f * (1.0f - ctx.frame().daylight), 0.0f, 1.0f);
+        if (kUseDisplayList) {
+            glCallList(staticList_);
+        } else {
+            drawStaticScene();
+        }
+        drawLampHeads(night);  // the parts that change with the time of day
+        drawLampGlow(night, ctx.frame().cameraPosition);
+        drawBeacons(static_cast<float>(ctx.frame().time), ctx.frame().cameraPosition);
+    }
+
+private:
+    // All static geometry, in one place so it can be recorded in a display list.
+    void drawStaticScene() const {
         drawGroundAndPaths();
         drawFurniture();
         drawLearningExhibits();
+        drawFeatures();
         drawFarm();
         drawBuildings();
         drawSiteDetails();
         drawVertexMarker(vertexMarker_);
     }
 
-private:
+    // A soft white radial gradient; alpha falls off with distance from the centre.
+    static GLuint createGlowTexture(Context& ctx) {
+        std::vector<unsigned char> pixels(static_cast<std::size_t>(kGlowTextureSize * kGlowTextureSize * 4));
+        for (int y = 0; y < kGlowTextureSize; ++y) {
+            for (int x = 0; x < kGlowTextureSize; ++x) {
+                const float dx = (x + 0.5f) / kGlowTextureSize * 2.0f - 1.0f;
+                const float dy = (y + 0.5f) / kGlowTextureSize * 2.0f - 1.0f;
+                const float fade = glm::clamp(1.0f - std::sqrt(dx * dx + dy * dy), 0.0f, 1.0f);
+                const std::size_t i = static_cast<std::size_t>((y * kGlowTextureSize + x) * 4);
+                pixels[i] = pixels[i + 1] = pixels[i + 2] = 255;
+                pixels[i + 3] = static_cast<unsigned char>(255.0f * fade * fade);
+            }
+        }
+        TextureOptions options;
+        options.repeat = false;
+        options.mipmaps = false;
+        return ctx.createTexture(kGlowTextureSize, kGlowTextureSize, pixels.data(), options);
+    }
+
+    // Additive light pools on the ground and halos around the lamp heads (no real lights).
+    void drawLampGlow(float night, const glm::vec3& camera) const {
+        if (night < 0.02f || glowTexture_ == 0) return;
+        glDisable(GL_LIGHTING);
+        glEnable(GL_TEXTURE_2D);
+        glBindTexture(GL_TEXTURE_2D, glowTexture_);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+        glDepthMask(GL_FALSE);
+        glEnable(GL_POLYGON_OFFSET_FILL);
+        glPolygonOffset(-3.0f, -6.0f);
+
+        glColor4f(1.0f, 0.86f, 0.64f, 0.55f * night);
+        glBegin(GL_QUADS);
+        for (const LampLight& lamp : lampLights_) {
+            const float r = lamp.poolRadius;
+            glTexCoord2f(0, 0); glVertex3f(lamp.head.x - r, kPoolY, lamp.head.z + r);
+            glTexCoord2f(1, 0); glVertex3f(lamp.head.x + r, kPoolY, lamp.head.z + r);
+            glTexCoord2f(1, 1); glVertex3f(lamp.head.x + r, kPoolY, lamp.head.z - r);
+            glTexCoord2f(0, 1); glVertex3f(lamp.head.x - r, kPoolY, lamp.head.z - r);
+        }
+        glEnd();
+
+        glColor4f(1.0f, 0.92f, 0.78f, 0.5f * night);
+        glBegin(GL_QUADS);
+        for (const LampLight& lamp : lampLights_) {
+            // Billboard: the quad's right axis is perpendicular to the view direction.
+            glm::vec3 toCamera = camera - lamp.head;
+            toCamera.y = 0.0f;
+            const float length = glm::length(toCamera);
+            if (length < 0.001f) continue;
+            const glm::vec3 right = glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), toCamera / length) * kHaloSize;
+            const glm::vec3 up(0.0f, kHaloSize, 0.0f);
+            const glm::vec3 c = lamp.head;
+            glTexCoord2f(0, 0); glVertex3f(c.x - right.x - up.x, c.y - up.y, c.z - right.z - up.z);
+            glTexCoord2f(1, 0); glVertex3f(c.x + right.x - up.x, c.y - up.y, c.z + right.z - up.z);
+            glTexCoord2f(1, 1); glVertex3f(c.x + right.x + up.x, c.y + up.y, c.z + right.z + up.z);
+            glTexCoord2f(0, 1); glVertex3f(c.x - right.x + up.x, c.y + up.y, c.z - right.z + up.z);
+        }
+        glEnd();
+    }
+
+    // Red aviation lights on top of the turbine antennas; all blink together.
+    void drawBeacons(float time, const glm::vec3& camera) const {
+        const bool lit = std::fmod(time, kBeaconPeriodSeconds) < kBeaconOnSeconds;
+        const GLfloat on[4] = {1.0f, 0.12f, 0.06f, 1.0f};
+        const GLfloat off[4] = {0.10f, 0.0f, 0.0f, 1.0f};
+        glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, lit ? on : off);
+        glColor3f(0.55f, 0.05f, 0.05f);
+        for (const glm::vec3& p : beacons_) {
+            glPushMatrix();
+            glTranslatef(p.x, p.y, p.z);
+            shapes::sphere(turbine_detail::kBeaconRadius, 10, 6);
+            glPopMatrix();
+        }
+        const GLfloat none[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+        glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, none);
+        if (!lit || glowTexture_ == 0) return;
+
+        glDisable(GL_LIGHTING);
+        glEnable(GL_TEXTURE_2D);
+        glBindTexture(GL_TEXTURE_2D, glowTexture_);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+        glDepthMask(GL_FALSE);
+        glColor4f(1.0f, 0.12f, 0.06f, 0.9f);
+        glBegin(GL_QUADS);
+        for (const glm::vec3& c : beacons_) {
+            glm::vec3 toCamera = camera - c;
+            toCamera.y = 0.0f;
+            const float length = glm::length(toCamera);
+            if (length < 0.001f) continue;
+            const glm::vec3 right = glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), toCamera / length) * kBeaconHaloSize;
+            const float up = kBeaconHaloSize;
+            glTexCoord2f(0, 0); glVertex3f(c.x - right.x, c.y - up, c.z - right.z);
+            glTexCoord2f(1, 0); glVertex3f(c.x + right.x, c.y - up, c.z + right.z);
+            glTexCoord2f(1, 1); glVertex3f(c.x + right.x, c.y + up, c.z + right.z);
+            glTexCoord2f(0, 1); glVertex3f(c.x - right.x, c.y + up, c.z - right.z);
+        }
+        glEnd();
+    }
+
+    void drawLampHeads(float night) const {
+        for (const auto& lamp : lamps_) {
+            glPushMatrix(); applyPlacement(lamp); drawLampHead(night); glPopMatrix();
+        }
+    }
+
+    // A road along z from zLow to zHigh, cut into pieces between the cross roads.
+    void addVerticalRoad(float x, float width, float zLow, float zHigh) {
+        std::vector<std::pair<float, float>> pieces{{zLow, zHigh}};
+        for (float roadZ : crossRoadZ_) {
+            const float bandLow = roadZ - kRoadWidth * 0.5f;
+            const float bandHigh = roadZ + kRoadWidth * 0.5f;
+            std::vector<std::pair<float, float>> next;
+            for (const auto& piece : pieces) {
+                if (bandHigh <= piece.first || bandLow >= piece.second) {
+                    next.push_back(piece);
+                    continue;
+                }
+                if (bandLow > piece.first) next.push_back({piece.first, bandLow});
+                if (bandHigh < piece.second) next.push_back({bandHigh, piece.second});
+            }
+            pieces = next;
+        }
+        for (const auto& piece : pieces) {
+            surfaces_.push_back({{x, kRoadY, (piece.first + piece.second) * 0.5f},
+                                 {width, piece.second - piece.first}, kRoadColor});
+        }
+    }
+
     void buildGroundLayout() {
         surfaces_.push_back({{0.0f, kGrassY, 0.0f},
                              {2.0f * halfWidth_, 2.0f * halfDepth_}, kGrassColor});
@@ -126,17 +303,16 @@ private:
             crossRoadZ_.push_back(z);
             surfaces_.push_back({{0.0f, kRoadY, z}, {roadLength, kRoadWidth}, kRoadColor});
         }
+        // Vertical roads stop at the cross roads, so no two road pieces ever overlap
+        // (overlapping coplanar surfaces flicker).
         const float sideRoadX = halfWidth_ * 0.88f;
         const float lastCrossRoad = crossRoadZ_.back();
-        const float sideLength = firstCrossRoad - lastCrossRoad;
         for (float side : {-1.0f, 1.0f}) {
-            surfaces_.push_back({{side * sideRoadX, kRoadY, (firstCrossRoad + lastCrossRoad) * 0.5f},
-                                 {kRoadWidth, sideLength}, kRoadColor});
+            addVerticalRoad(side * sideRoadX, kRoadWidth, lastCrossRoad, firstCrossRoad);
         }
         // The entrance axis ends at the landmark's approach.
         const float axisBack = -2.0f;
-        surfaces_.push_back({{0.0f, kRoadY, (halfDepth_ + axisBack) * 0.5f},
-                             {gateWidth_, halfDepth_ - axisBack}, kRoadColor});
+        addVerticalRoad(0.0f, gateWidth_, axisBack, halfDepth_);
         surfaces_.push_back({{0.0f, kPavingY, -6.2f}, {3.0f, 8.4f}, kPavingColor});
     }
 
@@ -170,7 +346,7 @@ private:
     void buildFurnitureLayout() {
         trees_.clear();
         lamps_.clear();
-        benches_.clear();
+        lampLights_.clear();
         constexpr float kTreePitch = 16.0f;
         int index = 0;
         for (float side : {-1.0f, 1.0f}) {
@@ -179,17 +355,19 @@ private:
                                   17.0f * index, 0.80f + 0.08f * (index % 3)});
                 ++index;
             }
-            for (float z : {32.0f, 10.0f, -9.0f}) {
-                benches_.push_back({{side * 8.0f, 0.0f, z}, -side * 90.0f,
-                                    0.92f + 0.04f * (index++ % 3)});
-            }
             for (float z : {42.0f, 20.0f, -2.0f}) {
                 lamps_.push_back({{side * 6.8f, 0.0f, z + 3.0f}, -side * 90.0f,
                                   0.95f + 0.05f * (index++ % 2)});
+                lampLights_.push_back({glm::vec3(placementMatrix(lamps_.back()) *
+                                                 glm::vec4(kLampLightLocal, 1.0f)),
+                                       kEntrancePoolRadius});
             }
             for (float z : {-24.0f, -44.0f}) {
                 lamps_.push_back({{side * (halfWidth_ * 0.88f - 3.0f), 0.0f, z},
                                   side * 90.0f, 0.95f});
+                lampLights_.push_back({glm::vec3(placementMatrix(lamps_.back()) *
+                                                 glm::vec4(kLampLightLocal, 1.0f)),
+                                       kServicePoolRadius});
             }
         }
     }
@@ -199,10 +377,7 @@ private:
             glPushMatrix(); applyPlacement(tree); drawTree(); glPopMatrix();
         }
         for (const auto& lamp : lamps_) {
-            glPushMatrix(); applyPlacement(lamp); drawLamp(); glPopMatrix();
-        }
-        for (const auto& bench : benches_) {
-            glPushMatrix(); applyPlacement(bench); drawBench(); glPopMatrix();
+            glPushMatrix(); applyPlacement(lamp); drawLampBody(); glPopMatrix();
         }
     }
 
@@ -221,6 +396,45 @@ private:
         glPushMatrix();
         applyPlacement(solarRoot_);
         drawSolarStation(solarSupports_);
+        glPopMatrix();
+    }
+
+    // Bonus objects: recursive trees, energy tanks (surface of revolution), shear sculpture.
+    void buildFeatureLayout() {
+        groves_.clear();
+        tanks_.clear();
+        const float gateEdge = gateWidth_ * 0.5f;
+        // Recursive trees: a symmetric rule, two per row, one scale step per tree.
+        int index = 0;
+        for (float z : {-12.0f, -35.0f}) {
+            for (float side : {-1.0f, 1.0f}) {
+                groves_.push_back({{side * 12.0f, 0.0f, z}, 47.0f * index, 0.95f + 0.07f * (index % 3)});
+                ++index;
+            }
+        }
+        // Energy tanks beside the garage on a small paved service strip.
+        tankSurface_ = buildRevolvedSurface(energyTankProfile(), kTankSlices);
+        constexpr std::array<float, 2> kTankZ{{4.0f, 11.5f}};
+        constexpr std::array<float, 2> kTankScale{{1.0f, 0.75f}};
+        const float tankX = -(gateEdge + 6.0f);
+        for (std::size_t i = 0; i < kTankZ.size(); ++i) {
+            tanks_.push_back({{tankX, 0.0f, kTankZ[i]}, 0.0f, kTankScale[i]});
+        }
+        surfaces_.push_back({{tankX, kPavingY, 9.0f}, {4.6f, 18.0f}, kPavingColor});
+        // Sculpture mirrors the blade exhibit on the other side of the entrance axis.
+        sculpture_ = {{-(gateEdge + 7.0f), 0.0f, halfDepth_ * 0.62f}, 0.0f, 1.0f};
+    }
+
+    void drawFeatures() const {
+        for (const auto& tree : groves_) {
+            glPushMatrix(); applyPlacement(tree); drawRecursiveTree(); glPopMatrix();
+        }
+        for (const auto& tank : tanks_) {
+            glPushMatrix(); applyPlacement(tank); drawEnergyTank(tankSurface_); glPopMatrix();
+        }
+        glPushMatrix();
+        applyPlacement(sculpture_);
+        drawWindSculpture();
         glPopMatrix();
     }
 
@@ -323,8 +537,23 @@ private:
             addLocalCollider(ctx, root, {-1.8f, 0.0f, -1.8f}, {1.8f, 0.28f, 1.8f});
             addLocalCollider(ctx, root, {-1.05f, 0.28f, -1.05f}, {1.05f, turbine.towerHeight, 1.05f});
         }
-        for (const auto& bench : benches_) {
-            addLocalCollider(ctx, placementMatrix(bench), {-1.2f, 0.0f, -0.35f}, {1.2f, 1.11f, 0.35f});
+        for (const auto& tank : tanks_) {
+            const glm::mat4 root = placementMatrix(tank);
+            addLocalCollider(ctx, root, {-kTankRadius, 0.0f, -kTankRadius}, {kTankRadius, kTankHeight, kTankRadius + 1.2f});
+        }
+        for (const auto& tree : groves_) {
+            addLocalCollider(ctx, placementMatrix(tree), {-0.3f, 0.0f, -0.3f}, {0.3f, 2.0f, 0.3f});  // trunk only
+        }
+        {
+            // Each sheared slab is boxed over the x range that the shear sweeps.
+            const glm::mat4 root = placementMatrix(sculpture_);
+            addLocalCollider(ctx, root, {-1.3f, 0.0f, -1.3f}, {1.3f, 0.3f, 1.3f});
+            for (const SculptureSlab& slab : kSculptureSlabs) {
+                const float top = slab.bottom + slab.height;
+                const float xLow = std::min(kSculptureShear * slab.bottom, kSculptureShear * top) - slab.halfWidth;
+                const float xHigh = std::max(kSculptureShear * slab.bottom, kSculptureShear * top) + slab.halfWidth;
+                addLocalCollider(ctx, root, {xLow, slab.bottom, -slab.halfWidth}, {xHigh, top, slab.halfWidth});
+            }
         }
     }
 
@@ -352,7 +581,6 @@ private:
     void buildSiteDetails() {
         fencePosts_.clear();
         rails_.clear();
-        meadowBeds_.clear();
         const float x = halfWidth_ - kEdgeInset;
         const float z = halfDepth_ - kEdgeInset;
         const float opening = gateWidth_ * 0.5f + 0.55f;
@@ -365,27 +593,6 @@ private:
         for (float markZ = halfDepth_ - 5.0f; markZ > 0.0f; markZ -= 6.0f) {
             surfaces_.push_back({{0.0f, kMarkingY, markZ}, {0.14f, 2.2f}, kCream});
         }
-        int index = 0;
-        for (float bedZ = halfDepth_ - 15.0f; bedZ > -halfDepth_ + 5.0f; bedZ -= kCrossRoadSpacing) {
-            for (float bedX = -halfWidth_ + 8.0f; bedX < halfWidth_ - 6.0f; bedX += 12.0f) {
-                if (std::abs(bedX) < 10.0f || std::abs(std::abs(bedX) - halfWidth_ * 0.88f) < 4.0f) continue;
-                bool occupied = false;
-                for (const auto& site : buildings_) {
-                    const auto& center = site.root.position;
-                    if (std::abs(bedX - center.x) < site.footprint.x * 0.5f + 3.0f &&
-                        std::abs(bedZ - center.z) < site.footprint.y * 0.5f + 3.0f) occupied = true;
-                }
-                for (const auto& turbine : turbines_) {
-                    if (std::abs(bedX - turbine.position.x) < 4.0f &&
-                        std::abs(bedZ - turbine.position.z) < 4.0f) occupied = true;
-                }
-                if (!occupied) {
-                    meadowBeds_.push_back({{bedX, 0.0f, bedZ}, (index % 2 == 0 ? -8.0f : 8.0f),
-                                           0.90f + 0.05f * (index % 3)});
-                    ++index;
-                }
-            }
-        }
     }
 
     void drawSiteDetails() const {
@@ -393,9 +600,6 @@ private:
             glPushMatrix(); applyPlacement(post); drawFencePost(); glPopMatrix();
         }
         for (const auto& rail : rails_) furnitureBox(rail.center, rail.size, kMetal);
-        for (const auto& bed : meadowBeds_) {
-            glPushMatrix(); applyPlacement(bed); drawMeadowBed(); glPopMatrix();
-        }
     }
 
     float halfWidth_ = 0.0f;
@@ -406,7 +610,14 @@ private:
     std::array<BuildingSite, 4> buildings_{};
     std::vector<Placement> trees_;
     std::vector<Placement> lamps_;
-    std::vector<Placement> benches_;
+    std::vector<Placement> groves_;
+    std::vector<Placement> tanks_;
+    std::vector<LampLight> lampLights_;
+    GLuint glowTexture_ = 0;
+    std::vector<glm::vec3> beacons_;
+    RevolvedSurface tankSurface_{};
+    Placement sculpture_{};
+    GLuint staticList_ = 0;
     Placement bladeExhibit_{};
     Placement solarRoot_{};
     SolarSupports solarSupports_{};
@@ -416,7 +627,6 @@ private:
     std::array<TurbineData, 5> turbines_{};
     std::vector<Placement> fencePosts_;
     std::vector<Rail> rails_;
-    std::vector<Placement> meadowBeds_;
 };
 }  // namespace team26
 
