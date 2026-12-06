@@ -334,7 +334,7 @@ struct FamilyStyle {
 constexpr FamilyStyle kFamilyStyles[] = {
     {2.10f, 2, 0.70f, 0.0f},   // Cactus
     {2.00f, 1, 1.50f, 0.3f},   // Tropical (wide crowns: keep them off the glass)
-    {1.10f, 2, 0.35f, 0.0f},   // Flower
+    {1.35f, 1, 0.35f, 0.0f},   // Flower (fewer instances to stay within the vertex budget)
     {2.20f, 1, 0.50f, 0.0f},   // Carnivorous
 };
 constexpr float kBedEdgeZ = 0.45f;   // clear soil along the long sides
@@ -572,7 +572,7 @@ void drawTree() {
     glPushMatrix();
     glTranslatef(0.0f, 2.8f, 0.0f);
     glScalef(1.0f, 1.3f, 1.0f);               // taller than wide
-    shapes::sphere(1.2f, 6, 4);
+    shapes::sphere(1.2f, 5, 3);
     glPopMatrix();
 }
 
@@ -1555,7 +1555,7 @@ void drawCoconutPalm() {
         glPushMatrix();
         glRotatef(i * 120.0f, 0.0f, 1.0f, 0.0f);
         glTranslatef(0.18f, -0.14f, 0.0f);
-        shapes::sphere(0.15f, 6, 4);
+        shapes::sphere(0.15f, 5, 3);
         glPopMatrix();
     }
     glPopMatrix();
