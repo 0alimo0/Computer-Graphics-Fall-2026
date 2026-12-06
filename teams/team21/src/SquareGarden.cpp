@@ -611,6 +611,21 @@ void ironRailing(float x, float z, float width) {
     glPopMatrix();
 }
 
+void addCenteredCollider(
+    citylab::Context& ctx,
+    float x,
+    float z,
+    float halfWidth,
+    float halfDepth,
+    float bottom,
+    float top
+) {
+    ctx.addCollider(
+        {x - halfWidth, bottom, z - halfDepth},
+        {x + halfWidth, top, z + halfDepth}
+    );
+}
+
 }  // namespace
 
 void drawSquareGarden(const Appearance& appearance) {
@@ -689,44 +704,100 @@ void drawGardenGroundAccents(bool night) {
 }
 
 void addGardenColliders(citylab::Context& ctx) {
+    // Planter collision boundaries.
     for (const Bed& bed : beds) {
-        ctx.addCollider({bed.x - bed.width / 2, 0, bed.z - bed.depth / 2},
-                        {bed.x + bed.width / 2, 0.62f, bed.z + bed.depth / 2});
+        addCenteredCollider(
+            ctx,
+            bed.x, bed.z,
+            bed.width / 2,
+            bed.depth / 2,
+            0, 0.62f
+        );
     }
-    for (const Tree& tree : trees) {
-    constexpr float radius = 0.29f;
-    const float bottom = tree.base;
-    const float top = tree.base + tree.height * 0.62f;
 
-    ctx.addCollider({tree.x - radius, bottom, tree.z - radius},
-                    {tree.x + radius, top, tree.z + radius});
-}
-    for (float side : {-1.0f, 1.0f}) {
-        ctx.addCollider({side * 25 - 8.27f, 0, 46.86f}, {side * 25 + 8.27f, 1.38f, 47.44f});
+    // Tree trunk collision boundaries.
+    for (const Tree& tree : trees) {
+        constexpr float radius = 0.29f;
+
+        addCenteredCollider(
+            ctx,
+            tree.x, tree.z,
+            radius, radius,
+            tree.base,
+            tree.base + tree.height * 0.62f
+        );
     }
+
+    // Garden railings.
+    for (float side : {-1.0f, 1.0f}) {
+        addCenteredCollider(
+            ctx,
+            side * 25, 47.15f,
+            8.27f, 0.29f,
+            0, 1.38f
+        );
+    }
+
+    // Bollards.
     for (const auto& position : bollards) {
-        ctx.addCollider({position.x - 0.19f, 0, position.y - 0.19f},
-                        {position.x + 0.19f, 0.75f, position.y + 0.19f});
+        addCenteredCollider(
+            ctx,
+            position.x, position.y,
+            0.19f, 0.19f,
+            0, 0.75f
+        );
     }
-    ctx.addCollider({sundialX - 0.92f, 0, sundialZ - 0.92f},
-                    {sundialX + 0.92f, 1.70f, sundialZ + 0.92f});
+
+    // Sundial.
+    addCenteredCollider(
+        ctx,
+        sundialX, sundialZ,
+        0.92f, 0.92f,
+        0, 1.70f
+    );
+
+    // Flower islands and litter bins.
     for (float side : {-1.0f, 1.0f}) {
-        const float x = side * islandX;
-        ctx.addCollider({x - 1.48f, 0, islandZ - 1.48f},
-                        {x + 1.48f, 0.59f, islandZ + 1.48f});
+        const float island = side * islandX;
+
+        addCenteredCollider(
+            ctx,
+            island, islandZ,
+            1.48f, 1.48f,
+            0, 0.59f
+        );
+
         const float bin = side * binX;
-        ctx.addCollider({bin - 0.30f, 0, binZ - 0.30f},
-                        {bin + 0.30f, 0.88f, binZ + 0.30f});
+
+        addCenteredCollider(
+            ctx,
+            bin, binZ,
+            0.30f, 0.30f,
+            0, 0.88f
+        );
     }
+
+    // Seating benches.
     for (float side : {-1.0f, 1.0f}) {
-        const float x = side * 21;
-        ctx.addCollider({x - 0.29f, 0, 14.19f}, {x + 0.29f, 1.0f, 16.81f});
+        addCenteredCollider(
+            ctx,
+            side * 21, 15.5f,
+            0.29f, 1.31f,
+            0, 1.0f
+        );
     }
+
     // Approximate the round fountain using three overlapping strips.
     for (int strip = -1; strip <= 1; ++strip) {
         const float span = strip == 0 ? 3.17f : 2.40f;
         const float x = fountainX + 1.95f * strip;
-        ctx.addCollider({x - 0.99f, 0, fountainZ - span}, {x + 0.99f, 0.69f, fountainZ + span});
+
+        addCenteredCollider(
+            ctx,
+            x, fountainZ,
+            0.99f, span,
+            0, 0.69f
+        );
     }
 }
 
