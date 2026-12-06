@@ -485,20 +485,22 @@ void recursiveBranch(float length, float radius, float crownSize, int remainingD
     glPopMatrix();
 }
 
-void matureTree(const Tree& tree) {
-    if (tree.base < 0.5f) treeWell(tree);
-    glPushMatrix();
-    glTranslatef(tree.x, tree.base, tree.z);
-    glRotatef(tree.yaw, 0, 1, 0);
+void drawBranchingTree(const Tree& tree) {
+    recursiveBranch(
+        tree.height * 0.45f,
+        0.27f,
+        tree.spread * 0.58f,
+        branchingDepth
+    );
+}
+
+void drawLayeredTree(const Tree& tree) {
     const float h = tree.height;
     const float r = tree.spread;
-    if (tree.branching) {
-        recursiveBranch(h * 0.45f, 0.27f, r * 0.58f, branchingDepth);
-        glPopMatrix();
-        return;
-    }
+
     color(bark);
     citylab::shapes::cylinder(0.27f, h * 0.61f, 6);
+
     for (float side : {-1.0f, 1.0f}) {
         glPushMatrix();
         glTranslatef(0, h * 0.33f, 0);
@@ -506,9 +508,41 @@ void matureTree(const Tree& tree) {
         citylab::shapes::cone(0.19f, h * 0.39f, 6);
         glPopMatrix();
     }
-    crownLobe(-0.45f * r, 0.69f * h, 0.13f * r, 0.64f * r, 0.225f * h, 0.70f * r, foliage);
-    crownLobe(0.51f * r, 0.72f * h, 0.12f * r, 0.61f * r, 0.22f * h, 0.68f * r, {0.26f, 0.40f, 0.21f});
-    crownLobe(0, 0.81f * h, -0.23f * r, 0.74f * r, 0.19f * h, 0.73f * r, {0.39f, 0.51f, 0.24f});
+
+    crownLobe(
+        -0.45f * r, 0.69f * h, 0.13f * r,
+        0.64f * r, 0.225f * h, 0.70f * r,
+        foliage
+    );
+
+    crownLobe(
+        0.51f * r, 0.72f * h, 0.12f * r,
+        0.61f * r, 0.22f * h, 0.68f * r,
+        {0.26f, 0.40f, 0.21f}
+    );
+
+    crownLobe(
+        0, 0.81f * h, -0.23f * r,
+        0.74f * r, 0.19f * h, 0.73f * r,
+        {0.39f, 0.51f, 0.24f}
+    );
+}
+
+void matureTree(const Tree& tree) {
+    if (tree.base < 0.5f) {
+        treeWell(tree);
+    }
+
+    glPushMatrix();
+    glTranslatef(tree.x, tree.base, tree.z);
+    glRotatef(tree.yaw, 0, 1, 0);
+
+    if (tree.branching) {
+        drawBranchingTree(tree);
+    } else {
+        drawLayeredTree(tree);
+    }
+
     glPopMatrix();
 }
 
