@@ -362,10 +362,14 @@ void dialMarks() {
     color(ink);
     glNormal3f(0, 0, 1);
     glBegin(GL_QUADS);
+    const float angleStep = 2.0f * pi / static_cast<float>(numerals.size());
+
+
+
     for (std::size_t hour = 0; hour < numerals.size(); ++hour) {
-        const float angle = pi * hour / 6;
-        romanNumeral(numerals[hour], {1.19f * std::sin(angle), 1.19f * std::cos(angle)});
-    }
+    const float angle = angleStep * static_cast<float>(hour);
+    romanNumeral(numerals[hour], {1.19f * std::sin(angle), 1.19f * std::cos(angle)});
+}
     for (int minute = 0; minute < 60; ++minute) {
         const float angle = pi * minute / 30;
         const glm::vec2 direction{std::sin(angle), std::cos(angle)};
