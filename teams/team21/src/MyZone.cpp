@@ -11,6 +11,17 @@ constexpr Color paving{0.65f, 0.61f, 0.54f};
 constexpr Color edge{0.48f, 0.46f, 0.41f};
 constexpr float nightDaylightThreshold = 0.22f;
 
+void drawSidePaths(float side, float halfWidth, float halfDepth, float plotDepth) {
+    constexpr float crossing = 0.10f;
+
+    rectangle(side * 4.3f, crossing, halfDepth / 2 + 13.5f, 0.4f, halfDepth - 27, edge);
+    rectangle(side * (halfWidth - 4), 0.15f, 0, 3.2f, plotDepth - 14, paving);
+    rectangle(side * (halfWidth - 14), crossing, -23, 18, 3.2f, paving);
+    rectangle(side * (halfWidth - 15), crossing, 14, 23, 3.2f, paving);
+    rectangle(side * 15, crossing, -36, 3.2f, 24, paving);
+    rectangle(side * 25, crossing, 32.7f, 6, 5.3f, paving);
+}
+
 void drawSquare(const citylab::PlotInfo& plot) {
     const float halfWidth = plot.width / 2.0f;
     const float halfDepth = plot.depth / 2.0f;
@@ -23,12 +34,7 @@ void drawSquare(const citylab::PlotInfo& plot) {
     rectangle(0, path, 37, plot.width - 8, 5.5f, paving);
     rectangle(0, path, -23, plot.width - 30, 7, paving);
     for (float side : {-1.0f, 1.0f}) {
-        rectangle(side * 4.3f, crossing, halfDepth / 2 + 13.5f, 0.4f, halfDepth - 27, edge);
-        rectangle(side * (halfWidth - 4), 0.15f, 0, 3.2f, plot.depth - 14, paving);
-        rectangle(side * (halfWidth - 14), crossing, -23, 18, 3.2f, paving);
-        rectangle(side * (halfWidth - 15), crossing, 14, 23, 3.2f, paving);
-        rectangle(side * 15, crossing, -36, 3.2f, 24, paving);
-        rectangle(side * 25, crossing, 32.7f, 6, 5.3f, paving);
+    drawSidePaths(side, halfWidth, halfDepth, plot.depth);
     }
     rectangle(0, path, -44, plot.width - 8, 3.2f, paving);
 }
