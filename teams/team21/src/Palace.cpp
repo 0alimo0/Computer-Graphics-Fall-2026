@@ -739,6 +739,8 @@ void enableNightLights() {
 
 void addPalaceColliders(citylab::Context& ctx) {
     constexpr int divisions = 4;
+
+    constexpr float colliderHeight = 13.45f;
     for (std::size_t i = 1; i < wingStations.size(); ++i) {
         const auto a = wingStations[i - 1];
         const auto b = wingStations[i];
@@ -750,8 +752,8 @@ void addPalaceColliders(citylab::Context& ctx) {
             const float maxX = a.x + (b.x - a.x) * t1;
             const float back = palaceZ + a.back + (b.back - a.back) * center;
             const float front = palaceZ + a.front + (b.front - a.front) * center;
-            ctx.addCollider({minX, 0, back}, {maxX, 13.45f, front});
-            ctx.addCollider({-maxX, 0, back}, {-minX, 13.45f, front});
+            ctx.addCollider({minX, 0, back}, {maxX, colliderHeight, front});
+ctx.addCollider({-maxX, 0, back}, {-minX, colliderHeight, front});
         }
     }
     ctx.addCollider({-6, 0, palaceZ - facadeZ}, {6, 34.90f, palaceZ + facadeZ});
