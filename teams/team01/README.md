@@ -15,7 +15,7 @@
 | --- | --- |
 | Entire plot designed, with paths to the main structures and no uniform empty 20 × 20 m lawn | The central walk, cross paths and perimeter loop divide the grounds. The two courtyards, three structures, two pads and 20 planted islands occupy the spaces between the paths. See `Site.cpp` → `drawCampusPaths` and `Grounds.cpp` → `drawPlantings`. |
 | Three themed structures with at least eight parts each, including one over 8 m | The observatory has two 12-window rings, a dome and a telescope. The planetarium has six distinct shell and foyer elements before counting its fascia, windows, dome or theater. The pavilion has a plinth, folded roof, six column assemblies, two beams and a marked meridian. See `drawBuilding`, `drawPlanetarium` and `drawMeridianPavilion`. |
-| Street-visible landmark, at least 4 m tall and five parts | The solar system sculpture reaches approximately 12.3 m above its terrace and has a stepped pedestal, a Sun, eight planets, eight orbit rings and three support spokes. The Phase 1 report images show the original 4.2 m sculpture. See `Site.cpp` → `drawSolarSystemSculpture`. |
+| Street-visible landmark, at least 4 m tall and five parts | The solar system sculpture reaches approximately 12.3 m above its terrace and has a stepped pedestal, a Sun, eight planets, eight orbit rings and three support spokes. The gate, aerial and solar garden captures show the enlarged sculpture; the labeled concept plan predates this refinement. See `Site.cpp` → `drawSolarSystemSculpture`. |
 | Translation, rotation and nonuniform scaling in at least three components | The seat banks translate each seat to a tier, vary its heading by position and vary its width by row. All 40 seats use nonuniform scale. Further examples are the tree silhouettes, Earth exhibit and observatory tube. The planetarium shade and telescope tilt about X. |
 | Two off-center pivots | `Observatory.cpp` → `drawEntrance` turns the door about the hinge at `(-0.84, 0, 0)` in door-local coordinates. `Planetarium.cpp` → `drawLobby` tilts the shade about its upper edge at `(0, 0.55, 0)`. Both mark `T(p)`, `R` and `T(-p)` in code. |
 | Three original reusable assemblies with at least five instances each | 24 observatory window assemblies in two rotated rings, 40 multi-part theater seats with varied rotation and scale, and 30+ multi-part trees with varied scale and heading. Each assembly is defined in one function. |
@@ -40,7 +40,7 @@ Changing the observatory placement in `PlotLayout` moves the drawing and its col
 
 ## Math in code
 
-The planetarium shade is a solid chamfered panel. At plot CU-1, `drawPlanetarium` begins at **B = (20, 0, −18)**. In `drawLobby` the local shade anchor is **A = (4.72, 3.03, 16.37)**, and its hinge point is **p = (0, 0.55, 0)**. For column vectors, the OpenGL call sequence yields
+The planetarium shade is a solid chamfered panel. At plot CU-1, `drawPlanetarium` begins at **B = (20, 0, −18)**. In `drawShade` the local shade anchor is **A = (4.72, 3.03, 16.37)**, and its hinge point is **p = (0, 0.55, 0)**. For column vectors, the OpenGL call sequence yields
 
 ```text
 M = T(B) · T(A) · T(p) · Rx(−30°) · T(−p)
@@ -84,7 +84,7 @@ The orange marker is drawn from the hand-computed coordinates while the panel fo
 
 ## Checks and next phases
 
-The default scene is static. Run `python3 tools/citylab.py check team01` for current budget and bounds results. The submitted scene records **87,153 of 100,000 vertices** with the demonstration marker hidden. The static campus is compiled into one OpenGL display list in `MyZone.cpp`. On this machine the measured draw average dropped from 6.38 ms in the pre-cache check to 2.57 ms after caching, with the same vertex count. Route checks using CityLab's collision engine cover the gate and gallery, the theater stairs and center aisle, the solar garden and sundial, the constellation court, and the full rear loop.
+The default scene is static. Run `python3 tools/citylab.py check team01` for current budget and bounds results. The submitted scene records **94,389 of 100,000 vertices** with the demonstration marker hidden. The static campus is compiled into one OpenGL display list in `MyZone.cpp`. On this machine the measured draw average dropped from 6.38 ms in the pre-cache check to 2.57 ms after caching, with the same vertex count. Route checks using CityLab's collision engine cover the gate and gallery, the theater stairs and center aisle, the solar garden and sundial, the constellation court, and the full rear loop.
 
 Phase 2 will add time-based motion. Phase 3 will add lighting, materials and textures once their course briefs are published.
 
@@ -94,3 +94,24 @@ Phase 2 will add time-based motion. Phase 3 will add lighting, materials and tex
 - Codex assisted with the Phase 1 geometry, site layout, runtime checks, screenshots and this report. Confirm each member's individual contributions before submitting.
 - The pale observatory dome uses the [Keck Maunakea Summit gallery](https://keckobservatory.org/maunakea-summit/) as a visual reference. The mesh was written in C++ and the report reproduces no Keck image.
 - The constellations are schematic geometry drawn in the project. All photographs of the scene are original CityLab captures.
+
+## Planetarium refinement
+
+The existing theater and lobby have been extended with a static optical projector on the stage, a geometric entrance sign, a tabletop orbital exhibit and eleven acoustic wall panels. The two existing buildings, their layout, and the campus pathways remain unchanged.
+
+- `src/PlanetariumDetails.h`: the projector has a pedestal, tilted optical head and seven repeated lens assemblies. The head frame is a child of the projector frame; each lens has its own local rotation and translation. The acoustic panel is reused eleven times with radial placement and varied height scaling.
+- `src/Planetarium.cpp`: connects these assemblies to the existing planetarium, adds stage and projector collision boxes, closes the upper theater opening above the lobby roof and separates the overlapping lobby and theater floor heights by 0.02 m to prevent z-fighting.
+- The entrance lettering is assembled from local geometric strokes, not textures or imported models. The orbital exhibit uses static tilted rings, a central sphere and small planet spheres.
+
+| Updated view | Capture |
+| --- | --- |
+| Entrance facade | [Planetarium front](report/planetarium-front-updated.png) |
+| Lobby exhibit | [Orbital exhibit](report/planetarium-lobby-updated.png) |
+| Theater and optical projector | [Theater](report/planetarium-theater-updated.png) |
+| Dome constellations | [Ceiling](report/planetarium-ceiling-updated.png) |
+
+On the Windows development machine (Intel UHD Graphics 620), the post-refinement official check returned PASS with 0 failures and 0 warnings: 94,389 vertices, 163 colliders, 5.62 ms average draw time, and 90 frames without exceptions. The geometry is static, the plot bounds and entry checks pass, and lint reports no rule violation. Timing varies with machine load. The earlier display-list timing comparison above is historical.
+
+The refinement used ChatGPT to assist with C++ geometry, integration, debugging, screenshot capture and documentation. Existing commits and authorship were preserved. Ali Mohammadi (0alimo0) authored the existing campus and initial planetarium implementation, including the enlarged solar sculpture. Elnaz Baharvand (blep555) requested and directed the AI-assisted planetarium refinement, integration, and validation described above. Both members should verify the contribution summary before submission.
+
+The independent route test used CityLab CollisionWorld with the actual team-registered collision boxes. Six checks passed: gate to planetarium lobby and theater aisle, theater to gate, gate to observatory, promenade to pavilion, access to constellation court, and blocking entry into the projector collider. This tests team collision data, not a full manual walkthrough of every location.

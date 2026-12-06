@@ -1,6 +1,7 @@
 #include "CampusGeometry.h"
 #include "Constellations.h"
 #include "Plot.h"
+#include "PlanetariumDetails.h"
 
 namespace team01 {
 namespace {
@@ -295,17 +296,27 @@ void drawPlanetarium() {
     glPushMatrix();
     glTranslatef(0.0f, 0.0f, theaterZ);
     tint(navy);
-    disk(0.0f, floorY, 0.0f, shellRadius, 48);
+    disk(0.0f, floorY - 0.02f, 0.0f, shellRadius, 48);
     tint(limestone);
     theaterWall.draw();
+    // Close the upper part of the theater entrance, above the lobby roof.
+    const float openingHalfWidth = theaterWall.outer * std::sin(theaterWall.gap);
+    const float lintelZ = (theaterWall.outer + theaterWall.inner) * 0.5f * std::cos(theaterWall.gap);
+    constexpr float lintelBottom = 4.55f;
+    box(0.0f, (domeSpring + lintelBottom) * 0.5f, lintelZ,
+        2.0f * openingHalfWidth, domeSpring - lintelBottom, 0.44f);
     tint(bronze);
     ring(13.18f, 13.28f, domeSpring - 0.09f);
     drawDome();
     drawTheater();
+    planetarium_detail::drawProjector();
+    planetarium_detail::drawAcousticRing();
     drawStarCeiling();
     glPopMatrix();
     drawLobbyShell();
     drawLobby();
+    planetarium_detail::drawEntranceSign(lobbyFront);
+    planetarium_detail::drawOrbitExhibit();
 }
 
 void drawPlanetariumShade(const TransformDemo& demo) { drawShade(demo); }
@@ -314,6 +325,9 @@ void addPlanetariumColliders(citylab::Context& ctx, const PlotLayout& layout) {
     const float x = layout.planetariumX, z = layout.planetariumZ;
     theaterWall.addColliders(ctx, x, z + theaterZ);
     addTheaterColliders(ctx, x, z + theaterZ);
+    collider(ctx, x, z + theaterZ - 9.05f, 11.6f, 2.15f, planetarium_detail::stageHeight);
+    collider(ctx, x, z + theaterZ + planetarium_detail::projectorZ,
+             1.45f, 1.45f, 2.4f, planetarium_detail::stageHeight);
     collider(ctx, x - 4.65f, z + 12.62f, 3.0f, 1.30f, 1.29f);
     collider(ctx, x + 4.65f, z + 12.02f, 2.5f, 0.86f, 1.38f);
     for (const float side : {-1.0f, 1.0f}) {
