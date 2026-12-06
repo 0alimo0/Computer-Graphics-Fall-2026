@@ -88,6 +88,19 @@ void shrubCanopy() {
     }
     glEnd();
 }
+void flowerBloom(float x, float baseY, float z,
+                 float halfWidth, float halfDepth,
+                 float height, Color petals) {
+    color(petals);
+
+    glVertex3f(x - halfWidth, baseY, z - halfDepth);
+    glVertex3f(x, baseY + height, z);
+    glVertex3f(x + halfWidth, baseY, z - halfDepth);
+
+    glVertex3f(x - halfWidth, baseY, z + halfDepth);
+    glVertex3f(x + halfWidth, baseY, z + halfDepth);
+    glVertex3f(x, baseY + height, z);
+}
 
 void planter(const Bed& bed) {
     box(bed.x, 0.28f, bed.z, bed.width, 0.56f, bed.depth, baseStone);
@@ -104,21 +117,22 @@ void planter(const Bed& bed) {
         glPopMatrix();
     }
     glNormal3f(0, 1, 0);
-    glBegin(GL_TRIANGLES);
-    for (float side : {-1.0f, 1.0f}) {
-        for (int flower = -2; flower <= 2; ++flower) {
-            const float x = bed.x + flower * bed.width / 7;
-            const float z = bed.z + side * (bed.depth / 2 - 0.36f);
-            color(flower % 2 == 0 ? flowerYellow : flowerRed);
-            glVertex3f(x - 0.15f, 0.68f, z - 0.12f);
-            glVertex3f(x, 0.84f, z);
-            glVertex3f(x + 0.15f, 0.68f, z - 0.12f);
-            glVertex3f(x - 0.15f, 0.68f, z + 0.12f);
-            glVertex3f(x + 0.15f, 0.68f, z + 0.12f);
-            glVertex3f(x, 0.84f, z);
-        }
+glBegin(GL_TRIANGLES);
+
+for (float side : {-1.0f, 1.0f}) {
+    for (int flower = -2; flower <= 2; ++flower) {
+        const float x = bed.x + flower * bed.width / 7;
+        const float z = bed.z + side * (bed.depth / 2 - 0.36f);
+
+        flowerBloom(
+            x, 0.68f, z,
+            0.15f, 0.12f, 0.16f,
+            flower % 2 == 0 ? flowerYellow : flowerRed
+        );
     }
-    glEnd();
+}
+
+glEnd();
 }
 
 void plazaLamp(const Appearance& appearance) {
@@ -344,22 +358,23 @@ void flowerIsland(float x) {
     color(soil);
     citylab::shapes::disk(1.46f, 8);
     glNormal3f(0, 1, 0);
-    glBegin(GL_TRIANGLES);
-    for (int ring = 1; ring <= 3; ++ring) {
-        for (int flower = 0; flower < ring * 6; ++flower) {
-            const float angle = tau * flower / (ring * 6) + 0.2f * ring;
-            const float a = 0.39f * ring * std::cos(angle);
-            const float b = 0.39f * ring * std::sin(angle);
-            color((flower + ring) % 3 == 0 ? flowerYellow : flowerRed);
-            glVertex3f(a - 0.16f, 0.06f, b - 0.12f);
-            glVertex3f(a, 0.27f, b);
-            glVertex3f(a + 0.16f, 0.06f, b - 0.12f);
-            glVertex3f(a - 0.16f, 0.06f, b + 0.12f);
-            glVertex3f(a + 0.16f, 0.06f, b + 0.12f);
-            glVertex3f(a, 0.27f, b);
-        }
+glBegin(GL_TRIANGLES);
+
+for (int ring = 1; ring <= 3; ++ring) {
+    for (int flower = 0; flower < ring * 6; ++flower) {
+        const float angle = tau * flower / (ring * 6) + 0.2f * ring;
+        const float a = 0.39f * ring * std::cos(angle);
+        const float b = 0.39f * ring * std::sin(angle);
+
+        flowerBloom(
+            a, 0.06f, b,
+            0.16f, 0.12f, 0.21f,
+            (flower + ring) % 3 == 0 ? flowerYellow : flowerRed
+        );
     }
-    glEnd();
+}
+
+glEnd();
     glPopMatrix();
 }
 
