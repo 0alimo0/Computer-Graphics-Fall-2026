@@ -15,18 +15,18 @@ constexpr float junctionHalfDepth = 2.1f;
 constexpr float wallHeight = 0.95f;
 constexpr float wallThickness = 0.50f;
 constexpr float pi = 3.14159265358979323846f;
-constexpr float gardenX = -22.0f;
+constexpr float gardenX = -20.0f;
 constexpr float gardenSetback = 14.5f;
-constexpr float gardenHalfWidth = 8.85f;
-constexpr float gardenHalfDepth = 6.0f;
+constexpr float gardenHalfWidth = 12.0f;
+constexpr float gardenHalfDepth = 8.0f;
 constexpr float gardenPathHalfWidth = 1.8f;
-constexpr float sculptureX = gardenX + 3.65f;
-constexpr float sculptureSetback = gardenSetback - 1.4f;
+constexpr float sculptureX = gardenX + 2.75f;
+constexpr float sculptureScale = 3.0f;
 constexpr float sculptureCenterY = 2.55f;
-constexpr float sculptureHalfWidth = 3.1f;
-constexpr float sculptureHalfDepth = 2.65f;
-constexpr float sculptureHeight = 4.4f;
-constexpr float fountainX = gardenX - 3.55f;
+constexpr float sculptureBaseRadius = 1.26f;
+constexpr float sculptureBaseHeight = 0.28f;
+constexpr float sculpturePlinthHeight = 0.38f;
+constexpr float fountainX = gardenX - 8.30f;
 constexpr float fountainSetback = gardenSetback - 0.2f;
 constexpr float fountainRadius = 2.65f;
 constexpr float fountainRimY = 0.68f;
@@ -130,16 +130,17 @@ void drawSolarSystemSculpture(float x, float z) {
     }};
 
     glPushMatrix();
-    glTranslatef(x, grassY, z);
+    glTranslatef(x, pavingY, z);
+    glScalef(sculptureScale, sculptureScale, sculptureScale);
     glColor3f(0.28f, 0.34f, 0.41f);
-    shapes::cylinder(1.26f, 0.28f);
-    glTranslatef(0.0f, 0.28f, 0.0f);
+    shapes::cylinder(sculptureBaseRadius, sculptureBaseHeight);
+    glTranslatef(0.0f, sculptureBaseHeight, 0.0f);
     glColor3f(0.62f, 0.66f, 0.69f);
-    shapes::cylinder(1.12f, 0.38f);
+    shapes::cylinder(1.12f, sculpturePlinthHeight);
     glColor3f(0.29f, 0.35f, 0.42f);
-    shapes::cylinder(0.14f, sculptureCenterY - 0.28f, 12);
+    shapes::cylinder(0.14f, sculptureCenterY - sculptureBaseHeight, 12);
 
-    glTranslatef(0.0f, sculptureCenterY - 0.28f, 0.0f);
+    glTranslatef(0.0f, sculptureCenterY - sculptureBaseHeight, 0.0f);
     glRotatef(32.0f, 1.0f, 0.0f, 0.0f);
     glColor3f(0.52f, 0.43f, 0.28f);
     for (const float angle : {0.0f, 120.0f, 240.0f}) {
@@ -301,10 +302,11 @@ void drawEntranceGarden(const PlotLayout& layout, float entryHalfWidth) {
            gardenZ - gardenHalfDepth, gardenZ + gardenHalfDepth);
     paving(gardenX + gardenHalfWidth, -entryHalfWidth,
            gardenZ - gardenPathHalfWidth, gardenZ + gardenPathHalfWidth);
-    drawSolarSystemSculpture(sculptureX, gateZ - sculptureSetback);
+    drawSolarSystemSculpture(sculptureX, gardenZ);
     drawFountain(gateZ - fountainSetback);
-    drawFlowerBed(gardenX - 1.05f, gardenZ - 5.0f, 13.8f, 24);
-    drawFlowerBed(fountainX, gardenZ + 5.0f, 8.8f, 14);
+    constexpr float bedOffsetZ = gardenHalfDepth - 1.05f;
+    drawFlowerBed(gardenX - 5.0f, gardenZ - bedOffsetZ, 9.6f, 24);
+    drawFlowerBed(fountainX, gardenZ + bedOffsetZ, 6.7f, 14);
 }
 
 void drawCampusPaths(const PlotLayout& layout, float entryHalfWidth,
@@ -350,9 +352,13 @@ void addSiteColliders(citylab::Context& ctx, const PlotLayout& layout) {
                         {section.right, wallHeight, section.front});
     }
 
-    const float sculptureZ = layout.halfDepth - sculptureSetback;
-    ctx.addCollider({sculptureX - sculptureHalfWidth, grassY, sculptureZ - sculptureHalfDepth},
-                    {sculptureX + sculptureHalfWidth, sculptureHeight, sculptureZ + sculptureHalfDepth});
+    const float sculptureZ = layout.halfDepth - gardenSetback;
+    constexpr float baseRadius = sculptureScale * sculptureBaseRadius;
+    constexpr float pedestalTop =
+        pavingY + sculptureScale * (sculptureBaseHeight + sculpturePlinthHeight);
+    // The rings hang above walking height; the pedestal occupies the ground.
+    ctx.addCollider({sculptureX - baseRadius, grassY, sculptureZ - baseRadius},
+                    {sculptureX + baseRadius, pedestalTop, sculptureZ + baseRadius});
 
     const float fountainZ = layout.halfDepth - fountainSetback;
     ctx.addCollider({fountainX - fountainRadius, grassY, fountainZ - fountainRadius},
