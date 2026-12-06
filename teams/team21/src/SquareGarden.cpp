@@ -19,6 +19,7 @@ constexpr Color flowerYellow{0.80f, 0.58f, 0.23f};
 constexpr Color flowerRed{0.56f, 0.29f, 0.31f};
 constexpr Color benchWood{0.43f, 0.28f, 0.16f};
 constexpr float tau = 6.28318531f;
+constexpr int basinSlices = 24;
 constexpr float fountainX = -11.5f, fountainZ = 11.0f;
 constexpr float sundialX = 11.5f, sundialZ = 11.0f;
 constexpr float islandX = 9.65f, islandZ = 24.7f;
@@ -240,6 +241,41 @@ glm::mat3 rotationY(float angle) {
     const float c = std::cos(angle), s = std::sin(angle);
     return {c, 0, -s, 0, 1, 0, s, 0, c};
 }
+void basinVertex(
+    const glm::mat3& rotation,
+    const glm::vec2& point,
+    const glm::vec3& normal
+) {
+    const glm::vec3 rotatedNormal = rotation * normal;
+    const glm::vec3 vertex = rotation * glm::vec3(point, 0);
+
+    glNormal3f(rotatedNormal.x, rotatedNormal.y, rotatedNormal.z);
+    glVertex3f(vertex.x, vertex.y, vertex.z);
+}
+
+void basinBand(
+    const glm::vec2& a,
+    const glm::vec2& b,
+    const std::array<glm::mat3, basinSlices>& rotations,
+    Color surfaceColor
+) {
+    const glm::vec2 tangent = b - a;
+    const glm::vec3 normal = glm::normalize(
+        glm::vec3(tangent.y, -tangent.x, 0)
+    );
+
+    color(surfaceColor);
+
+    for (int slice = 0; slice < basinSlices; ++slice) {
+        const auto& left = rotations[slice];
+        const auto& right = rotations[(slice + 1) % basinSlices];
+
+        basinVertex(left, a, normal);
+        basinVertex(right, a, normal);
+        basinVertex(right, b, normal);
+        basinVertex(left, b, normal);
+    }
+}
 
 void revolvedBasin() {
     // The section follows the solid base, molded lip, and inner bowl back to the axis.
@@ -248,31 +284,29 @@ void revolvedBasin() {
         {3.04f, 0.29f}, {2.99f, 0.43f}, {3.13f, 0.49f}, {3.15f, 0.59f}, {3.08f, 0.67f},
         {2.90f, 0.66f}, {2.82f, 0.59f}, {2.84f, 0.46f}, {2.72f, 0.35f}, {0, 0.35f},
     }};
-    constexpr int slices = 24;
-    std::array<glm::mat3, slices> rotations{};
-    for (int slice = 0; slice < slices; ++slice) {
-        rotations[slice] = rotationY(tau * slice / slices);
+
+    std::array<glm::mat3, basinSlices> rotations{};
+
+    for (int slice = 0; slice < basinSlices; ++slice) {
+        rotations[slice] = rotationY(tau * slice / basinSlices);
     }
 
     glBegin(GL_QUADS);
+
     for (std::size_t band = 1; band < profile.size(); ++band) {
-        const auto a = profile[band - 1];
-        const auto b = profile[band];
-        const auto tangent = b - a;
-        const glm::vec3 normal = glm::normalize(glm::vec3(tangent.y, -tangent.x, 0));
-        color(band < 5 ? baseStone : (band < 10 ? trim : stone));
-        for (int slice = 0; slice < slices; ++slice) {
-            const auto& left = rotations[slice];
-            const auto& right = rotations[(slice + 1) % slices];
-            for (const auto& pair : {std::pair{left, a}, std::pair{right, a},
-                                     std::pair{right, b}, std::pair{left, b}}) {
-                const glm::vec3 n = pair.first * normal;
-                const glm::vec3 v = pair.first * glm::vec3(pair.second, 0);
-                glNormal3f(n.x, n.y, n.z);
-                glVertex3f(v.x, v.y, v.z);
-            }
-        }
+        const Color surfaceColor =
+            band < 5 ? baseStone :
+            band < 10 ? trim :
+                        stone;
+
+        basinBand(
+            profile[band - 1],
+            profile[band],
+            rotations,
+            surfaceColor
+        );
     }
+
     glEnd();
 }
 
