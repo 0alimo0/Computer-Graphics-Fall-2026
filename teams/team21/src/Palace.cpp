@@ -182,6 +182,7 @@ void wingMasonry(float side, float bottom, float top, float lip, Color finish) {
 }
 
 constexpr float roofEave = 11.68f;
+constexpr int roofSeamCount = 7;
 constexpr Color zinc{0.44f, 0.48f, 0.52f};
 constexpr Color roofSeam{0.34f, 0.39f, 0.43f};
 
@@ -216,7 +217,7 @@ void wingRoofSection(float side, int inner, int outer, float ridge) {
             // Raised standing seams follow each roof slope from gutter to ridge.
             color(roofSeam);
             constexpr glm::vec3 offset{0, 0.084f, 0};
-            for (int panel = 0; panel < 7; ++panel) {
+            for (int panel = 0; panel < roofSeamCount; ++panel) {
                 const float t = (panel + 0.5f) / 7;
                 const float u = t + 0.10f / (b.x - a.x);
                 const auto p = glm::mix(lowA, lowB, t) + offset;
