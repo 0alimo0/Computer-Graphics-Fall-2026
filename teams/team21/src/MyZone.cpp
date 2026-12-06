@@ -39,8 +39,13 @@ void compileAppearanceLists(GLuint base, bool night) {
     for (GLuint i = 0; i < appearanceListCount; ++i) {
         const auto accent = static_cast<Accent>(i);
         glNewList(base + i, GL_COMPILE);
-        if (accent == Accent::ground) drawGardenGroundAccents(night);
-        else if (night) emission(warmWhite(accentStrength(accent)));
+
+        if (accent == Accent::ground) {
+            drawGardenGroundAccents(night);
+        } else if (night) {
+            emission(warmWhite(accentStrength(accent)));
+        }
+
         glEndList();
     }
 }
