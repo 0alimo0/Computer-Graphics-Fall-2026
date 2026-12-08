@@ -159,6 +159,15 @@ Adjacent rotated profiles form 14 × 24 quads. The surface closes at both axis e
 
 The [oblique aerial view](report/wings.png) shows the roof seams and the turn in each wing. The [dial close-up](report/dial.png) shows the Roman numerals and carved surround. The [courtyard day view](report/yard.png) shows the sundial and flower islands. The [courtyard night view](report/courtyard.png) shows the illuminated route through the square. The gate, overhead, and landmark views were captured with F12 from fixed camera poses. The overhead view was cropped and labeled after capture. The other views show details under day and night lighting.
 
+## Team contributions
+
+- **Amin Rezaeeyan** modeled the Sa’at Tower, municipal palace, and civic pavilions, developed the square’s lighting, and assembled the Phase 1 report and screenshots.
+- **Amirreza Daneshvar** refined the side paths, roof seams, and clock numeral spacing, reorganized the flower, tree, and fountain geometry, and updated the palace and garden collision bounds.
+
+## AI tools
+
+We used OpenAI Codex to interpret the project brief, assist with writing and refactoring the C++ and OpenGL modeling code, run CityLab verification and investigate draw performance, and help prepare the README.
+
 ## Sources
 
 - [Tabriz Municipality Palace, Contemporary Architecture of Iran](https://www.caoi.ir/en/projects/item/940) supplied the architectural reference and historical tower height. Its site plan helped establish the wing layout. The team’s overhead photo informed the planting and flag proportions.
