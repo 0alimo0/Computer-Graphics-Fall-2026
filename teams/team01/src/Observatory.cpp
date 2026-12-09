@@ -159,28 +159,26 @@ void domeVertex(float across, float along, float shell, float normalSign) {
 void drawDomePanel(float left, float right, int firstRow, int columns, bool shutter) {
     constexpr int rows = 24;
     constexpr float rowStep = pi / rows;
-    glBegin(GL_QUADS);
     for (int column = 0; column < columns; ++column) {
-        const float a = left + (right - left) * column / columns;
-        const float b = left + (right - left) * (column + 1) / columns;
+        const float a = left + (right-left)*column/columns;
+        const float b = left + (right-left)*(column+1)/columns;
         const float shade = column % 4 == 0 ? 0.09f : 0.0f;
-        for (int row = firstRow; row < rows; ++row) {
-            const float near = row * rowStep;
-            const float far = (row + 1) * rowStep;
-
-            glColor3f(0.87f - shade, 0.92f - shade, 0.96f - shade);
-            domeVertex(a, near, 1.0f, 1.0f);
-            domeVertex(b, near, 1.0f, 1.0f);
-            domeVertex(b, far, 1.0f, 1.0f);
-            domeVertex(a, far, 1.0f, 1.0f);
-
-            glColor3f(0.21f, 0.27f, 0.34f);
-            domeVertex(a, far, shellInner, -1.0f);
-            domeVertex(b, far, shellInner, -1.0f);
-            domeVertex(b, near, shellInner, -1.0f);
-            domeVertex(a, near, shellInner, -1.0f);
+        // Adjacent faces share their latitude edge on both skins.
+        glColor3f(.87f-shade,.92f-shade,.96f-shade);
+        glBegin(GL_QUAD_STRIP);
+        for (int row=firstRow;row<=rows;++row) {
+            domeVertex(a,row*rowStep,1,1);
+            domeVertex(b,row*rowStep,1,1);
         }
-
+        glEnd();
+        glColor3f(.21f,.27f,.34f);
+        glBegin(GL_QUAD_STRIP);
+        for (int row=firstRow;row<=rows;++row) {
+            domeVertex(b,row*rowStep,shellInner,-1);
+            domeVertex(a,row*rowStep,shellInner,-1);
+        }
+        glEnd();
+        glBegin(GL_QUADS);
         for (const float edge : {firstRow * rowStep, pi}) {
             // The rear shutter edge is shared with the adjacent panels.
             glColor3f(shutter && edge < pi ? 0.35f : 0.49f, 0.59f, 0.67f);
@@ -189,8 +187,9 @@ void drawDomePanel(float left, float right, int firstRow, int columns, bool shut
             domeVertex(b, edge, shellInner, 1.0f);
             domeVertex(a, edge, shellInner, 1.0f);
         }
+        glEnd();
     }
-    glEnd();
+
 }
 
 void drawSlitRail(float across, int slitRows) {

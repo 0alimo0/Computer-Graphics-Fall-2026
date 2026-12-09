@@ -244,13 +244,13 @@ void drawShrub(float x, float z) {
     glPushMatrix();
     glTranslatef(x, 0.43f, z);
     glColor3f(0.19f, 0.37f, 0.16f);
-    shapes::sphere(0.52f, 12, 7);
+    shapes::sphere(0.52f, 9, 5);
     glTranslatef(-0.30f, -0.12f, 0.13f);
     glColor3f(0.25f, 0.46f, 0.20f);
-    shapes::sphere(0.34f, 10, 6);
+    shapes::sphere(0.34f, 8, 4);
     glTranslatef(0.63f, 0.04f, -0.04f);
     glColor3f(0.29f, 0.49f, 0.21f);
-    shapes::sphere(0.39f, 10, 6);
+    shapes::sphere(0.39f, 8, 4);
     glPopMatrix();
 }
 
