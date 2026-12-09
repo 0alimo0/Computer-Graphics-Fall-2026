@@ -37,6 +37,7 @@ void drawRail(const Flight&);
 void drawFlight(const Flight&);
 void drawCourtInstrument(const PlotLayout&);
 void drawDust(const Flight&);
+constexpr int trackingPartCount = 5;
 void drawTrackingPart(int part);
 void drawTracking(float time, float shutter, GLuint cache);
 void drawTheaterShow(const Flight&);

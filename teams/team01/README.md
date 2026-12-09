@@ -123,13 +123,13 @@ Start at CU-1. From the bronze floor mark in the constellation court (eye at plo
 | Element | Action, timing and controls | Source |
 |---|---|---|
 | Observatory mount and barrel | Continuous 24 s tracking pass. Root heading −35° to +15°, child elevation axis tilts the tube 40° to 72° from vertical. The slit follows the mount. The objective traces an arc around the bearing. | Observatory.cpp, drawTracking |
-| Bronze ventilation flap on the dome rim | Press **V** while in the plot. The lower-edge pivot sweeps 58° in 2.5 s. A second press restarts easing from its current angle. | Flight::toggle / drawTracking |
+| Shutters, telescoping objective and hinged rim vent | Press **V** while in the plot. Opening begins on arrival. The six-second sequence first separates the leaves, then extends the objective sleeve by 9.4 local metres and raises the tube. Closing retracts the sleeve before either leaf crosses the aperture. The rim vent pivots 58° around its lower edge. A second press restarts easing from its current angle. | Flight::toggle / drawTracking |
 | Lobby aurora | Nineteen vanes lean ±5° about anchored feet, period 8 s, phase 2πi/18. The purple side and turquoise front read differently from the doorway and aisle. | PlanetariumDetails.h, drawAurora |
 | Optical projector and sky scan | Head aims before the scan (anticipation). The scan moves from left to right at 4–10 s. Stars brighten as it passes. Links grow at 10–15 s, hold until 20 s and fade by 24 s. | drawTheaterShow, Flight::tilt |
 | Instrument carrier | Asymmetric capsule follows the rear service rail at 2.4 m/s, nose aligned with the curve derivative. **B** shows the curve, control polygons and midpoint marker. | Flight.cpp and Exhibits.cpp |
 | Comet chamber | Right rear exhibit in the observatory gallery. A steady jet releases 128 finite-life grains from the nucleus. | Flight::spawn / drawDust |
 
-**F8** resets time, aperture, rail distance, guides, phase-one demonstrations and seeded particles. Animation advances in update using frame.dt. Static geometry and three rigid tracking assemblies are cached separately. The optical show is visual. The course SDK exposes no sound playback interface.
+**F8** resets time, aperture, rail distance, guides, phase-one demonstrations and seeded particles. Animation advances in update using frame.dt. Static geometry and five rigid tracking assemblies are cached separately. The optical show is visual. The course SDK exposes no sound playback interface.
 
 ### Mathematics and verification
 
@@ -137,7 +137,7 @@ All six rail segments have y=6.5 m. The cyclic stations in (x,z) are (−23,−4
 
 Segment zero has controls (−23,−46), (−23,−46⅓), (−20⅙,−46⅚), (−14,−47). At t=½ the first midpoint row is (−23,−46⅙), (−21 7/12,−46 7/12), (−17 1/12,−46 11/12). The second row is (−22 7/24,−46⅜), (−19⅓,−46¾). The last midpoint is **(−20.8125,6.5,−46.5625)** in 3D, marked by the gold sphere in guide mode. Uniform parameter steps on this first segment would change the derivative magnitude from 1 to about 18.51; on the second segment the same parameter interval covers much more ground. The implemented alternative accumulates 64 chord lengths per segment, looks up travelled metres with binary search, and interpolates the parameter. Total sampled length **92.52 m**, lap time approximately **38.55 s**.
 
-Both the flap and projector use E(u)=3u²−2u³ on [0,1]. E′(u)=6u−6u² vanishes at both ends. The projector angles are read at init from **assets/projector-tilt.txt** (seconds, degrees); edit an interior angle and relaunch without rebuilding. For the tracking hierarchy let k=(1−cos(2πt/24))/2. The barrel frame is **T(building) Ry(−35+50k) T(0,24.4,0) Rx(40+32k) S(1.28,1.32,1.28)**. The bearing is fixed to the rotating mount.
+Both the flap and projector use E(u)=3u²−2u³ on [0,1]. E′(u)=6u−6u² vanishes at both ends. The projector angles are read at init from **assets/projector-tilt.txt** (seconds, degrees); edit an interior angle and relaunch without rebuilding. For the tracking hierarchy let k=(1−cos(2πt/24))/2. The barrel frame is **T(building) Ry(−35+50k) T(0,24.4,0) Rx(40+32k) S(1.28,1.32,1.28)**. This formula describes the fully deployed state. During stowage the tube tilts to 73° and the mount returns to −35°. The bearing is fixed to the rotating mount.
 
 Particles use a seeded source. Initial velocity components in m/s are x in [0.34,0.72], y in [0.18,0.48], z=0.11 cos(random azimuth). Lifetime is 0.55–1.20 s. With a=(0.16,−0.58,0), each step uses p←p+vΔt+aΔt²/2 and v←v+aΔt. An illustrative grain starting at the origin with v=(0.5,0.3,0) reaches p=(0.0508,0.0271,0), v=(0.516,0.242,0) after 0.1 s, then p=(0.1032,0.0484,0), v=(0.532,0.184,0) after 0.2 s. Radius decreases from 0.019 to 0.007 m. Expired grains recycle in place, carrying unused frame time into the new lifetime.
 
@@ -146,3 +146,7 @@ Particles use a seeded source. Initial velocity components in m/s are x in [0.34
 [Gate](report/p2-gate.png) · [Early tracking](report/p2-tracking-a.png) · [Late tracking, same camera](report/p2-tracking-b.png) · [Rail guides](report/p2-track.png) · [Comet chamber](report/p2-dust.png) · [Court alignment](report/p2-court.png) · [Lobby aurora](report/p2-aurora.png) · [Ceiling show](report/p2-show.png).
 
 These images were generated using CityLab's screenshot path with a headless OpenGL context. The phase-one credit above describes the inherited work. Phase two was requested and art-directed by blep555; Codex implemented and tested this iteration. Design references: Griffith Observatory's Gottlieb Transit Corridor (an instrument at architectural scale) and Rice University's Twilight Epiphany (framing and colour). The scene contains original procedural geometry.
+
+### Opening the observatory
+
+[Closed](report/shutter-closed.png) · [Aperture opening](report/shutter-opening.png) · [Tracking](report/shutter-observing.png). All three captures use the same camera. F8 restarts the opening sequence. V reverses the requested state from any point in the transition. Each formed leaf travels 4.55 m. The objective starts extending only after the leaves reach their outer stops.

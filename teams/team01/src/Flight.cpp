@@ -53,7 +53,8 @@ static void advance(Dust& p, float dt) {
     p.age += dt;
 }
 void Flight::reset() {
-    time = shutter = from = target = elapsed = distance = 0;
+    time = shutter = from = elapsed = distance = 0;
+    target = 58.f;  // Begin the first observing pass on arrival.
     guides = false;
     rng.seed(1701);
     for (size_t i = 0; i < dust.size(); ++i) {
@@ -69,7 +70,7 @@ void Flight::toggle() {
 void Flight::update(float dt) {
     time = std::fmod(time + dt, 24.f);
     elapsed += dt;
-    shutter = glm::mix(from, target, eased(elapsed / 2.5f));
+    shutter = glm::mix(from, target, eased(elapsed / 6.f));
     distance = std::fmod(distance + 2.4f * dt, lengths.back());
     for (auto& p : dust) {
         float left = dt;

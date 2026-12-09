@@ -1,4 +1,5 @@
 #include "Plot.h"
+#include "Flight.h"
 #include "CampusGeometry.h"
 
 #include <cmath>
@@ -255,15 +256,35 @@ void drawTelescopeMount() {
     }
 }
 
+// One formed shutter leaf, reused on the opposite side of the slit.
+void drawShutterLeaf() {
+    constexpr int ribs = 12;
+    constexpr float end = 17.f*pi/24.f;
+    glBegin(GL_QUADS);
+    for(int i=0;i<ribs;++i) {
+        const float a=end*i/ribs, b=end*(i+1)/ribs;
+        glColor3f(.71f,.81f,.86f);
+        domeVertex(0,a,1.04f,1); domeVertex(.32f,a,1.04f,1);
+        domeVertex(.32f,b,1.04f,1); domeVertex(0,b,1.04f,1);
+        glColor3f(.16f,.23f,.29f);
+        domeVertex(0,b,1.017f,-1); domeVertex(.32f,b,1.017f,-1);
+        domeVertex(.32f,a,1.017f,-1); domeVertex(0,a,1.017f,-1);
+        mesh::tint(mesh::bronze);
+        domeVertex(0,a,1.017f,1); domeVertex(0,a,1.045f,1);
+        domeVertex(0,b,1.045f,1); domeVertex(0,b,1.017f,1);
+    }
+    glEnd();
+}
+
 void drawOpticalTube() {
     // The tube's local +y axis points toward the objective lens.
     glColor3f(0.87f, 0.86f, 0.79f);
     glPushMatrix();
     glTranslatef(0.0f, -5.6f, 0.0f);
-    shapes::cylinder(1.84f, 17.5f, 28);
+    shapes::cylinder(1.84f, 8.20f, 28);
     glPopMatrix();
 
-    for (const float position : {-5.9f, -2.4f, 1.7f, 8.5f, 11.3f}) {
+    for (const float position : {-5.9f, -2.4f, 1.7f}) {
         glPushMatrix();
         glTranslatef(0.0f, position, 0.0f);
         glColor3f(0.22f, 0.30f, 0.41f);
@@ -282,6 +303,14 @@ void drawOpticalTube() {
     shapes::cylinder(1.06f, 0.32f, 28);
     glPopMatrix();
 
+}
+
+void drawObjectiveSleeve() {
+    glColor3f(.66f,.74f,.79f);
+    glPushMatrix();
+    glTranslatef(0,2.4f,0);
+    shapes::cylinder(1.55f,9.45f,24,false);
+    glPopMatrix();
     glPushMatrix();
     glTranslatef(0.0f, 11.82f, 0.0f);
     glColor3f(0.19f, 0.26f, 0.36f);
@@ -325,24 +354,41 @@ void drawTrackingPart(int part) {
     if(part==0) drawDome();
     if(part==1) drawTelescopeMount();
     if(part==2) drawOpticalTube();
+    if(part==3) drawShutterLeaf();
+    if(part==4) drawObjectiveSleeve();
 }
 
 void drawTracking(float time,float shutter,GLuint cache) {
     const float sweep=.5f-.5f*std::cos(time*2*pi/24);
     // The dome slit and the telescope use the same heading.
     glPushMatrix();
-    glRotatef(-35.0f+50*sweep, 0.0f, 1.0f, 0.0f);
+    const float opening=shutter/58.f;
+    const float deployed=eased((opening-.55f)/.45f);
+    glRotatef(-35.0f+50*sweep*deployed, 0.0f, 1.0f, 0.0f);
     auto part=[&](int i) {
         if(cache) glCallList(cache+i);
         else drawTrackingPart(i);
     };
     part(0);
+    const float doorTravel=4.55f*eased(opening/.55f);
+    for(float side : {-1.f,1.f}) {
+        glPushMatrix();
+        glTranslatef(side*doorTravel,domeBase,0);
+        // Reflection across x; preserve the winding used by face culling.
+        glPushAttrib(GL_POLYGON_BIT);
+        if(side<0) {glScalef(-1,1,1); glFrontFace(GL_CW);}
+        part(3);
+        glPopAttrib();
+        glPopMatrix();
+    }
     part(1);
     glPushMatrix();
     glTranslatef(0,telescopePivotY,0);
-    glRotatef(40+32*sweep,1,0,0);
+    glRotatef(glm::mix(73.f,40+32*sweep,deployed),1,0,0);
     glScalef(1.28f,1.32f,1.28f);
     part(2);
+    glTranslatef(0,-9.4f*(1-deployed),0);
+    part(4);
     glPopMatrix();
     // Outer vent above the rim, hinged along the bottom edge.
     glTranslatef(6.7f,domeBase+.4f,11.9f);

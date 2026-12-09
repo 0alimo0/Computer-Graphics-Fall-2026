@@ -28,7 +28,7 @@ void drawCampus(const PlotLayout& layout,const Flight& flight) {
 class ObservatoryZone : public citylab::Zone {
 public:
     ~ObservatoryZone() override {
-        if (trackingLists_) glDeleteLists(trackingLists_,3);
+        if (trackingLists_) glDeleteLists(trackingLists_,trackingPartCount);
         if (staticCampus_ != 0) glDeleteLists(staticCampus_, 1);
     }
 
@@ -39,9 +39,9 @@ public:
         addCampusColliders(ctx, layout);
         addObservatoryColliders(ctx, layout);
         addPlanetariumColliders(ctx, layout);
-        trackingLists_ = glGenLists(3);
+        trackingLists_ = glGenLists(trackingPartCount);
         if(trackingLists_) {
-            for(int i=0;i<3;++i) {
+            for(int i=0;i<trackingPartCount;++i) {
                 glNewList(trackingLists_+i,GL_COMPILE);
                 drawTrackingPart(i);
                 glEndList();
