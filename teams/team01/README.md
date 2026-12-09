@@ -139,7 +139,7 @@ Segment zero has controls (−23,−46), (−23,−46⅓), (−20⅙,−46⅚), 
 
 Both the flap and projector use E(u)=3u²−2u³ on [0,1]. E′(u)=6u−6u² vanishes at both ends. The projector angles are read at init from **assets/projector-tilt.txt** (seconds, degrees); edit an interior angle and relaunch without rebuilding. For the tracking hierarchy let k=(1−cos(2πt/24))/2. The barrel frame is **T(building) Ry(−35+50k) T(0,24.4,0) Rx(40+32k) S(1.28,1.32,1.28)**. This formula describes the fully deployed state. During stowage the tube tilts to 73° and the mount returns to −35°. The bearing is fixed to the rotating mount.
 
-Particles use a seeded source. Initial velocity components in m/s are x in [0.34,0.72], y in [0.18,0.48], z=0.11 cos(random azimuth). Lifetime is 0.55–1.20 s. With a=(0.16,−0.58,0), each step uses p←p+vΔt+aΔt²/2 and v←v+aΔt. An illustrative grain starting at the origin with v=(0.5,0.3,0) reaches p=(0.0508,0.0271,0), v=(0.516,0.242,0) after 0.1 s, then p=(0.1032,0.0484,0), v=(0.532,0.184,0) after 0.2 s. Radius decreases from 0.019 to 0.007 m. Expired grains recycle in place, carrying unused frame time into the new lifetime.
+Particles use a seeded source. Initial velocity components in m/s are x in [0.34,0.72], y in [0.18,0.48], z=0.11 cos(random azimuth). Lifetime is 0.55–1.20 s. With a=(0.16,−0.58,0), each step uses explicit Euler p←p+vΔt (old velocity) and v←v+aΔt. An illustrative grain starting at the origin with v=(0.5,0.3,0) reaches p=(0.0500,0.0300,0), v=(0.516,0.242,0) after 0.1 s, then p=(0.1016,0.0542,0), v=(0.532,0.184,0) after 0.2 s. Radius decreases from 0.019 to 0.007 m. Expired grains recycle in place, carrying unused frame time into the new lifetime.
 
 ### Views and authorship
 
@@ -154,3 +154,20 @@ These images were generated using CityLab's screenshot path with a headless Open
 ### Visitor details · viewing the Northern Cross
 
 Follow the eye inlaid in the court floor. Stand over its pupil, facing the opening between the two brass brackets; step sideways to break the alignment. The viewing mark and side view were inspired by the Exploratorium's *Size and Distance* exhibit. In the theater, amber strips mark the aisle edges. Each detected star briefly blooms; the wing strokes then follow the dome curvature, staying visible from an oblique seat. The rigid optical head is compiled once and rotated at runtime. Three new captures show the [floor mark](report/p3-medallion.png), [alignment](report/p3-sight.png) and [completed projection](report/p3-wings.png).
+
+## Phase 2 · delivery checklist
+
+| PDF Table 1 item | Implemented measurement | File and entry point |
+|---|---|---|
+| Moving elements | Tracking mount and barrel, retracting shutters, hinged vent, aurora, projector head, capsule and dust chamber, spread across the entrance sightline, lobby, theater, rear rail and gallery. Repeated vanes count once. | MyZone.cpp, ObservatoryZone::draw |
+| Moving hierarchy | Rotating observer frame → elevation bearing → extending objective. Over a fully deployed 24 s pass the first two axes sweep 50° and 32° simultaneously. | Observatory.cpp, drawTracking |
+| Easing | V reverses the six-second shutter sequence. The 58° flap rotates about its lower edge. The projector interpolates its timed poses over intervals of at least four seconds. | Flight.cpp, toggle / update / tilt |
+| Bézier | Six cubic pieces, six C1 seams, 92.52 m, derivative-oriented carriage. B toggles the curve, handles and midpoint. | Flight.cpp, Cubic::point / tangent; Exhibits.cpp, drawFlight |
+| Particles | 128 recycled grains, explicit Euler using frame.dt, downward gravity and a sideways air jet, random launch velocity and lifetime, shrinking radius and evolving colour. | Flight.cpp, spawn / advance; Exhibits.cpp, drawDust |
+| Continuity and reset | Uses the phase-one buildings, walks and seating. F8 resets time, aperture, rail, marker toggles and seeded emission. | MyZone.cpp, reset; Flight.cpp, reset |
+
+**Actual F12 evidence.** The verification driver sent F12 to CityLab's normal input handler in a headless OpenGL context. [Gate at eye height](report/f12-gate.png), [tracking at 7 s](report/f12-mount1.png), [tracking at 12 s](report/f12-mount2.png), [complete Bézier route and handles](report/f12-rail.png), [gold B(0.5) marker](report/f12-guides.png), [comet particles](report/f12-dust.png).
+
+**Hierarchy during deployment.** Let h be the flap angle divided by 58 and d=E(clamp((h−0.55)/0.45,0,1)). The building translates to its plot position. Its rotating frame applies Ry(−35+50kd). The bearing translates to (0,24.4,0) and applies Rx(73+(40+32k−73)d); the barrel inherits that transformation. Its objective slides along local y by −9.4(1−d) before full extension. The shutters share the root heading and travel oppositely along x by 4.55 E(clamp(h/0.55,0,1)). This ordering keeps the lens retracted until the opening is clear. The projector aims before scanning; stars brighten in scan order and the wing strokes then grow. These two pairs demonstrate coordination. The telescope objective follows an arc, while the projector gives the viewer anticipation.
+
+**Bonus verification.** The 19 aurora vanes use different phases (the first and last meet after a full wave). Over one 38.55 s lap, sampling both algorithms at the same 1,800 equal time intervals gave chord speeds of 0.156–5.098 m/s for uniform parameter increments and 2.359–2.439 m/s with the arc-length lookup (target 2.4 m/s). All six derivative seams were tested, including closure. The file-based animation was independently initialized with the 10-second test key changed from 48° to 27°; the evaluated pose changed to 27° using the same binary. The delivered key remains 48°. Reversing the vent mid-travel produced no positional jump. Reset restored all initial particle positions exactly.

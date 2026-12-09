@@ -4,6 +4,12 @@
 #include <fstream>
 
 namespace team01 {
+namespace {
+constexpr float showSeconds = 24.f;
+constexpr float ventOpenDegrees = 58.f;
+constexpr float openingSeconds = 6.f;
+constexpr float carrierMetresPerSecond = 2.4f;
+}  // namespace
 float eased(float u) {
     u = std::clamp(u, 0.0f, 1.0f);
     return u * u * (3 - 2 * u);
@@ -48,13 +54,13 @@ Dust Flight::spawn() {
 }
 static void advance(Dust& p, float dt) {
     const glm::vec3 acceleration{.16f, -.58f, 0};  // air jet and gravity
-    p.position += p.velocity * dt + .5f * acceleration * dt * dt;
+    p.position += p.velocity * dt;
     p.velocity += acceleration * dt;
     p.age += dt;
 }
 void Flight::reset() {
     time = shutter = from = elapsed = distance = 0;
-    target = 58.f;  // Begin the first observing pass on arrival.
+    target = ventOpenDegrees;  // Begin the first observing pass on arrival.
     guides = false;
     rng.seed(1701);
     for (size_t i = 0; i < dust.size(); ++i) {
@@ -64,14 +70,14 @@ void Flight::reset() {
 }
 void Flight::toggle() {
     from = shutter;
-    target = target == 0 ? 58.f : 0.f;
+    target = target == 0 ? ventOpenDegrees : 0.f;
     elapsed = 0;
 }
 void Flight::update(float dt) {
-    time = std::fmod(time + dt, 24.f);
+    time = std::fmod(time + dt, showSeconds);
     elapsed += dt;
-    shutter = glm::mix(from, target, eased(elapsed / 6.f));
-    distance = std::fmod(distance + 2.4f * dt, lengths.back());
+    shutter = glm::mix(from, target, eased(elapsed / openingSeconds));
+    distance = std::fmod(distance + carrierMetresPerSecond * dt, lengths.back());
     for (auto& p : dust) {
         float left = dt;
         while (left >= p.life - p.age) {
