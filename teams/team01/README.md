@@ -150,3 +150,7 @@ These images were generated using CityLab's screenshot path with a headless Open
 ### Opening the observatory
 
 [Closed](report/shutter-closed.png) · [Aperture opening](report/shutter-opening.png) · [Tracking](report/shutter-observing.png). All three captures use the same camera. F8 restarts the opening sequence. V reverses the requested state from any point in the transition. Each formed leaf travels 4.55 m. The objective starts extending only after the leaves reach their outer stops.
+
+### Visitor details · viewing the Northern Cross
+
+Follow the eye inlaid in the court floor. Stand over its pupil, facing the opening between the two brass brackets; step sideways to break the alignment. The viewing mark and side view were inspired by the Exploratorium's *Size and Distance* exhibit. In the theater, amber strips mark the aisle edges. Each detected star briefly blooms; the wing strokes then follow the dome curvature, staying visible from an oblique seat. The rigid optical head is compiled once and rotated at runtime. Three new captures show the [floor mark](report/p3-medallion.png), [alignment](report/p3-sight.png) and [completed projection](report/p3-wings.png).

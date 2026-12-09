@@ -18,8 +18,25 @@ void markers(glm::vec3 p, float radius) {
 void drawCourtInstrument(const PlotLayout& p) {
     glPushMatrix();
     glTranslatef(p.courtX, 0, p.courtZ + 4.4f);
+    // A flush eye-shaped medallion identifies the intended viewpoint.
+    tint(navy);
+    disk(0, .135f, 0, .48f, 32);
     tint(bronze);
-    ring(.32f, .35f, .13f, 24);
+    ring(.44f, .48f, .14f, 32);
+    for (float side : {-1.f, 1.f}) {
+        for (int segment = 0; segment < 10; ++segment) {
+            float a = segment / 10.f, b = (segment + 1) / 10.f;
+            stroke(.62f*(a-.5f), side*.12f*std::sin(pi*a),
+                   .62f*(b-.5f), side*.12f*std::sin(pi*b), .145f, .023f);
+        }
+        // Open sight with two gilt corner brackets; keep the middle walkable.
+        const float x = side*.73f;
+        tint(bronze);
+        box(x, .92f, -1.65f, .035f, 1.60f, .035f);
+        box(x-side*.078f, 1.72f, -1.65f, .19f, .042f, .042f);
+    }
+    tint(teal);
+    disk(0,.15f,0,.084f,16);
     const auto& swan = constellations.back();
     for (int i = 0; i < swan.count; ++i) {
         float depth = 3.0f + .56f * i;

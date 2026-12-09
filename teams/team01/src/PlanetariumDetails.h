@@ -20,18 +20,7 @@ inline void drawLens() {
     citylab::shapes::disk(0.13f, 10);
 }
 
-inline void drawProjector(float tilt) {
-    glPushMatrix();
-    glTranslatef(0.0f, stageHeight, projectorZ);
-    tint(limestone);
-    citylab::shapes::cylinder(0.64f, 0.13f, 20);
-    tint(navy);
-    box(0.0f, 0.45f, 0.0f, 0.68f, 0.64f, 0.55f);
-    tint(bronze);
-    box(0.0f, 0.78f, 0.0f, 0.90f, 0.10f, 0.74f);
-    glPushMatrix();
-    glTranslatef(0.0f, 1.24f, 0.0f);
-    glRotatef(tilt, 1.0f, 0.0f, 0.0f);
+inline void drawOpticalHead() {
     tint(navy);
     citylab::shapes::sphere(0.48f, 12, 8);
     for (int i = 0; i < 6; ++i) {
@@ -46,6 +35,22 @@ inline void drawProjector(float tilt) {
     glTranslatef(0.0f, 0.42f, 0.0f);
     drawLens();
     glPopMatrix();
+}
+
+inline void drawProjector(float tilt, GLuint head) {
+    glPushMatrix();
+    glTranslatef(0.0f, stageHeight, projectorZ);
+    tint(limestone);
+    citylab::shapes::cylinder(0.64f, 0.13f, 20);
+    tint(navy);
+    box(0.0f, 0.45f, 0.0f, 0.68f, 0.64f, 0.55f);
+    tint(bronze);
+    box(0.0f, 0.78f, 0.0f, 0.90f, 0.10f, 0.74f);
+    glPushMatrix();
+    glTranslatef(0.0f, 1.24f, 0.0f);
+    glRotatef(tilt, 1.0f, 0.0f, 0.0f);
+    if (head) glCallList(head);
+    else drawOpticalHead();
     glPopMatrix();
     glPopMatrix();
 }

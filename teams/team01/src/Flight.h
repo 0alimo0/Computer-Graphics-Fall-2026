@@ -40,5 +40,5 @@ void drawDust(const Flight&);
 constexpr int trackingPartCount = 5;
 void drawTrackingPart(int part);
 void drawTracking(float time, float shutter, GLuint cache);
-void drawTheaterShow(const Flight&);
+void drawTheaterShow(const Flight&, GLuint head);
 }  // namespace team01

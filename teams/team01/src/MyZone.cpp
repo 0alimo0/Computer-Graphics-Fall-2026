@@ -1,5 +1,6 @@
 #include "Plot.h"
 #include "Flight.h"
+#include "PlanetariumDetails.h"
 
 #include <optional>
 
@@ -28,6 +29,7 @@ void drawCampus(const PlotLayout& layout,const Flight& flight) {
 class ObservatoryZone : public citylab::Zone {
 public:
     ~ObservatoryZone() override {
+        if (head_) glDeleteLists(head_,1);
         if (trackingLists_) glDeleteLists(trackingLists_,trackingPartCount);
         if (staticCampus_ != 0) glDeleteLists(staticCampus_, 1);
     }
@@ -47,6 +49,12 @@ public:
                 glEndList();
             }
         }
+        head_ = glGenLists(1);
+        if (head_) {
+            glNewList(head_, GL_COMPILE);
+            planetarium_detail::drawOpticalHead();
+            glEndList();
+        }
         staticCampus_ = glGenLists(1);
         if (staticCampus_ != 0) {
             glNewList(staticCampus_, GL_COMPILE);
@@ -62,7 +70,7 @@ public:
 
         glPushMatrix();
         glTranslatef(layout.planetariumX, 0.0f, layout.planetariumZ);
-        drawTheaterShow(flight_);
+        drawTheaterShow(flight_,head_);
         drawPlanetariumShade(transformDemo_);
         glPopMatrix();
         glPushMatrix();
@@ -86,6 +94,7 @@ public:
 
 private:
     GLuint trackingLists_=0;
+    GLuint head_=0;
     Flight flight_;
     GLuint staticCampus_ = 0;
     TransformDemo transformDemo_;
