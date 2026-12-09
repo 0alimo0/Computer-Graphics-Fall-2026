@@ -20,7 +20,7 @@ inline void drawLens() {
     citylab::shapes::disk(0.13f, 10);
 }
 
-inline void drawProjector() {
+inline void drawProjector(float tilt) {
     glPushMatrix();
     glTranslatef(0.0f, stageHeight, projectorZ);
     tint(limestone);
@@ -31,7 +31,7 @@ inline void drawProjector() {
     box(0.0f, 0.78f, 0.0f, 0.90f, 0.10f, 0.74f);
     glPushMatrix();
     glTranslatef(0.0f, 1.24f, 0.0f);
-    glRotatef(12.0f, 1.0f, 0.0f, 0.0f);
+    glRotatef(tilt, 1.0f, 0.0f, 0.0f);
     tint(navy);
     citylab::shapes::sphere(0.48f, 12, 8);
     for (int i = 0; i < 6; ++i) {
@@ -104,27 +104,28 @@ inline void drawEntranceSign(float front) {
     glPopMatrix();
 }
 
-// Small orbital model on the existing lobby exhibit counter.
-inline void drawOrbitExhibit() {
+// Two differently coloured faces reveal the viewing angle at the threshold.
+inline void drawAurora(float time) {
     glPushMatrix();
-    glTranslatef(4.65f, 1.38f, 12.02f);
-    tint(bronze);
-    citylab::shapes::cylinder(0.26f, 0.12f, 16);
+    glTranslatef(4.65f,1.38f,12.02f);
+    glRotatef(-32,0,1,0);
     tint(navy);
-    citylab::shapes::cylinder(0.055f, 0.48f, 10);
-    glTranslatef(0.0f, 0.54f, 0.0f);
-    glColor3f(0.94f, 0.63f, 0.24f);
-    citylab::shapes::sphere(0.18f, 10, 6);
-    for (int i = 0; i < 3; ++i) {
+    box(0,.055f,0,1.86f,.11f,.34f);
+    for(int i=0;i<19;++i) {
+        float u=i/18.f, phase=2*pi*u;
+        float foot=.42f+.21f*std::sin(phase-.4f);
+        float h=.55f+.95f*std::sin(pi*u)+.31f*std::sin(phase+.55f);
         glPushMatrix();
-        glRotatef(18.0f + i * 19.0f, 1.0f, 0.0f, 0.0f);
-        glRotatef(45.0f + i * 115.0f, 0.0f, 1.0f, 0.0f);
-        const float radius = 0.30f + 0.12f * i;
+        glTranslatef((u-.5f)*1.74f,0,.105f*std::sin(phase));
         tint(bronze);
-        citylab::shapes::torus(radius, 0.012f, 16, 4);
-        glTranslatef(radius, 0.0f, 0.0f);
-        tint(i == 1 ? teal : limestone);
-        citylab::shapes::sphere(0.065f + i * 0.012f, 8, 5);
+        box(0,(foot+.11f)/2,0,.018f,foot-.11f,.018f);
+        glTranslatef(0,foot,0);
+        glRotatef(5*std::sin(2*pi*time/8+phase),0,0,1);
+        glRotatef(28*std::cos(phase),0,1,0);
+        glColor3f(.22f,.72f,.68f);
+        box(0,h/2,0,.070f,h,.072f);
+        glColor3f(.58f,.39f,.72f);
+        box(-.035f,h/2,0,.005f,h,.071f);
         glPopMatrix();
     }
     glPopMatrix();

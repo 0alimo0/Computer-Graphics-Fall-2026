@@ -1,6 +1,7 @@
 #include "CampusGeometry.h"
 #include "Constellations.h"
 #include "Plot.h"
+#include "Flight.h"
 #include "PlanetariumDetails.h"
 
 namespace team01 {
@@ -242,7 +243,7 @@ void drawStarCeiling() {
                         0.025f + 0.013f * (star % 5));
     }
 
-    for (std::size_t group = 0; group < constellations.size(); ++group) {
+    for (std::size_t group = 0; group + 1 < constellations.size(); ++group) {
         const auto& pattern = constellations[group];
         const auto position = [&](int star) { return centers[group] + 2.45f * pattern.stars[star]; };
         glColor3f(0.29f, 0.51f, 0.68f);
@@ -309,14 +310,56 @@ void drawPlanetarium() {
     ring(13.18f, 13.28f, domeSpring - 0.09f);
     drawDome();
     drawTheater();
-    planetarium_detail::drawProjector();
+
     planetarium_detail::drawAcousticRing();
     drawStarCeiling();
     glPopMatrix();
     drawLobbyShell();
     drawLobby();
     planetarium_detail::drawEntranceSign(lobbyFront);
-    planetarium_detail::drawOrbitExhibit();
+}
+
+void drawTheaterShow(const Flight& f) {
+    planetarium_detail::drawAurora(f.time);
+    glPushMatrix();
+    glTranslatef(0,0,theaterZ);
+    planetarium_detail::drawProjector(f.tilt());
+    const auto& swan=constellations.back();
+    auto position=[&](int i){ return glm::vec2{4.3f,4.35f}+2.45f*swan.stars[i]; };
+    glPushAttrib(GL_LIGHTING_BIT);
+    glDisable(GL_LIGHTING);
+    float fade=1-eased((f.time-20)/4);
+    for(int i=0;i<swan.count;++i) {
+        auto p=position(i);
+        float onset=4+3*(1+swan.stars[i].x);
+        float light=fade*eased((f.time-onset)/.65f);
+        glColor3f(.18f+.8f*light,.24f+.65f*light,.32f+.55f*light);
+        drawCeilingStar(p.x,p.y,.055f+.09f*light);
+    }
+    glBegin(GL_LINES);
+    glColor3f(.62f*fade,.74f*fade,.84f*fade);
+    for(int i=0;i<swan.linkCount && f.time<23.9f;++i) {
+        float fraction=eased((f.time-10-i*.55f)/1.4f);
+        if(fraction<=0) continue;
+        auto a=position(swan.links[i].x);
+        auto b=glm::mix(a,position(swan.links[i].y),fraction);
+        glVertex3f(a.x,skyY(a.x,a.y)-.06f,a.y);
+        glVertex3f(b.x,skyY(b.x,b.y)-.06f,b.y);
+    }
+    glEnd();
+    if(f.time>=4 && f.time<=10) {
+        float x=4.3f+2.45f*((f.time-4)/3-1);
+        float strength=eased((f.time-4)/.4f)*eased((10-f.time)/.4f);
+        glColor3f(.16f*strength,.65f*strength,.70f*strength);
+        glBegin(GL_LINE_STRIP);
+        for(int i=0;i<=12;++i) {
+            float z=1.6f+i*.45f;
+            glVertex3f(x,skyY(x,z)-.06f,z);
+        }
+        glEnd();
+    }
+    glPopAttrib();
+    glPopMatrix();
 }
 
 void drawPlanetariumShade(const TransformDemo& demo) { drawShade(demo); }

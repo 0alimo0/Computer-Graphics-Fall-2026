@@ -131,7 +131,7 @@ void drawGallery() {
             shapes::sphere(0.39f, 14, 8);
             mesh::tint(mesh::bronze);
             shapes::torus(0.58f, 0.033f, 18, 5);
-        } else {
+        } else if (i == 2) {
             mesh::tint(mesh::bronze);
             shapes::cylinder(0.20f, 0.51f, 12);
             mesh::tint(mesh::teal);
@@ -301,16 +301,6 @@ void drawOpticalTube() {
     glPopMatrix();
 }
 
-void drawTelescope() {
-    glPushMatrix();
-    drawTelescopeMount();
-    glTranslatef(0.0f, telescopePivotY, 0.0f);
-    glRotatef(53.0f, 1.0f, 0.0f, 0.0f);
-    glScalef(1.28f, 1.32f, 1.28f);
-    drawOpticalTube();
-    glPopMatrix();
-}
-
 }  // namespace
 
 void addObservatoryColliders(citylab::Context& ctx, const PlotLayout& layout) {
@@ -329,11 +319,37 @@ void addObservatoryColliders(citylab::Context& ctx, const PlotLayout& layout) {
 void drawObservatory() {
     drawBuilding();
     drawGallery();
+}
+
+void drawTrackingPart(int part) {
+    if(part==0) drawDome();
+    if(part==1) drawTelescopeMount();
+    if(part==2) drawOpticalTube();
+}
+
+void drawTracking(float time,float shutter,GLuint cache) {
+    const float sweep=.5f-.5f*std::cos(time*2*pi/24);
     // The dome slit and the telescope use the same heading.
     glPushMatrix();
-    glRotatef(-35.0f, 0.0f, 1.0f, 0.0f);
-    drawDome();
-    drawTelescope();
+    glRotatef(-35.0f+50*sweep, 0.0f, 1.0f, 0.0f);
+    auto part=[&](int i) {
+        if(cache) glCallList(cache+i);
+        else drawTrackingPart(i);
+    };
+    part(0);
+    part(1);
+    glPushMatrix();
+    glTranslatef(0,telescopePivotY,0);
+    glRotatef(40+32*sweep,1,0,0);
+    glScalef(1.28f,1.32f,1.28f);
+    part(2);
+    glPopMatrix();
+    // Outer vent above the rim, hinged along the bottom edge.
+    glTranslatef(6.7f,domeBase+.4f,11.9f);
+    glRotatef(30,0,1,0);
+    glRotatef(shutter,1,0,0);
+    mesh::tint(mesh::bronze);
+    boxAt(0,.65f,0,2.1f,1.3f,.11f);
     glPopMatrix();
 }
 
