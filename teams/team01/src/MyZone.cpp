@@ -29,6 +29,7 @@ void drawCampus(const PlotLayout& layout,const Flight& flight) {
 class ObservatoryZone : public citylab::Zone {
 public:
     ~ObservatoryZone() override {
+        if (interior_) glDeleteLists(interior_, 1);
         if (head_) glDeleteLists(head_,1);
         if (trackingLists_) glDeleteLists(trackingLists_,trackingPartCount);
         if (staticCampus_ != 0) glDeleteLists(staticCampus_, 1);
@@ -49,6 +50,12 @@ public:
                 glEndList();
             }
         }
+        interior_ = glGenLists(1);
+        if (interior_) {
+            glNewList(interior_, GL_COMPILE);
+            drawTheaterInterior();
+            glEndList();
+        }
         head_ = glGenLists(1);
         if (head_) {
             glNewList(head_, GL_COMPILE);
@@ -63,14 +70,19 @@ public:
         }
     }
 
-    void draw(const citylab::Context&) const override {
+    void draw(const citylab::Context& ctx) const override {
         const auto& layout = *layout_;
         if (staticCampus_ != 0) glCallList(staticCampus_);
         else drawCampus(layout,flight_);
 
         glPushMatrix();
         glTranslatef(layout.planetariumX, 0.0f, layout.planetariumZ);
-        drawTheaterShow(flight_,head_);
+        const glm::vec3 origin{layout.planetariumX, 0, layout.planetariumZ};
+        if (canSeePlanetariumInterior(ctx.frame().cameraPosition - origin)) {
+            if (interior_) glCallList(interior_);
+            else drawTheaterInterior();
+            drawTheaterShow(flight_, head_);
+        }
         drawPlanetariumShade(transformDemo_);
         glPopMatrix();
         glPushMatrix();
@@ -94,6 +106,7 @@ public:
 
 private:
     GLuint trackingLists_=0;
+    GLuint interior_ = 0;
     GLuint head_=0;
     Flight flight_;
     GLuint staticCampus_ = 0;

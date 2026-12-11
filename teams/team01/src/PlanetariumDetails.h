@@ -113,7 +113,6 @@ inline void drawEntranceSign(float front) {
 inline void drawAurora(float time) {
     glPushMatrix();
     glTranslatef(4.65f,1.38f,12.02f);
-    glRotatef(-32,0,1,0);
     tint(navy);
     box(0,.055f,0,1.86f,.11f,.34f);
     for(int i=0;i<19;++i) {
@@ -126,11 +125,34 @@ inline void drawAurora(float time) {
         box(0,(foot+.11f)/2,0,.018f,foot-.11f,.018f);
         glTranslatef(0,foot,0);
         glRotatef(5*std::sin(2*pi*time/8+phase),0,0,1);
-        glRotatef(28*std::cos(phase),0,1,0);
-        glColor3f(.22f,.72f,.68f);
-        box(0,h/2,0,.070f,h,.072f);
-        glColor3f(.58f,.39f,.72f);
-        box(-.035f,h/2,0,.005f,h,.071f);
+        glRotatef(-20 + 28*std::cos(phase),0,1,0);
+        // A folded ribbon has two differently coloured faces and a tapered
+        // crown. A wave of pale tips travels over the nineteen brass feet.
+        const float gleam = .5f + .5f * std::cos(2*pi*time/8 + phase);
+        const float tip = .025f * std::sin(phase);
+        glPushAttrib(GL_LIGHTING_BIT);
+        glDisable(GL_LIGHTING);
+        glBegin(GL_TRIANGLES);
+        glNormal3f(-.5f, 0, .86f);
+        glColor3f(.38f, .22f, .54f);
+        glVertex3f(-.044f, 0, 0);
+        glColor3f(.46f, .36f, .69f);
+        glVertex3f(0, 0, .028f);
+        glColor3f(.55f + .24f*gleam, .48f + .30f*gleam, .85f);
+        glVertex3f(tip, h, 0);
+        glNormal3f(.5f, 0, .86f);
+        glColor3f(.13f, .51f, .53f);
+        glVertex3f(0, 0, .028f);
+        glVertex3f(.044f, 0, 0);
+        glColor3f(.48f + .35f*gleam, .83f + .14f*gleam, .82f);
+        glVertex3f(tip, h, 0);
+        glNormal3f(0, 0, -1);
+        glColor3f(.25f, .52f, .60f);
+        glVertex3f(.044f, 0, 0);
+        glVertex3f(-.044f, 0, 0);
+        glVertex3f(tip, h, 0);
+        glEnd();
+        glPopAttrib();
         glPopMatrix();
     }
     glPopMatrix();

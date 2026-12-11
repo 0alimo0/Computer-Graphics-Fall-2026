@@ -315,14 +315,26 @@ void drawPlanetarium() {
     tint(bronze);
     ring(13.18f, 13.28f, domeSpring - 0.09f);
     drawDome();
-    drawTheater();
-
-    planetarium_detail::drawAcousticRing();
-    drawStarCeiling();
     glPopMatrix();
     drawLobbyShell();
     drawLobby();
     planetarium_detail::drawEntranceSign(lobbyFront);
+}
+
+// The lobby is the only opening. Once behind its facade, an eye outside
+// this padded building envelope can only see the opaque sides or back.
+bool canSeePlanetariumInterior(const glm::vec3& eye) {
+    return eye.z >= lobbyFront - 0.6f ||
+        (std::abs(eye.x) <= shellRadius + 1.0f && eye.z >= theaterZ - shellRadius - 1.0f);
+}
+
+void drawTheaterInterior() {
+    glPushMatrix();
+    glTranslatef(0, 0, theaterZ);
+    drawTheater();
+    planetarium_detail::drawAcousticRing();
+    drawStarCeiling();
+    glPopMatrix();
 }
 
 void drawTheaterShow(const Flight& f, GLuint head) {

@@ -120,6 +120,8 @@ The independent route test used CityLab CollisionWorld with the actual team-regi
 
 Start at CU-1. From the bronze floor mark in the constellation court (eye at plot-local **22, 1.70, 40.2**, facing −z), seven brass beads and split wing strokes align into the Northern Cross. Step sideways to separate the depths. In the planetarium, watch the same seven-star pattern appear on the existing dome. The design reuses the team's schematic Cygnus coordinates in Constellations.h.
 
+**Quick tour.** Enter CU-1 and watch the observatory slit clear the objective. Walk to the bronze eye in the court and look through its brackets, then follow that pattern into the planetarium. The nineteen folded aurora blades stand on the right-hand lobby counter. Their violet and turquoise faces meet along a ridge, and a pale highlight travels from blade to blade. Take the central aisle and look up for one full 24-second projection. Finish in the observatory gallery at the comet chamber, then follow the instrument carrier along the rear boundary.
+
 | Element | Action, timing and controls | Source |
 |---|---|---|
 | Observatory mount and barrel | Continuous 24 s tracking pass. Root heading −35° to +15°, child elevation axis tilts the tube 40° to 72° from vertical. The slit follows the mount. The objective traces an arc around the bearing. | Observatory.cpp, drawTracking |
@@ -167,6 +169,17 @@ Follow the eye inlaid in the court floor. Stand over its pupil, facing the openi
 | Continuity and reset | Uses the phase-one buildings, walks and seating. F8 resets time, aperture, rail, marker toggles and seeded emission. | MyZone.cpp, reset; Flight.cpp, reset |
 
 **Actual F12 evidence.** The verification driver sent F12 to CityLab's normal input handler in a headless OpenGL context. [Gate at eye height](report/f12-gate.png), [tracking at 7 s](report/f12-mount1.png), [tracking at 12 s](report/f12-mount2.png), [complete Bézier route and handles](report/f12-rail.png), [gold B(0.5) marker](report/f12-guides.png), [comet particles](report/f12-dust.png).
+
+**Transform tree.** Coordinates are plot-local metres. Each row inherits its parent transform.
+
+| Parent | Child | Local transformation |
+|---|---|---|
+| Plot | Observatory | Translate to (−20, 0, −18) |
+| Observatory | Rotating mount and slit | Rotate about y by the tracking heading |
+| Rotating mount | Left and right shutters | Slide in opposite directions from the dome base |
+| Rotating mount | Elevation bearing | Translate to the axle, then rotate about x |
+| Elevation bearing | Tube and sliding objective | Scale the tube and extend its lens along local y |
+| Rotating mount | Vent | Translate to the bottom hinge, yaw 30°, then rotate by the vent angle |
 
 **Hierarchy during deployment.** Let h be the flap angle divided by 58 and d=E(clamp((h−0.55)/0.45,0,1)). The building translates to its plot position. Its rotating frame applies Ry(−35+50kd). The bearing translates to (0,24.4,0) and applies Rx(73+(40+32k−73)d); the barrel inherits that transformation. Its objective slides along local y by −9.4(1−d) before full extension. The shutters share the root heading and travel oppositely along x by 4.55 E(clamp(h/0.55,0,1)). This ordering keeps the lens retracted until the opening is clear. The projector aims before scanning; stars brighten in scan order and the wing strokes then grow. These two pairs demonstrate coordination. The telescope objective follows an arc, while the projector gives the viewer anticipation.
 

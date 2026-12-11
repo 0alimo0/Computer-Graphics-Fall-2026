@@ -54,6 +54,8 @@ struct TransformDemo {
 };
 
 void drawPlanetarium();
+bool canSeePlanetariumInterior(const glm::vec3& eye);
+void drawTheaterInterior();
 void drawPlanetariumShade(const TransformDemo& demo);
 void addPlanetariumColliders(citylab::Context& ctx, const PlotLayout& layout);
 
