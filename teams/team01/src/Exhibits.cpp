@@ -8,10 +8,10 @@ namespace {
 void vertex(glm::vec3 v) {
     glVertex3f(v.x, v.y, v.z);
 }
-void markers(glm::vec3 p, float radius) {
+void markers(glm::vec3 p, float radius, int slices = 6, int stacks = 3) {
     glPushMatrix();
     glTranslatef(p.x, p.y, p.z);
-    citylab::shapes::sphere(radius, 8, 4);
+    citylab::shapes::sphere(radius, slices, stacks);
     glPopMatrix();
 }
 }  // namespace
@@ -114,7 +114,7 @@ void drawFlight(const Flight& f) {
             for (auto q : {c.a, c.b, c.c}) markers(q, .12f);
         }
         glColor3f(1, .54f, .18f);
-        markers(f.curves[0].point(.5f), .21f);
+        markers(f.curves[0].point(.5f), .21f, 8, 4);
         glPopAttrib();
     }
 }

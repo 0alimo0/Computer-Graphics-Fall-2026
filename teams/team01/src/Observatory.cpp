@@ -1,4 +1,5 @@
 #include "Plot.h"
+#include "ObservatoryVisit.h"
 #include "Flight.h"
 #include "CampusGeometry.h"
 
@@ -22,24 +23,45 @@ void boxAt(float x, float y, float z, float width, float height, float depth) {
     glPopMatrix();
 }
 
-constexpr mesh::ArcWall baseWall{buildingRadius, 14.92f, 0.135f, 0.0f, 0.54f, 40};
-constexpr mesh::ArcWall galleryWall{buildingRadius - 0.35f, 14.92f, 0.135f, 0.54f, 16.5f, 40};
+template<class Emit>
+void facadeWalls(const Emit& emit) {
+    emit(observatory::wallSpan(0.135f, observatory::accessStart, 14.92f, 15.65f, 0.0f, 16.5f, 7));
+    emit(observatory::wallSpan(observatory::accessEnd, 2 * pi - 0.135f,
+                               14.92f, 15.65f, 0.0f, 16.5f, 31));
+    for (std::size_t floor = 0; floor + 1 < observatory::levels.size(); ++floor) {
+        const float headerBottom = observatory::levels[floor] + 3.15f;
+        const float headerTop = std::min(observatory::levels[floor + 1], 16.5f);
+        emit(observatory::wallSpan(observatory::accessStart, observatory::accessEnd,
+                                   14.92f, 15.65f, headerBottom, headerTop, 2));
+    }
+}
 
 void drawWindow() {
     glColor3f(0.14f, 0.21f, 0.29f);
     shapes::box(2.6f, 2.05f, 0.42f);
-    glColor3f(0.25f, 0.54f, 0.67f);
-    boxAt(0.0f, 0.0f, 0.23f, 2.32f, 1.78f, 0.08f);
-    glColor3f(0.72f, 0.80f, 0.84f);
-    boxAt(0.0f, 0.0f, 0.28f, 0.09f, 1.78f, 0.06f);
+    const auto face = [](float halfWidth, float z) {
+        glVertex3f(-halfWidth, -.89f, z);
+        glVertex3f( halfWidth, -.89f, z);
+        glVertex3f( halfWidth,  .89f, z);
+        glVertex3f(-halfWidth,  .89f, z);
+    };
+    glBegin(GL_QUADS);
+    glNormal3f(0, 0, 1);
+    glColor3f(.28f, .55f, .68f);
+    face(1.16f, .214f);
+    glColor3f(.73f, .82f, .85f);
+    face(.045f, .222f);
+    glEnd();
 }
 
 void drawWindowRing(float y, float firstAngle, int count) {
     glPushMatrix();
     glTranslatef(0.0f, y, 0.0f);
     for (int window = 0; window < count; ++window) {
+        const float angle = firstAngle + window * (360.0f / count);
+        if (angle > 54.0f && angle < 85.0f) continue;
         glPushMatrix();
-        glRotatef(firstAngle + window * (360.0f / count), 0.0f, 1.0f, 0.0f);
+        glRotatef(angle, 0.0f, 1.0f, 0.0f);
         glTranslatef(0.0f, 0.0f, buildingRadius - 0.37f);
         drawWindow();
         glPopMatrix();
@@ -78,69 +100,23 @@ void drawEntrance() {
 }
 
 void drawBuilding() {
-    mesh::tint(mesh::limestone);
-    mesh::disk(0.0f, 0.08f, 0.0f, 15.18f, 48);
-    glColor3f(0.36f, 0.42f, 0.48f);
-    baseWall.draw();
     glColor3f(0.83f, 0.88f, 0.91f);
-    galleryWall.draw();
-    // Close the frontage above the doorway behind the two window rings.
+    facadeWalls([](const auto& wall) { wall.draw(); });
     boxAt(0.0f, 9.91f, 15.43f, 4.26f, 13.18f, 0.39f);
-    glColor3f(0.23f, 0.32f, 0.40f);
-    mesh::ArcWall{buildingRadius - 0.11f, 15.62f, 0.0f, 7.25f, 7.62f, 40}.draw();
-    mesh::ArcWall{buildingRadius, 4.70f, 0.0f, roofY - 0.70f, roofY, 48}.draw();
-    glPushMatrix();
-    glTranslatef(0.0f, roofY - 0.70f, 0.0f);
-    glRotatef(180.0f, 1.0f, 0.0f, 0.0f);
-    mesh::ring(4.70f, buildingRadius, 0.0f, 48);
-    glPopMatrix();
-    glColor3f(0.34f, 0.67f, 0.73f);
-    mesh::ArcWall{buildingRadius + 0.03f, 15.95f, 0.0f, roofY - 0.32f, roofY - 0.23f, 48}.draw();
+    mesh::ArcWall{15.80f, 14.92f, 0.0f, 16.50f, 17.12f, 40}.draw();
 
-    drawWindowRing(4.45f, 15.0f, 12);
-    drawWindowRing(10.90f, 0.0f, 12);
-    drawEntrance();
-}
-
-constexpr glm::vec2 exhibits[] = {{-8.8f, 4.2f}, {8.8f, 4.2f}, {-9.8f, -4.7f}, {9.8f, -4.7f}};
-
-void drawGallery() {
-    mesh::tint(mesh::navy);
-    mesh::disk(0.0f, 0.095f, 0.0f, 6.05f, 36);
-    mesh::tint(mesh::bronze);
-    mesh::ring(5.85f, 5.94f, 0.098f);
-    mesh::ring(4.49f, 4.53f, 0.099f);
-    mesh::stroke(0.0f, -5.76f, 0.0f, 12.75f, 0.105f, 0.065f);
-
-    for (int i = 0; i < 4; ++i) {
-        const auto place = exhibits[i];
-        glPushMatrix();
-        glTranslatef(place.x, 0.08f, place.y);
-        glRotatef(place.x < 0.0f ? 31.0f : -31.0f, 0.0f, 1.0f, 0.0f);
-        mesh::tint(mesh::limestone);
-        boxAt(0.0f, 0.50f, 0.0f, 2.10f, 1.00f, 1.10f);
+    for (const float level : {observatory::levels[1], observatory::levels[2]}) {
         mesh::tint(mesh::navy);
-        boxAt(0.0f, 1.02f, 0.0f, 2.24f, 0.14f, 1.21f);
-        boxAt(0.0f, 1.25f, 0.38f, 1.81f, 0.42f, 0.16f);
-        mesh::tint(mesh::bronze);
-        boxAt(0.0f, 1.28f, 0.47f, 1.49f, 0.055f, 0.03f);
-        glTranslatef(0.0f, 1.63f, -0.08f);
-        glRotatef(21.0f + i * 19.0f, 0.0f, 0.0f, 1.0f);
-        if (i < 2) {
-            mesh::tint(i == 0 ? mesh::teal : mesh::limestone);
-            glScalef(1.10f, 0.87f, 1.0f);
-            shapes::sphere(0.39f, 14, 8);
-            mesh::tint(mesh::bronze);
-            shapes::torus(0.58f, 0.033f, 18, 5);
-        } else if (i == 2) {
-            mesh::tint(mesh::bronze);
-            shapes::cylinder(0.20f, 0.51f, 12);
-            mesh::tint(mesh::teal);
-            boxAt(-0.61f, 0.26f, 0.0f, 0.90f, 0.065f, 0.47f);
-            boxAt(0.61f, 0.26f, 0.0f, 0.90f, 0.065f, 0.47f);
-        }
-        glPopMatrix();
+        observatory::wallSpan(0.135f, observatory::accessStart, 15.60f, 15.91f,
+                              level - 0.34f, level - 0.14f, 7).draw();
+        observatory::wallSpan(observatory::accessEnd, 2 * pi - 0.135f, 15.60f, 15.91f,
+                              level - 0.34f, level - 0.14f, 31).draw();
     }
+    drawWindowRing(2.23f, 15.0f, 12);
+    drawWindowRing(8.02f, 15.0f, 12);
+    drawWindowRing(13.71f, 15.0f, 12);
+    drawEntrance();
+    observatory::drawAccessStructure();
 }
 
 constexpr float domeRadius = 13.55f;
@@ -333,21 +309,13 @@ void drawObjectiveSleeve() {
 
 void addObservatoryColliders(citylab::Context& ctx, const PlotLayout& layout) {
     const float x = layout.observatoryX, z = layout.observatoryZ;
-    // The base and facade share the same doorway; combine their collision height.
-    auto wall = baseWall;
-    wall.top = galleryWall.top;
-    wall.addColliders(ctx, x, z);
+    facadeWalls([&](const auto& wall) { wall.addColliders(ctx, x, z); });
     mesh::collider(ctx, x, z + 15.43f, 4.26f, 0.39f, 16.50f, 3.32f);
-    for (const auto exhibit : exhibits) {
-        mesh::collider(ctx, x + exhibit.x, z + exhibit.y, 2.48f, 2.15f, 1.57f);
-    }
     mesh::collider(ctx, x - 1.60f, z + buildingRadius + 0.71f, 0.35f, 1.65f, 2.96f);
+    observatory::addAccessColliders(ctx, layout);
 }
 
-void drawObservatory() {
-    drawBuilding();
-    drawGallery();
-}
+void drawObservatory() { drawBuilding(); }
 
 void drawTrackingPart(int part) {
     if(part==0) drawDome();

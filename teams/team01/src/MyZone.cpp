@@ -1,4 +1,5 @@
 #include "Plot.h"
+#include "ObservatoryVisit.h"
 #include "Flight.h"
 #include "PlanetariumDetails.h"
 
@@ -38,6 +39,7 @@ public:
     void init(citylab::Context& ctx) override {
         const auto& layout = layout_.emplace(ctx.plot());
         flight_.init(ctx,layout);
+        observatoryVisit_.init(ctx);
         addSiteColliders(ctx, layout);
         addCampusColliders(ctx, layout);
         addObservatoryColliders(ctx, layout);
@@ -89,27 +91,38 @@ public:
         glPushMatrix();
         glTranslatef(layout.observatoryX,0,layout.observatoryZ);
         drawTracking(flight_.time,flight_.shutter,trackingLists_);
-        drawDust(flight_);
+        observatoryVisit_.draw();
+        if (observatoryVisit_.galleryVisible()) drawDust(flight_);
         glPopMatrix();
         drawFlight(flight_);
     }
 
-    void update(const citylab::Frame& frame) override { flight_.update(frame.dt); }
+    void update(const citylab::Frame& frame) override {
+        flight_.update(frame.dt);
+        observatoryVisit_.update(frame, *layout_);
+    }
 
     void onKey(int key) override {
+        if (key == 't') observatoryVisit_.toggleView();
+        if (key == 'l') observatoryVisit_.toggleSpectrum();
         if (key == 'v') flight_.toggle();
         if (key == 'b') flight_.guides=!flight_.guides;
         if (key == 'm') transformDemo_.showVertex = !transformDemo_.showVertex;
         if (key == 'o') transformDemo_.swappedOrder = !transformDemo_.swappedOrder;
     }
 
-    void reset() override { transformDemo_ = {}; flight_.reset(); }
+    void reset() override {
+        transformDemo_ = {};
+        flight_.reset();
+        observatoryVisit_.reset();
+    }
 
 private:
     GLuint trackingLists_=0;
     GLuint interior_ = 0;
     GLuint head_=0;
     Flight flight_;
+    observatory::Visit observatoryVisit_;
     GLuint staticCampus_ = 0;
     TransformDemo transformDemo_;
     std::optional<PlotLayout> layout_;

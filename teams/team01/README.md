@@ -193,3 +193,31 @@ Follow the eye inlaid in the court floor. Stand over its pupil, facing the openi
 **Hierarchy during deployment.** Let h be the flap angle divided by 58 and d=E(clamp((h−0.55)/0.45,0,1)). The building translates to its plot position. Its rotating frame applies Ry(−35+50kd). The bearing translates to (0,24.4,0) and applies Rx(73+(40+32k−73)d); the barrel inherits that transformation. Its objective slides along local y by −9.4(1−d) before full extension. The shutters share the root heading and travel oppositely along x by 4.55 E(clamp(h/0.55,0,1)). This ordering keeps the lens retracted until the opening is clear. The projector aims before scanning; stars brighten in scan order and the wing strokes then grow. These two pairs demonstrate coordination. The telescope objective follows an arc, while the projector gives the viewer anticipation.
 
 **Bonus verification.** The 19 aurora vanes use different phases (the first and last meet after a full wave). Over one 38.55 s lap, sampling both algorithms at the same 1,800 equal time intervals gave chord speeds of 0.156–5.098 m/s for uniform parameter increments and 2.359–2.439 m/s with the arc-length lookup (target 2.4 m/s). All six derivative seams were tested, including closure. The file-based animation was independently initialized with the 10-second test key changed from 48° to 27°; the evaluated pose changed to 27° using the same binary. The delivered key remains 48°. Reversing the vent mid-travel produced no positional jump. Reset restored all initial particle positions exactly.
+
+## Visit Cygnus Observatory
+
+The observatory contains three indoor levels and a public sky terrace at 17.2 m. The stair annex on the east side connects the entrance hall to the terrace through two flights at each level. The treads and landings share their dimensions with the walking colliders. Follow the brass line around the dome to the viewing stations. The animated research telescope remains inside its own dome.
+
+| Level | Visitor activity |
+| --- | --- |
+| Ground · tickets and sky gallery | Enter through the front door. Collect tickets at the reception counter, then explore Saturn, TRAPPIST-1, Andromeda and M51. The comet particle exhibit is on the east side. |
+| First · optics lab | Compare refracting and reflecting optics, and examine the prism bench and absorption spectrum. Press **L** near the bench to switch its ray diagram on or off. |
+| Second · imaging studio | Compare Hubble’s visible-light and Webb’s infrared views of the Pillars of Creation on paired workstations. The wall also displays Webb’s Cosmic Cliffs in Carina. |
+| Roof · public sky terrace | Visit the refractor, Dobsonian reflector, binocular station and dedicated solar scope. Stand on a round floor marker and press **T** to open or close its labeled archive view. The stations preview the Moon, M51, Carina and the Sun. They use archival imagery for the simulated eyepiece exhibit. |
+
+**F9** cycles camera modes. Use walking mode to see the stairs and landings at visitor height. **F8** resets the prism and eyepiece controls as well as the earlier animations. The entrance, stair route, interiors, rooftop instruments and lunar view are shown in the [observatory walkthrough](report/observatory-tour.jpg).
+
+### Observatory image credits
+
+| Exhibit or station | Image source |
+| --- | --- |
+| Saturn | [The Day the Earth Smiled](https://science.nasa.gov/photojournal/the-day-the-earth-smiled/) · NASA, JPL-Caltech, SSI |
+| TRAPPIST-1 | [TRAPPIST-1 System, 2018 artist’s illustration](https://science.nasa.gov/asset/hubble/trappist-1-system-artists-illustration-feb-2018/) · NASA, JPL-Caltech, R. Hurt and T. Pyle (IPAC) |
+| Andromeda | [Hubble’s high-definition panorama of Andromeda](https://science.nasa.gov/resource/hubbles-high-definition-panoramic-view-of-the-andromeda-galaxy/) · NASA, ESA and the PHAT team |
+| Whirlpool Galaxy | [Hubble Messier 51](https://science.nasa.gov/image-detail/hubble_m51/) · NASA, ESA, S. Beckwith (STScI), Hubble Heritage Team (STScI/AURA) |
+| Cosmic Cliffs | [Carina Nebula, NIRCam](https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/) · NASA, ESA, CSA and STScI |
+| Pillars of Creation | [Hubble and Webb side by side](https://science.nasa.gov/asset/webb/pillars-of-creation-hubble-and-webb-images-side-by-side/) · NASA, ESA, CSA, STScI, J. DePasquale and A. Koekemoer |
+| Moon | [LRO Moon mosaic](https://science.nasa.gov/resource/moon-mosaic/) · NASA and the Lunar Reconnaissance Orbiter team |
+| Sun | [Handle-Shaped Prominence, PIA03149](https://science.nasa.gov/photojournal/handle-shaped-prominence/) · ESA, NASA and SOHO |
+
+The posters and comparison screens are classroom exhibit layouts with resized imagery, credits and original summaries. The optics and spectroscopy diagrams are schematics.
