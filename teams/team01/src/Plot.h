@@ -43,6 +43,7 @@ struct PlotLayout {
 };
 
 void drawSite(const PlotLayout& layout);
+void drawSolarSystemPlanets(const PlotLayout& layout, double elapsedSeconds);
 void drawCampusGrounds(const PlotLayout& layout);
 void addCampusColliders(citylab::Context& ctx, const PlotLayout& layout);
 void addSiteColliders(citylab::Context& ctx, const PlotLayout& layout);

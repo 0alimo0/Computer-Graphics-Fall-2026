@@ -74,6 +74,7 @@ public:
         const auto& layout = *layout_;
         if (staticCampus_ != 0) glCallList(staticCampus_);
         else drawCampus(layout,flight_);
+        drawSolarSystemPlanets(layout, ctx.frame().time);
 
         glPushMatrix();
         glTranslatef(layout.planetariumX, 0.0f, layout.planetariumZ);

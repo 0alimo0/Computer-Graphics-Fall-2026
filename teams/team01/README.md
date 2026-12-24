@@ -15,7 +15,7 @@
 | --- | --- |
 | Entire plot designed, with paths to the main structures and no uniform empty 20 × 20 m lawn | The central walk, cross paths and perimeter loop divide the grounds. The two courtyards, three structures, two pads and 20 planted islands occupy the spaces between the paths. See `Site.cpp` → `drawCampusPaths` and `Grounds.cpp` → `drawPlantings`. |
 | Three themed structures with at least eight parts each, including one over 8 m | The observatory has two 12-window rings, a dome and a telescope. The planetarium has six distinct shell and foyer elements before counting its fascia, windows, dome or theater. The pavilion has a plinth, folded roof, six column assemblies, two beams and a marked meridian. See `drawBuilding`, `drawPlanetarium` and `drawMeridianPavilion`. |
-| Street-visible landmark, at least 4 m tall and five parts | The solar system sculpture reaches approximately 12.3 m above its terrace and has a stepped pedestal, a Sun, eight planets, eight orbit rings and three support spokes. The gate, aerial and solar garden captures show the enlarged sculpture; the labeled concept plan predates this refinement. See `Site.cpp` → `drawSolarSystemSculpture`. |
+| Street-visible landmark, at least 4 m tall and five parts | The solar system sculpture reaches approximately 12.3 m above its terrace and has a stepped pedestal, a Sun, eight planets, eight orbit rings and three support spokes. The gate, aerial and solar garden captures show the enlarged sculpture; the labeled concept plan predates this refinement. See `Site.cpp` → `drawSolarSystemSculpture` and `drawSolarSystemPlanets`. |
 | Translation, rotation and nonuniform scaling in at least three components | The seat banks translate each seat to a tier, vary its heading by position and vary its width by row. All 40 seats use nonuniform scale. Further examples are the tree silhouettes, Earth exhibit and observatory tube. The planetarium shade and telescope tilt about X. |
 | Two off-center pivots | `Observatory.cpp` → `drawEntrance` turns the door about the hinge at `(-0.84, 0, 0)` in door-local coordinates. `Planetarium.cpp` → `drawLobby` tilts the shade about its upper edge at `(0, 0.55, 0)`. Both mark `T(p)`, `R` and `T(-p)` in code. |
 | Three original reusable assemblies with at least five instances each | 24 observatory window assemblies in two rotated rings, 40 multi-part theater seats with varied rotation and scale, and 30+ multi-part trees with varied scale and heading. Each assembly is defined in one function. |
@@ -126,12 +126,21 @@ Start at CU-1. From the bronze floor mark in the constellation court (eye at plo
 |---|---|---|
 | Observatory mount and barrel | Continuous 24 s tracking pass. Root heading −35° to +15°, child elevation axis tilts the tube 40° to 72° from vertical. The slit follows the mount. The objective traces an arc around the bearing. | Observatory.cpp, drawTracking |
 | Shutters, telescoping objective and hinged rim vent | Press **V** while in the plot. Opening begins on arrival. The six-second sequence first separates the leaves, then extends the objective sleeve by 9.4 local metres and raises the tube. Closing retracts the sleeve before either leaf crosses the aperture. The rim vent pivots 58° around its lower edge. A second press restarts easing from its current angle. | Flight::toggle / drawTracking |
+| Solar garden orrery | Eight planets travel around the fixed Sun on their original rings. One Earth orbit takes 10 seconds, with all other speeds set by their relative orbital periods. | Site.cpp, drawSolarSystemPlanets |
 | Lobby aurora | Nineteen vanes lean ±5° about anchored feet, period 8 s, phase 2πi/18. The purple side and turquoise front read differently from the doorway and aisle. | PlanetariumDetails.h, drawAurora |
 | Optical projector and sky scan | Head aims before the scan (anticipation). The scan moves from left to right at 4–10 s. Stars brighten as it passes. Links grow at 10–15 s, hold until 20 s and fade by 24 s. | drawTheaterShow, Flight::tilt |
 | Instrument carrier | Asymmetric capsule follows the rear service rail at 2.4 m/s, nose aligned with the curve derivative. **B** shows the curve, control polygons and midpoint marker. | Flight.cpp and Exhibits.cpp |
 | Comet chamber | Right rear exhibit in the observatory gallery. A steady jet releases 128 finite-life grains from the nucleus. | Flight::spawn / drawDust |
 
-**F8** resets time, aperture, rail distance, guides, phase-one demonstrations and seeded particles. Animation advances in update using frame.dt. Static geometry and five rigid tracking assemblies are cached separately. The optical show is visual. The course SDK exposes no sound playback interface.
+**F8** resets time, planetary phases, aperture, rail distance, guides, phase-one demonstrations and seeded particles. The orrery reads the zone's elapsed time, while the other animations advance using frame.dt. Static geometry and five rigid tracking assemblies are cached separately. The optical show is visual. The course SDK exposes no sound playback interface.
+
+### Solar garden orrery
+
+The sculpture uses circles and constant angular speeds, with the original tilted plane and display-scale orbit radii. For a planet with orbital period of P Earth days, one lap takes T = 10 × P / 365.2 seconds. Its angle is the original placement plus 360° × (elapsed time mod T) / T. Every planet uses the same clock, so the ratio of angular speeds is the inverse ratio of their orbital periods. The inner planets visibly pass one another, while the outer planets take minutes to complete an orbit. Planet sizes were reduced for clearance at conjunction, and Saturn's ring follows its body.
+
+The periods are from the [NASA NSSDC Planetary Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/).
+
+The [two views from the same camera](report/solar-orbits.jpg) are 2.25 seconds apart. Earth (blue, third ring) moves through about 81° in that interval.
 
 ### Mathematics and verification
 
@@ -166,7 +175,7 @@ Follow the eye inlaid in the court floor. Stand over its pupil, facing the openi
 | Easing | V reverses the six-second shutter sequence. The 58° flap rotates about its lower edge. The projector interpolates its timed poses over intervals of at least four seconds. | Flight.cpp, toggle / update / tilt |
 | Bézier | Six cubic pieces, six C1 seams, 92.52 m, derivative-oriented carriage. B toggles the curve, handles and midpoint. | Flight.cpp, Cubic::point / tangent; Exhibits.cpp, drawFlight |
 | Particles | 128 recycled grains, explicit Euler using frame.dt, downward gravity and a sideways air jet, random launch velocity and lifetime, shrinking radius and evolving colour. | Flight.cpp, spawn / advance; Exhibits.cpp, drawDust |
-| Continuity and reset | Uses the phase-one buildings, walks and seating. F8 resets time, aperture, rail, marker toggles and seeded emission. | MyZone.cpp, reset; Flight.cpp, reset |
+| Continuity and reset | Uses the phase-one buildings, walks and seating. F8 resets time, planetary phases, aperture, rail, marker toggles and seeded emission. | MyZone.cpp, reset; Flight.cpp, reset; Site.cpp, drawSolarSystemPlanets |
 
 **Actual F12 evidence.** The verification driver sent F12 to CityLab's normal input handler in a headless OpenGL context. [Gate at eye height](report/f12-gate.png), [tracking at 7 s](report/f12-mount1.png), [tracking at 12 s](report/f12-mount2.png), [complete Bézier route and handles](report/f12-rail.png), [gold B(0.5) marker](report/f12-guides.png), [comet particles](report/f12-dust.png).
 
