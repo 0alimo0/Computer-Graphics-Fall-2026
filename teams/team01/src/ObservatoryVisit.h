@@ -8,8 +8,8 @@
 namespace team01::observatory {
 
 inline constexpr std::array<float, 4> levels{0.10f, 5.80f, 11.50f, PlotLayout::observatoryRoofY};
-inline constexpr float accessStart = 1.085f;
-inline constexpr float accessEnd = 1.365f;
+inline constexpr float innerRadius = PlotLayout::observatoryRadius - .98f;
+inline constexpr float exteriorRadius = PlotLayout::observatoryRadius - .25f;
 
 inline mesh::ArcWall wallSpan(float from, float to, float inner, float outer,
                               float bottom, float top, int segments) {

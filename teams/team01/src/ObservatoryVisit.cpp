@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace team01::observatory {
 namespace {
@@ -15,14 +16,14 @@ constexpr Color timber{0.52f, 0.35f, 0.22f};
 constexpr Color amber{0.93f, 0.69f, 0.31f};
 constexpr Color graphite{0.095f, 0.14f, 0.21f};
 
-constexpr float back = -5.15f;
-constexpr float front = 3.25f;
-constexpr float annexLeft = 15.90f;
-constexpr float centerLeft = 18.18f;
-constexpr float centerRight = 18.42f;
-constexpr float annexRight = 20.70f;
-constexpr float landingBack = -7.65f;
-constexpr float landingFront = 7.65f;
+constexpr float back = -3.45f;
+constexpr float front = 4.95f;
+constexpr float stairLeft = 9.40f;
+constexpr float centerLeft = 12.54f;
+constexpr float centerRight = 12.80f;
+constexpr float stairRight = 15.90f;
+constexpr float upperFlightLeft = 13.88f;
+constexpr float landingBack = -6.00f;
 constexpr float terraceHalf = 8.90f;
 constexpr float terraceFront = 22.20f;
 constexpr float terraceBack = 12.65f;
@@ -30,9 +31,17 @@ constexpr float roof = levels.back();
 constexpr float orbitersZ = 19.55f;
 constexpr float viewerZ = 17.50f;
 constexpr std::array<float, 4> scopeXs{-6.35f, -2.13f, 2.13f, 6.35f};
-constexpr float roofRadius = 17.45f;
-constexpr float deckGap = .535f;
-constexpr float roofAccess = 1.145f;
+constexpr float roofRadius = 18.55f;
+constexpr float deckGap = .501f;
+constexpr float slabRadius = innerRadius + .14f;
+
+struct Opening { float left, right, back, front; };
+constexpr Opening atrium{stairLeft, stairRight, landingBack, front};
+constexpr Opening roofOpening{upperFlightLeft, stairRight, -2.27f, front};
+
+float rightFlightStart(std::size_t level) {
+    return level + 2 == levels.size() ? upperFlightLeft : centerRight;
+}
 
 struct Block {
     float x0, x1, z0, z1, bottom, top;
@@ -53,10 +62,10 @@ void stairGeometry(const Emit& emit) {
     for (std::size_t level = 0; level + 1 < levels.size(); ++level) {
         const float y = levels[level], top = levels[level + 1];
         const float mid = (y + top) / 2;
-        emit(Block{annexLeft, annexRight, landingBack, back, mid - .22f, mid}, false);
+        emit(Block{stairLeft, stairRight, landingBack, back, mid - .22f, mid}, false);
         for (const int flight : {0, 1}) {
-            const float x0 = flight == 0 ? annexLeft : centerRight;
-            const float x1 = flight == 0 ? centerLeft : annexRight;
+            const float x0 = flight == 0 ? stairLeft : rightFlightStart(level);
+            const float x1 = flight == 0 ? centerLeft : stairRight;
             const float base = flight == 0 ? y : mid;
             for (int step = 0; step < steps; ++step) {
                 const float a = static_cast<float>(step) / steps;
@@ -67,9 +76,6 @@ void stairGeometry(const Emit& emit) {
                 emit(Block{x0, x1, z0, z1, topY - .24f, topY}, true);
             }
         }
-    }
-    for (const float y : levels) {
-        emit(Block{11.50f, annexRight, front, landingFront, std::max(0.0f, y - .27f), y}, false);
     }
 }
 
@@ -83,7 +89,7 @@ void drawTread(const Block& step, bool firstFlight) {
     glVertex3f(step.x1, step.top, step.z1);
     glVertex3f(step.x1, step.top, step.z0);
     glVertex3f(step.x0, step.top, step.z0);
-    tint(steel);
+    tint(timber);
     glNormal3f(0, 0, direction);
     const float left = firstFlight ? step.x0 : step.x1;
     const float right = firstFlight ? step.x1 : step.x0;
@@ -91,6 +97,14 @@ void drawTread(const Block& step, bool firstFlight) {
     glVertex3f(right, step.bottom, z);
     glVertex3f(right, step.top, z);
     glVertex3f(left, step.top, z);
+    tint(bronze);
+    glNormal3f(0, 1, 0);
+    const float inset = z - .048f * direction;
+    const float near = std::max(z, inset), far = std::min(z, inset);
+    glVertex3f(step.x0 + .07f, step.top + .003f, near);
+    glVertex3f(step.x1 - .07f, step.top + .003f, near);
+    glVertex3f(step.x1 - .07f, step.top + .003f, far);
+    glVertex3f(step.x0 + .07f, step.top + .003f, far);
     glEnd();
 }
 
@@ -105,26 +119,48 @@ void rail(glm::vec3 a, glm::vec3 b, float thickness) {
     glPopMatrix();
 }
 
+void stairSoffit(float left, float right, float backY, float frontY) {
+    // A continuous timber lining finishes the underside of each stone flight.
+    const auto normal = glm::normalize(glm::vec3{0, back - front, frontY - backY});
+    tint(timber);
+    glBegin(GL_QUADS);
+    glNormal3f(normal.x, normal.y, normal.z);
+    glVertex3f(left, backY - .16f, back);
+    glVertex3f(right, backY - .16f, back);
+    glVertex3f(right, frontY - .16f, front);
+    glVertex3f(left, frontY - .16f, front);
+    glEnd();
+}
+
 template<class Emit>
 void flatGuards(const Emit& emit) {
-    for (const float y : levels) {
-        emit(Block{y == roof ? 15.55f : 13.7f, annexRight, landingFront - .12f, landingFront, y, y + 1.12f});
-        emit(Block{annexRight - .10f, annexRight, front, landingFront, y, y + 1.12f});
-        if (y == roof)
-            emit(Block{annexLeft, centerRight, front - .10f, front, y, y + 1.12f});
-        else
-            emit(Block{15.45f, annexLeft, front, front + .10f, y, y + 1.12f});
+    for (const float y : {levels[1], levels[2]}) {
+        for (const float x : {atrium.left - .10f, atrium.right})
+            emit(Block{x, x + .10f, atrium.back, atrium.front, y, y + 1.12f});
+        emit(Block{atrium.left, atrium.right, atrium.back - .10f, atrium.back, y, y + 1.12f});
     }
     for (std::size_t level = 0; level + 1 < levels.size(); ++level) {
         const float mid = (levels[level] + levels[level + 1]) / 2;
-        emit(Block{annexLeft, annexRight, landingBack, landingBack + .12f, mid, mid + 1.12f});
-        for (const float x : {annexLeft, annexRight - .10f})
+        emit(Block{stairLeft, stairRight, landingBack, landingBack + .12f, mid, mid + 1.12f});
+        for (const float x : {stairLeft, stairRight - .10f})
             emit(Block{x, x + .10f, landingBack, back, mid, mid + 1.12f});
     }
     constexpr float deckTop = roof + .025f;
     for (const float x : {-terraceHalf, terraceHalf - .12f})
-        emit(Block{x, x + .12f, 14.96f, terraceFront, deckTop, deckTop + 1.19f});
+        emit(Block{x, x + .12f, 16.22f, terraceFront, deckTop, deckTop + 1.19f});
     emit(Block{-terraceHalf, terraceHalf, terraceFront - .12f, terraceFront, deckTop, deckTop + 1.19f});
+}
+
+// Recessed roof lobby around the last flight. Its south-facing opening leads onto the terrace.
+template<class Emit>
+void rooftopLobby(const Emit& emit) {
+    constexpr float wallTop = roof + 2.95f;
+    constexpr float end = front + .37f;
+    constexpr float rear = roofOpening.back - .20f;
+    emit(Block{roofOpening.left - .16f, roofOpening.left, rear, end, roof - .06f, wallTop});
+    emit(Block{roofOpening.right, roofOpening.right + .16f, rear, end, roof - .06f, wallTop});
+    emit(Block{roofOpening.left, roofOpening.right, rear, roofOpening.back, roof - .06f, wallTop});
+    emit(Block{roofOpening.left - .22f, roofOpening.right + .22f, rear - .06f, end + .16f, wallTop, wallTop + .21f});
 }
 
 void drawFlatGuard(const Block& guard) {
@@ -133,11 +169,12 @@ void drawFlatGuard(const Block& guard) {
     const float start = across ? guard.x0 : guard.z0;
     const float end = across ? guard.x1 : guard.z1;
     const float mid = across ? (guard.z0 + guard.z1) / 2 : (guard.x0 + guard.x1) / 2;
+    tint(bronze);
+    if (across) rail({start, top, mid}, {end, top, mid}, .096f);
+    else rail({mid, top, start}, {mid, top, end}, .096f);
     tint(steel);
-    for (const float offset : {0.0f, .52f}) {
-        if (across) rail({start, top - offset, mid}, {end, top - offset, mid}, .10f);
-        else rail({mid, top - offset, start}, {mid, top - offset, end}, .10f);
-    }
+    if (across) rail({start, top - .52f, mid}, {end, top - .52f, mid}, .067f);
+    else rail({mid, top - .52f, start}, {mid, top - .52f, end}, .067f);
     for (const float at : {start + .075f, (start + end) / 2, end - .075f}) {
         if (across) box(at, (guard.bottom + top) / 2, mid, .115f, top - guard.bottom, .13f);
         else box(mid, (guard.bottom + top) / 2, at, .13f, top - guard.bottom, .115f);
@@ -146,19 +183,78 @@ void drawFlatGuard(const Block& guard) {
 
 template<class Emit>
 void roofGuards(const Emit& emit) {
-    emit(wallSpan(deckGap, roofAccess, roofRadius - .20f, roofRadius, roof, roof + 1.16f, 4));
-    emit(wallSpan(accessEnd, 2 * pi - deckGap, roofRadius - .20f, roofRadius, roof, roof + 1.16f, 22));
+    emit(wallSpan(deckGap, 2 * pi - deckGap, roofRadius - .21f, roofRadius, roof, roof + 1.16f, 28));
 }
 
-void deckColliders(Context& ctx, const PlotLayout& plot, float y, float radius) {
-    constexpr int strips = 9;
-    for (int i = 0; i < strips; ++i) {
-        const float z0 = radius * (2.f * i / strips - 1.f);
-        const float z1 = radius * (2.f * (i + 1) / strips - 1.f);
-        const auto nearest = std::clamp(0.f, z0, z1);
-        const float width = std::sqrt(radius * radius - nearest * nearest);
-        Block{-width, width, z0, z1, std::max(y - .26f, 0.f), y}.collide(ctx, plot);
+// Clip the circular slab into four convex pieces around each stair opening.
+using Outline = std::vector<glm::vec2>;
+
+Outline clip(const Outline& polygon, int axis, float limit, bool above) {
+    Outline outline;
+    const auto inside = [=](glm::vec2 p) { return above ? p[axis] >= limit : p[axis] <= limit; };
+    for (std::size_t i = 0; i < polygon.size(); ++i) {
+        const auto a = polygon[i], b = polygon[(i + 1) % polygon.size()];
+        if (inside(a)) outline.push_back(a);
+        if (inside(a) != inside(b)) outline.push_back(a + (b - a) * ((limit - a[axis]) / (b[axis] - a[axis])));
     }
+    return outline;
+}
+
+void slab(float radius, float height, const Opening* opening) {
+    constexpr int sides = 48;
+    const float base = std::max(0.f, height - .24f);
+    glPushMatrix();
+    glTranslatef(0, base, 0);
+    shapes::cylinder(radius, height - base, sides, opening == nullptr);
+    glPopMatrix();
+    if (!opening) return;
+
+    Outline circle;
+    for (int i = 0; i < sides; ++i) {
+        const float angle = 2 * pi * i / sides;
+        circle.emplace_back(radius * std::cos(angle), -radius * std::sin(angle));
+    }
+    const auto band = clip(clip(circle, 1, opening->back, true), 1, opening->front, false);
+    const auto surface = [&](const Outline& polygon) {
+        glBegin(GL_TRIANGLE_FAN);
+        glNormal3f(0, 1, 0);
+        for (const auto p : polygon) glVertex3f(p.x, height, p.y);
+        glEnd();
+        glBegin(GL_TRIANGLE_FAN);
+        glNormal3f(0, -1, 0);
+        for (auto v = polygon.rbegin(); v != polygon.rend(); ++v) glVertex3f(v->x, base, v->y);
+        glEnd();
+    };
+    surface(clip(circle, 1, opening->back, false));
+    surface(clip(circle, 1, opening->front, true));
+    surface(clip(band, 0, opening->left, false));
+    surface(clip(band, 0, opening->right, true));
+}
+
+void deckColliders(Context& ctx, const PlotLayout& plot, float y, float radius, const Opening* hole) {
+    const float bottom = std::max(0.f, y - .24f);
+    std::vector<float> bands{-radius, -11.5f, -6.7f, 0.f, 7.6f, 12.f, radius};
+    if (hole) {
+        bands.push_back(hole->back);
+        bands.push_back(hole->front);
+        std::sort(bands.begin(), bands.end());
+    }
+    for (std::size_t i = 1; i < bands.size(); ++i) {
+        const float z0 = bands[i - 1], z1 = bands[i];
+        const float nearest = std::clamp(0.f, z0, z1);
+        const float width = std::sqrt(radius * radius - nearest * nearest);
+        if (hole && z0 >= hole->back && z1 <= hole->front) {
+            Block{-width, hole->left, z0, z1, bottom, y}.collide(ctx, plot);
+            if (width > hole->right) Block{hole->right, width, z0, z1, bottom, y}.collide(ctx, plot);
+        } else {
+            Block{-width, width, z0, z1, bottom, y}.collide(ctx, plot);
+        }
+    }
+}
+
+const Opening* floorOpening(std::size_t level) {
+    if (level == 0) return nullptr;
+    return level + 1 == levels.size() ? &roofOpening : &atrium;
 }
 
 struct UV { float u0, v0, u1, v1; };
@@ -201,7 +297,7 @@ void mountedPanel(GLuint image, glm::vec3 position, float angle, float w, float 
 void exhibit(GLuint image, float y, float angle) {
     glPushMatrix();
     glRotatef(angle, 0, 1, 0);
-    glTranslatef(0, y + 2.62f, 14.12f);
+    glTranslatef(0, y + 2.62f, innerRadius - .74f);
     glRotatef(180, 0, 1, 0);
     tint(timber);
     box(0, 0, -.17f, 5.36f, 4.28f, .31f);
@@ -319,14 +415,15 @@ void scopeStation(GLuint atlas, int index, bool viewing) {
 
 void drawAccessStructure() {
     for (std::size_t i = 0; i < levels.size(); ++i) {
-        const float y = levels[i];
         tint(i == 3 ? steel : Color{.52f, .56f, .57f});
-        const float radius = i == 3 ? roofRadius : 15.2f;
-        glPushMatrix();
-        glTranslatef(0, std::max(0.f, y - .24f), 0);
-        shapes::cylinder(radius, i == 0 ? y : .24f, 48, true);
-        glPopMatrix();
+        slab(i == 3 ? roofRadius : slabRadius, levels[i], floorOpening(i));
     }
+    tint(ivory);
+    rooftopLobby([](const Block& wall) { wall.draw(); });
+    tint(navy);
+    box((roofOpening.left + roofOpening.right) / 2, roof + 2.64f, front + .42f, 2.40f, .41f, .26f);
+    tint(bronze);
+    box((roofOpening.left + roofOpening.right) / 2, roof + 2.50f, front + .56f, 2.29f, .047f, .04f);
     tint(steel);
     Block{-terraceHalf, terraceHalf, terraceBack, terraceFront, roof - .43f, roof + .025f}.draw();
     tint(navy);
@@ -334,12 +431,8 @@ void drawAccessStructure() {
         box(x, roof / 2, 21.76f, .52f, roof, .55f);
         rail({x, roof - 4.35f, 21.76f}, {x, roof - .41f, 16.03f}, .26f);
     }
-    for (const float x : {annexLeft - .06f, annexRight + .02f})
-        for (const float z : {landingBack + .09f, landingFront - .08f})
-            box(x, roof / 2, z, .23f, roof, .23f);
-
     stairGeometry([](const Block& block, bool step) {
-        if (step) drawTread(block, block.x0 == annexLeft);
+        if (step) drawTread(block, block.x0 == stairLeft);
         else {
             tint(steel);
             block.draw();
@@ -347,15 +440,20 @@ void drawAccessStructure() {
     });
     for (std::size_t level = 0; level + 1 < levels.size(); ++level) {
         const float y = levels[level], top = levels[level + 1], mid = (y + top) / 2;
-        tint(navy);
-        for (const float x : {annexLeft, centerLeft, centerRight, annexRight}) {
+        stairSoffit(stairLeft, centerLeft, mid, y);
+        stairSoffit(rightFlightStart(level), stairRight, mid, top);
+        for (const float x : {stairLeft, centerLeft, rightFlightStart(level), stairRight}) {
             const bool innerFlight = x <= centerLeft;
             const float lo = mid;
             const float hi = innerFlight ? y : top;
-            rail({x, lo + 1.06f, back}, {x, hi + 1.06f, front}, .09f);
-            rail({x, lo - .11f, back}, {x, hi - .11f, front}, .22f);
-            for (const float t : {.04f, .36f, .67f, .96f})
-                box(x, lo + (hi - lo) * t + .62f, back + (front - back) * t, .088f, .89f, .088f);
+            tint(bronze);
+            rail({x, lo + 1.06f, back}, {x, hi + 1.06f, front}, .095f);
+            tint(navy);
+            rail({x, lo + .48f, back}, {x, hi + .48f, front}, .062f);
+            tint(timber);
+            rail({x, lo - .09f, back}, {x, hi - .09f, front}, .27f);
+            for (const float t : {.045f, .36f, .67f, .955f})
+                box(x, lo + (hi - lo) * t + .60f, back + (front - back) * t, .085f, .89f, .085f);
         }
     }
     flatGuards(drawFlatGuard);
@@ -365,7 +463,8 @@ void drawAccessStructure() {
 
 void addAccessColliders(Context& ctx, const PlotLayout& plot) {
     for (std::size_t i = 0; i < levels.size(); ++i)
-        deckColliders(ctx, plot, levels[i], i == 3 ? roofRadius : 15.20f);
+        deckColliders(ctx, plot, levels[i], i == 3 ? roofRadius : slabRadius, floorOpening(i));
+    rooftopLobby([&](const Block& block) { block.collide(ctx, plot); });
     Block{-terraceHalf, terraceHalf, terraceBack, terraceFront, roof - .43f, roof + .025f}.collide(ctx, plot);
     stairGeometry([&](const Block& block, bool) { block.collide(ctx, plot); });
     flatGuards([&](const Block& block) { block.collide(ctx, plot); });
@@ -374,15 +473,15 @@ void addAccessColliders(Context& ctx, const PlotLayout& plot) {
         .addColliders(ctx, plot.observatoryX, plot.observatoryZ);
     for (std::size_t i = 0; i + 1 < levels.size(); ++i) {
         const float y = levels[i], top = levels[i + 1], mid = (y + top) / 2;
-        Block{annexRight, annexRight + .09f, back, front, mid, top + .92f}.collide(ctx, plot);
-        Block{annexLeft - .09f, annexLeft, back, front, y, mid + .92f}.collide(ctx, plot);
-        Block{centerLeft, centerRight, back, front, y, top + .92f}.collide(ctx, plot);
+        Block{stairRight, stairRight + .09f, back, front, mid, top + .92f}.collide(ctx, plot);
+        Block{stairLeft - .09f, stairLeft, back, front, y, mid + .92f}.collide(ctx, plot);
+        Block{centerLeft, rightFlightStart(i), back, front, y, top + .92f}.collide(ctx, plot);
     }
     const auto solid = [&](float x, float y, float z, float w, float d, float h) {
         collider(ctx, plot.observatoryX + x, plot.observatoryZ + z, w, d, y + h, y);
     };
     solid(-5.4f, levels[0], 10.1f, 4.4f, 1.36f, 1.18f);
-    solid(9.8f, levels[0], -4.7f, 2.45f, 1.75f, 1.18f);
+    solid(9.8f, levels[0], -8.42f, 2.45f, 1.75f, 1.18f);
     for (const float x : {-8.65f, 8.65f}) solid(x, 0, 21.76f, .45f, .48f, roof);
     for (const auto& seat : {glm::vec2{0, -10.6f}, glm::vec2{6.5f, -8.5f}})
         solid(seat.x, levels[0], seat.y, 2.12f, .60f, .54f);
@@ -418,12 +517,19 @@ void Visit::init(Context& ctx) {
 void Visit::drawLevel(int level) const {
     const float y = levels[level];
     tint(level == 2 ? graphite : navy);
-    disk(0, y + .014f, 0, level == 0 ? 6.0f : 12.7f, 40);
+    disk(0, y + .014f, 0, level == 0 ? 6.0f : 8.9f, 40);
     tint(bronze);
     ring(5.78f, 5.85f, y + .021f, 40);
     tint(amber);
-    stroke(12.9f, 5.0f, 5.0f, 5.0f, y + .025f, .09f);
-    mountedPanel(signage_, {13.84f, y + 3.57f, 4.93f}, -90, 3.10f, 1.26f, tile(6, 4));
+    stroke(10.98f, 5.83f, 5.0f, 5.83f, y + .025f, .09f);
+    stroke(10.98f, 5.83f, 10.98f, 5.07f, y + .025f, .09f);
+    constexpr float signZ = 5.29f;
+    const float ceilingBottom = levels[level + 1] - .24f;
+    const float signTop = y + 3.37f + .68f;
+    tint(bronze);
+    for (const float x : {9.82f, 11.98f})
+        box(x, (ceilingBottom + signTop) / 2, signZ, .047f, ceilingBottom - signTop, .047f);
+    mountedPanel(signage_, {10.90f, y + 3.37f, signZ}, 0, 3.10f, 1.26f, tile(6, 4));
     if (level == 0) {
         tint(amber);
         for (const auto& tip : {glm::vec2{0, 5.28f}, glm::vec2{0, -5.28f},
@@ -466,9 +572,9 @@ void Visit::drawLevel(int level) const {
         bench(0, y, -10.6f);
         bench(6.5f, y, -8.5f);
         tint(timber);
-        box(9.8f, .61f, -4.7f, 2.20f, 1.0f, 1.22f);
+        box(9.8f, .61f, -8.42f, 2.20f, 1.0f, 1.22f);
         tint(ivory);
-        box(9.8f, 1.16f, -4.7f, 2.45f, .15f, 1.34f);
+        box(9.8f, 1.16f, -8.42f, 2.45f, .15f, 1.34f);
     } else if (level == 1) {
         mountedPanel(signage_, {0, y + 3.10f, -13.30f}, 0, 4.5f, 1.86f, tile(3, 4));
         exhibit(exhibitions_[4], y, 233.f);
@@ -503,9 +609,9 @@ void Visit::drawLevel(int level) const {
 
 void Visit::drawRoof() const {
     tint(amber);
-    constexpr float walkwayRadius = 15.65f;
+    constexpr float walkwayRadius = 16.15f;
     for (int step = 0; step < 9; ++step) {
-        const float a = 1.24f - .078f * step, b = a - .078f;
+        const float a = 1.21f - .073f * step, b = a - .073f;
         stroke(walkwayRadius * std::sin(a), walkwayRadius * std::cos(a),
                walkwayRadius * std::sin(b), walkwayRadius * std::cos(b), roof + .038f, .074f);
     }
@@ -529,7 +635,7 @@ void Visit::update(const Frame& frame, const PlotLayout& layout) {
 
 bool Visit::galleryVisible() const {
     return eye_.y < levels[1] &&
-        (std::hypot(eye_.x, eye_.z) < 17.0f || (std::abs(eye_.x) < 8.0f && eye_.z > 13.f && eye_.z < 24.f));
+        (std::hypot(eye_.x, eye_.z) < PlotLayout::observatoryRadius + 1.f || (std::abs(eye_.x) < 8.0f && eye_.z > 13.f && eye_.z < 24.f));
 }
 
 void Visit::draw() const {
@@ -537,7 +643,7 @@ void Visit::draw() const {
     const float middle = (fascia.v0 + fascia.v1) / 2;
     fascia.v0 = middle - .026f;
     fascia.v1 = middle + .026f;
-    mountedPanel(signage_, {0, 3.89f, 17.80f}, 0, 5.40f, .57f, fascia);
+    mountedPanel(signage_, {0, 3.89f, PlotLayout::observatoryRadius + 1.80f}, 0, 5.40f, .57f, fascia);
     const bool showGallery = galleryVisible();
     const bool showUpperRoom = eye_.y >= levels[1] && eye_.y < roof &&
                                std::hypot(eye_.x, eye_.z) < 22.f;

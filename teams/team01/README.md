@@ -196,7 +196,7 @@ Follow the eye inlaid in the court floor. Stand over its pupil, facing the openi
 
 ## Visit Cygnus Observatory
 
-The observatory contains three indoor levels and a public sky terrace at 17.2 m. The stair annex on the east side connects the entrance hall to the terrace through two flights at each level. The treads and landings share their dimensions with the walking colliders. Follow the brass line around the dome to the viewing stations. The animated research telescope remains inside its own dome.
+The observatory contains three indoor levels and a public sky terrace at 17.2 m. The main shell is approximately 36 m across. Follow the brass floor line from the entrance gallery to the main staircase in the eastern atrium. Two stone flights with timber soffits, bronze nosings and brass handrails connect each level. The upper floor slabs open onto the atrium and share the stair openings with the collision layout. At the top, exit the roof lobby and follow the brass line around the research dome to the public viewing stations.
 
 | Level | Visitor activity |
 | --- | --- |

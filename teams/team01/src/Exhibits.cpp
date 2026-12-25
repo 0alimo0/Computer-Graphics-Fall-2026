@@ -121,7 +121,7 @@ void drawFlight(const Flight& f) {
 void drawDust(const Flight& f) {
     // Replace the right-hand satellite on the gallery's rear exhibit counter.
     glPushMatrix();
-    glTranslatef(9.8f, 1.63f, -4.7f);
+    glTranslatef(9.8f, 1.63f, -8.42f);
     glRotatef(-31, 0, 1, 0);
     tint(navy);
     box(0, .35f, -.19f, 2.12f, .85f, .08f);
