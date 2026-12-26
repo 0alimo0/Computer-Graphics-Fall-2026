@@ -332,6 +332,11 @@ float planetariumAisleHeight(float localZ) {
     return localZ <= lobbyFront ? floorY : .08f;
 }
 
+bool insidePlanetariumTheater(const glm::vec3& eye) {
+    return eye.y >= 0.f && eye.y < domeSpring && eye.z < lobbyBack &&
+           std::hypot(eye.x, eye.z - theaterZ) < theaterWall.inner;
+}
+
 // The lobby is the only opening. Once behind its facade, an eye outside
 // this padded building envelope can only see the opaque sides or back.
 bool canSeePlanetariumInterior(const glm::vec3& eye) {

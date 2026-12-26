@@ -90,13 +90,16 @@ public:
         }
         drawPlanetariumShade(transformDemo_);
         glPopMatrix();
-        glPushMatrix();
-        glTranslatef(layout.observatoryX,0,layout.observatoryZ);
-        drawTracking(flight_.time,flight_.shutter,trackingLists_);
-        observatoryVisit_.draw();
-        if (observatoryVisit_.galleryVisible()) drawDust(flight_);
-        glPopMatrix();
-        drawFlight(flight_);
+        // The enclosed theater blocks the observatory and rear rail from view.
+        if (!insidePlanetariumTheater(ctx.frame().cameraPosition - origin)) {
+            glPushMatrix();
+            glTranslatef(layout.observatoryX,0,layout.observatoryZ);
+            drawTracking(flight_.time,flight_.shutter,trackingLists_);
+            observatoryVisit_.draw();
+            if (observatoryVisit_.galleryVisible()) drawDust(flight_);
+            glPopMatrix();
+            drawFlight(flight_);
+        }
         visitors_.draw(layout, ctx.frame().cameraPosition);
     }
 
