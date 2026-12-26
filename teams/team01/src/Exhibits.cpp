@@ -14,6 +14,21 @@ void markers(glm::vec3 p, float radius, int slices = 6, int stacks = 3) {
     citylab::shapes::sphere(radius, slices, stacks);
     glPopMatrix();
 }
+void drawControlPoint(glm::vec3 p) {
+    constexpr float r = .14f;
+    constexpr glm::vec3 corners[] = {{r,0,0}, {0,0,r}, {-r,0,0}, {0,0,-r}};
+    glBegin(GL_TRIANGLES);
+    for (int i = 0; i < 4; ++i) {
+        const auto a = p + corners[i], b = p + corners[(i + 1) % 4];
+        vertex(p + glm::vec3{0,r,0});
+        vertex(b);
+        vertex(a);
+        vertex(p - glm::vec3{0,r,0});
+        vertex(a);
+        vertex(b);
+    }
+    glEnd();
+}
 }  // namespace
 void drawCourtInstrument(const PlotLayout& p) {
     glPushMatrix();
@@ -111,7 +126,7 @@ void drawFlight(const Flight& f) {
             glBegin(GL_LINE_STRIP);
             for (auto q : {c.a, c.b, c.c, c.d}) vertex(q + glm::vec3(0, .18f, 0));
             glEnd();
-            for (auto q : {c.a, c.b, c.c}) markers(q, .12f);
+            for (auto q : {c.a, c.b, c.c}) drawControlPoint(q);
         }
         glColor3f(1, .54f, .18f);
         markers(f.curves[0].point(.5f), .21f, 8, 4);

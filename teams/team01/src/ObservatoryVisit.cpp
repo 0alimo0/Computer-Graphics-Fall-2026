@@ -58,7 +58,7 @@ struct Block {
 // The same tread extents are sent to the renderer and the walking collision engine.
 template<class Emit>
 void stairGeometry(const Emit& emit) {
-    constexpr int steps = 15;
+    constexpr int steps = stairTreads;
     for (std::size_t level = 0; level + 1 < levels.size(); ++level) {
         const float y = levels[level], top = levels[level + 1];
         const float mid = (y + top) / 2;
@@ -412,6 +412,23 @@ void scopeStation(GLuint atlas, int index, bool viewing) {
 }
 
 }  // namespace
+
+std::array<glm::vec3, 8> stairWalk(std::size_t level) {
+    const float lowerLane = (stairLeft + centerLeft) * .5f;
+    const float upperLane = (rightFlightStart(level) + stairRight) * .5f;
+    const float landing = (landingBack + back) * .5f;
+    const float y = levels[level], top = levels[level + 1], mid = (y + top) * .5f;
+    return {{{lowerLane, y, front + 1.4f}, {lowerLane, y, front},
+             {lowerLane, mid, back}, {lowerLane, mid, landing},
+             {upperLane, mid, landing}, {upperLane, mid, back},
+             {upperLane, top, front}, {upperLane, top, front + 1.4f}}};
+}
+
+glm::vec3 telescopeVisitorSpot() {
+    // Look through the right-hand eyepiece on the twin-barrel refractor.
+    return {scopeXs[2] + .17f, roof + .025f, orbitersZ - 1.18f};
+}
+
 
 void drawAccessStructure() {
     for (std::size_t i = 0; i < levels.size(); ++i) {

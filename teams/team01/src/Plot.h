@@ -55,6 +55,7 @@ struct TransformDemo {
 };
 
 void drawPlanetarium();
+float planetariumAisleHeight(float localZ);
 bool canSeePlanetariumInterior(const glm::vec3& eye);
 void drawTheaterInterior();
 void drawPlanetariumShade(const TransformDemo& demo);

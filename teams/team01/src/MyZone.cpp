@@ -1,5 +1,6 @@
 #include "Plot.h"
 #include "ObservatoryVisit.h"
+#include "Visitors.h"
 #include "Flight.h"
 #include "PlanetariumDetails.h"
 
@@ -40,6 +41,7 @@ public:
         const auto& layout = layout_.emplace(ctx.plot());
         flight_.init(ctx,layout);
         observatoryVisit_.init(ctx);
+        visitors_.init(layout);
         addSiteColliders(ctx, layout);
         addCampusColliders(ctx, layout);
         addObservatoryColliders(ctx, layout);
@@ -95,10 +97,12 @@ public:
         if (observatoryVisit_.galleryVisible()) drawDust(flight_);
         glPopMatrix();
         drawFlight(flight_);
+        visitors_.draw(layout, ctx.frame().cameraPosition);
     }
 
     void update(const citylab::Frame& frame) override {
         flight_.update(frame.dt);
+        visitors_.update(frame.dt);
         observatoryVisit_.update(frame, *layout_);
     }
 
@@ -115,6 +119,7 @@ public:
         transformDemo_ = {};
         flight_.reset();
         observatoryVisit_.reset();
+        visitors_.reset();
     }
 
 private:
@@ -123,6 +128,7 @@ private:
     GLuint head_=0;
     Flight flight_;
     observatory::Visit observatoryVisit_;
+    Visitors visitors_;
     GLuint staticCampus_ = 0;
     TransformDemo transformDemo_;
     std::optional<PlotLayout> layout_;

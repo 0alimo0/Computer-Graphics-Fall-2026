@@ -17,6 +17,11 @@ inline mesh::ArcWall wallSpan(float from, float to, float inner, float outer,
             segments, (from + to) * 0.5f - mesh::pi};
 }
 
+inline constexpr int stairTreads = 15;
+// Plot-local waypoints derived from the same extents as the rendered stair.
+std::array<glm::vec3, 8> stairWalk(std::size_t level);
+glm::vec3 telescopeVisitorSpot();
+
 void drawAccessStructure();
 void addAccessColliders(citylab::Context& ctx, const PlotLayout& layout);
 

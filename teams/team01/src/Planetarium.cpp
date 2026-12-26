@@ -321,6 +321,17 @@ void drawPlanetarium() {
     planetarium_detail::drawEntranceSign(lobbyFront);
 }
 
+float planetariumAisleHeight(float localZ) {
+    const float z = localZ - theaterZ;
+    const float rowStart = firstRowZ - rowDepth * .5f;
+    const float rowEnd = rowStart + rowDepth * seatingRows;
+    if (z >= rowStart && z < rowEnd)
+        return rowHeight(static_cast<int>((z - rowStart) / rowDepth));
+    if (z >= rowEnd && z < rowEnd + .46f * (seatingRows - 1))
+        return rowHeight(seatingRows - 2 - static_cast<int>((z - rowEnd) / .46f));
+    return localZ <= lobbyFront ? floorY : .08f;
+}
+
 // The lobby is the only opening. Once behind its facade, an eye outside
 // this padded building envelope can only see the opaque sides or back.
 bool canSeePlanetariumInterior(const glm::vec3& eye) {

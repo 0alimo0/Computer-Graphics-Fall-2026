@@ -130,9 +130,10 @@ Start at CU-1. From the bronze floor mark in the constellation court (eye at plo
 | Lobby aurora | Nineteen vanes lean ±5° about anchored feet, period 8 s, phase 2πi/18. The purple side and turquoise front read differently from the doorway and aisle. | PlanetariumDetails.h, drawAurora |
 | Optical projector and sky scan | Head aims before the scan (anticipation). The scan moves from left to right at 4–10 s. Stars brighten as it passes. Links grow at 10–15 s, hold until 20 s and fade by 24 s. | drawTheaterShow, Flight::tilt |
 | Instrument carrier | Asymmetric capsule follows the rear service rail at 2.4 m/s, nose aligned with the curve derivative. **B** shows the curve, control polygons and midpoint marker. | Flight.cpp and Exhibits.cpp |
+| Campus visitors | Eight visitors follow seven walking routes at 1.16–1.42 m/s, slowing on the indoor stairs. They visit the grounds, ticket counters, observatory exhibits, pavilion, outdoor and rooftop telescopes, and planetarium theater. | Visitors.cpp |
 | Comet chamber | Right rear exhibit in the observatory gallery. A steady jet releases 128 finite-life grains from the nucleus. | Flight::spawn / drawDust |
 
-**F8** resets time, planetary phases, aperture, rail distance, guides, phase-one demonstrations and seeded particles. The orrery reads the zone's elapsed time, while the other animations advance using frame.dt. Static geometry and five rigid tracking assemblies are cached separately. The optical show is visual. The course SDK exposes no sound playback interface.
+**F8** resets time, planetary phases, aperture, rail distance, guides, phase-one demonstrations, seeded particles and visitor routes. The orrery reads the zone's elapsed time, while the other animations advance using frame.dt. Static geometry and five rigid tracking assemblies are cached separately. The optical show is visual. The course SDK exposes no sound playback interface.
 
 ### Solar garden orrery
 
