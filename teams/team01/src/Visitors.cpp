@@ -121,20 +121,20 @@ void drawPerson(glm::vec3 feet, float yaw, float size, const Outfit& outfit,
         box(x, .067f + lift, forward + .047f, .160f, .13f, .252f);
     }
     glTranslatef(0, hips, -.07f * lean);
-    glRotatef(-43.f * lean + 4.f * gait, 1, 0, 0);
+    glRotatef(43.f * lean + 4.f * gait, 1, 0, 0);
     tint(outfit.jacket);
     box(0, .24f, 0, .385f, .52f, .255f);
     for (const float side : {-1.f, 1.f}) {
         glPushMatrix();
         glTranslatef(side * .228f, .405f, 0);
-        glRotatef(-25.f * side * swing - 42.f * lean, 1, 0, 0);
+        glRotatef(-25.f * side * swing - 80.f * lean, 1, 0, 0);
         tint(outfit.jacket);
         box(0, -.215f, 0, .117f, .45f, .137f);
         tint(outfit.skin);
         box(0, -.475f, .015f, .095f, .10f, .109f);
         glPopMatrix();
     }
-    head(outfit, pitch + 41.f * lean);
+    head(outfit, pitch - 39.f * lean);
     glPopMatrix();
 }
 
