@@ -8,11 +8,26 @@ namespace {
 void vertex(glm::vec3 v) {
     glVertex3f(v.x, v.y, v.z);
 }
-void markers(glm::vec3 p, float radius) {
+void markers(glm::vec3 p, float radius, int slices = 6, int stacks = 3) {
     glPushMatrix();
     glTranslatef(p.x, p.y, p.z);
-    citylab::shapes::sphere(radius, 8, 4);
+    citylab::shapes::sphere(radius, slices, stacks);
     glPopMatrix();
+}
+void drawControlPoint(glm::vec3 p) {
+    constexpr float r = .14f;
+    constexpr glm::vec3 corners[] = {{r,0,0}, {0,0,r}, {-r,0,0}, {0,0,-r}};
+    glBegin(GL_TRIANGLES);
+    for (int i = 0; i < 4; ++i) {
+        const auto a = p + corners[i], b = p + corners[(i + 1) % 4];
+        vertex(p + glm::vec3{0,r,0});
+        vertex(b);
+        vertex(a);
+        vertex(p - glm::vec3{0,r,0});
+        vertex(a);
+        vertex(b);
+    }
+    glEnd();
 }
 }  // namespace
 void drawCourtInstrument(const PlotLayout& p) {
@@ -111,17 +126,17 @@ void drawFlight(const Flight& f) {
             glBegin(GL_LINE_STRIP);
             for (auto q : {c.a, c.b, c.c, c.d}) vertex(q + glm::vec3(0, .18f, 0));
             glEnd();
-            for (auto q : {c.a, c.b, c.c}) markers(q, .12f);
+            for (auto q : {c.a, c.b, c.c}) drawControlPoint(q);
         }
         glColor3f(1, .54f, .18f);
-        markers(f.curves[0].point(.5f), .21f);
+        markers(f.curves[0].point(.5f), .21f, 8, 4);
         glPopAttrib();
     }
 }
 void drawDust(const Flight& f) {
     // Replace the right-hand satellite on the gallery's rear exhibit counter.
     glPushMatrix();
-    glTranslatef(9.8f, 1.63f, -4.7f);
+    glTranslatef(9.8f, 1.63f, -8.42f);
     glRotatef(-31, 0, 1, 0);
     tint(navy);
     box(0, .35f, -.19f, 2.12f, .85f, .08f);

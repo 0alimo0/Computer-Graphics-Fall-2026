@@ -321,11 +321,33 @@ void drawPlanetarium() {
     planetarium_detail::drawEntranceSign(lobbyFront);
 }
 
-// The lobby is the only opening. Once behind its facade, an eye outside
-// this padded building envelope can only see the opaque sides or back.
+float planetariumAisleHeight(float localZ) {
+    const float z = localZ - theaterZ;
+    const float rowStart = firstRowZ - rowDepth * .5f;
+    const float rowEnd = rowStart + rowDepth * seatingRows;
+    if (z >= rowStart && z < rowEnd)
+        return rowHeight(static_cast<int>((z - rowStart) / rowDepth));
+    if (z >= rowEnd && z < rowEnd + .46f * (seatingRows - 1))
+        return rowHeight(seatingRows - 2 - static_cast<int>((z - rowEnd) / .46f));
+    return localZ <= lobbyFront ? floorY : .08f;
+}
+
+bool insidePlanetariumTheater(const glm::vec3& eye) {
+    return eye.y >= 0.f && eye.y < domeSpring && eye.z < lobbyBack &&
+           std::hypot(eye.x, eye.z - theaterZ) < theaterWall.inner;
+}
+
 bool canSeePlanetariumInterior(const glm::vec3& eye) {
-    return eye.z >= lobbyFront - 0.6f ||
-        (std::abs(eye.x) <= shellRadius + 1.0f && eye.z >= theaterZ - shellRadius - 1.0f);
+    if (eye.z < lobbyFront - .6f)
+        return std::abs(eye.x) <= shellRadius + 1.0f && eye.z >= theaterZ - shellRadius - 1.0f;
+
+    // From outside, the line of sight has to pass through both entrances.
+    const float theaterEntranceZ = theaterZ + theaterWall.inner * std::cos(theaterWall.gap);
+    const float theaterOpening = theaterWall.inner * std::sin(theaterWall.gap);
+    const float outside = std::max(0.f, eye.z - lobbyFront);
+    const float lateral = doorHalfWidth + outside * (doorHalfWidth + theaterOpening) /
+                                         (lobbyFront - theaterEntranceZ);
+    return std::abs(eye.x) <= lateral + .65f;
 }
 
 void drawTheaterInterior() {

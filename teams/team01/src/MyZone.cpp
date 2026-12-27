@@ -1,4 +1,6 @@
 #include "Plot.h"
+#include "ObservatoryVisit.h"
+#include "Visitors.h"
 #include "Flight.h"
 #include "PlanetariumDetails.h"
 
@@ -38,6 +40,8 @@ public:
     void init(citylab::Context& ctx) override {
         const auto& layout = layout_.emplace(ctx.plot());
         flight_.init(ctx,layout);
+        observatoryVisit_.init(ctx);
+        visitors_.init(layout);
         addSiteColliders(ctx, layout);
         addCampusColliders(ctx, layout);
         addObservatoryColliders(ctx, layout);
@@ -86,21 +90,30 @@ public:
         }
         drawPlanetariumShade(transformDemo_);
         glPopMatrix();
-        glPushMatrix();
-        glTranslatef(layout.observatoryX,0,layout.observatoryZ);
-        drawTracking(flight_.time,flight_.shutter,trackingLists_);
-        drawDust(flight_);
-        glPopMatrix();
-        drawFlight(flight_);
+        // The enclosed theater blocks the observatory and rear rail from view.
+        if (!insidePlanetariumTheater(ctx.frame().cameraPosition - origin)) {
+            glPushMatrix();
+            glTranslatef(layout.observatoryX,0,layout.observatoryZ);
+            drawTracking(flight_.time,flight_.shutter,trackingLists_);
+            observatoryVisit_.draw();
+            if (observatoryVisit_.galleryVisible()) drawDust(flight_);
+            glPopMatrix();
+            drawFlight(flight_);
+        }
+        visitors_.draw(layout, ctx.frame().cameraPosition);
     }
 
     void update(const citylab::Frame& frame) override {
         flight_.update(frame.dt);
         // The planet cycles continue across the theater's 24-second restart.
         solarSeconds_ += frame.dt;
+        visitors_.update(frame.dt);
+        observatoryVisit_.update(frame, *layout_);
     }
 
     void onKey(int key) override {
+        if (key == 't') observatoryVisit_.toggleView();
+        if (key == 'l') observatoryVisit_.toggleSpectrum();
         if (key == 'v') flight_.toggle();
         if (key == 'b') flight_.guides=!flight_.guides;
         if (key == 'm') transformDemo_.showVertex = !transformDemo_.showVertex;
@@ -111,6 +124,8 @@ public:
         transformDemo_ = {};
         flight_.reset();
         solarSeconds_ = 0.0;
+        observatoryVisit_.reset();
+        visitors_.reset();
     }
 
 private:
@@ -119,6 +134,8 @@ private:
     GLuint head_=0;
     Flight flight_;
     double solarSeconds_ = 0.0;
+    observatory::Visit observatoryVisit_;
+    Visitors visitors_;
     GLuint staticCampus_ = 0;
     TransformDemo transformDemo_;
     std::optional<PlotLayout> layout_;

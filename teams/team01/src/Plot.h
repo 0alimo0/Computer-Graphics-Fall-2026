@@ -19,7 +19,7 @@ struct PlotLayout {
           courtX(0.55f * halfWidth),
           courtZ(halfDepth - 14.2f) {}
 
-    static constexpr float observatoryRadius = 16.0f;
+    static constexpr float observatoryRadius = 18.0f;
     static constexpr float observatoryRoofY = 17.2f;
     static constexpr float entranceDepth = 1.9f;
     static constexpr float planetariumHalfWidth = 14.0f;
@@ -55,6 +55,8 @@ struct TransformDemo {
 };
 
 void drawPlanetarium();
+float planetariumAisleHeight(float localZ);
+bool insidePlanetariumTheater(const glm::vec3& eye);
 bool canSeePlanetariumInterior(const glm::vec3& eye);
 void drawTheaterInterior();
 void drawPlanetariumShade(const TransformDemo& demo);

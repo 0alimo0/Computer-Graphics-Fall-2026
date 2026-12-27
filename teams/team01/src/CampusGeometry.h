@@ -63,8 +63,9 @@ inline void stroke(float ax, float az, float bx, float bz, float y, float width)
 struct ArcWall {
     float outer, inner, gap, bottom, top;
     int segments;
+    float yaw = 0.0f;
 
-    float angle(int i) const { return gap + (2.0f * pi - 2.0f * gap) * i / segments; }
+    float angle(int i) const { return yaw + gap + (2.0f * pi - 2.0f * gap) * i / segments; }
 
     void draw() const {
         glBegin(GL_QUADS);
