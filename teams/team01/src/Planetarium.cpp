@@ -337,11 +337,17 @@ bool insidePlanetariumTheater(const glm::vec3& eye) {
            std::hypot(eye.x, eye.z - theaterZ) < theaterWall.inner;
 }
 
-// The lobby is the only opening. Once behind its facade, an eye outside
-// this padded building envelope can only see the opaque sides or back.
 bool canSeePlanetariumInterior(const glm::vec3& eye) {
-    return eye.z >= lobbyFront - 0.6f ||
-        (std::abs(eye.x) <= shellRadius + 1.0f && eye.z >= theaterZ - shellRadius - 1.0f);
+    if (eye.z < lobbyFront - .6f)
+        return std::abs(eye.x) <= shellRadius + 1.0f && eye.z >= theaterZ - shellRadius - 1.0f;
+
+    // From outside, the line of sight has to pass through both entrances.
+    const float theaterEntranceZ = theaterZ + theaterWall.inner * std::cos(theaterWall.gap);
+    const float theaterOpening = theaterWall.inner * std::sin(theaterWall.gap);
+    const float outside = std::max(0.f, eye.z - lobbyFront);
+    const float lateral = doorHalfWidth + outside * (doorHalfWidth + theaterOpening) /
+                                         (lobbyFront - theaterEntranceZ);
+    return std::abs(eye.x) <= lateral + .65f;
 }
 
 void drawTheaterInterior() {
