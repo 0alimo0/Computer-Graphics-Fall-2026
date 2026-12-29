@@ -154,7 +154,7 @@ Particles use a seeded source. Initial velocity components in m/s are x in [0.34
 
 ### Views and authorship
 
-[Gate](report/p2-gate.png) · [Early tracking](report/p2-tracking-a.png) · [Late tracking, same camera](report/p2-tracking-b.png) · [Rail guides](report/f12-rail.png) · [Comet chamber](report/p2-dust.png) · [Court alignment](report/p2-court.png) · [Lobby aurora](report/p2-aurora.png) · [Ceiling show](report/p2-show.png).
+[Gate](report/p2-gate.png) · [Early tracking](report/p2-tracking-a.png) · [Late tracking, same camera](report/p2-tracking-b.png) · [Rail guides](https://github.com/0alimo0/Computer-Graphics-Fall-2026/blob/c8ee15faafea4dc3d75422a6fa7f175ad492e49a/teams/team01/report/f12-rail.png) · [Comet chamber](report/p2-dust.png) · [Court alignment](report/p2-court.png) · [Lobby aurora](report/p2-aurora.png) · [Ceiling show](report/p2-show.png).
 
 These images were generated using CityLab's screenshot path with a headless OpenGL context. The phase-one credit above describes the inherited work. Elnaz Baharvand (blep555) directed the original Phase 2 animation and Codex implemented and tested it. Ali Mohammadi (0alimo0) directed the later orbit animation, rail clearance fix and vent hinge documentation with Codex assistance. Design references: Griffith Observatory's Gottlieb Transit Corridor (an instrument at architectural scale) and Rice University's Twilight Epiphany (framing and colour). The scene contains original procedural geometry.
 
@@ -177,7 +177,7 @@ Follow the eye inlaid in the court floor. Stand over its pupil, facing the openi
 | Particles | 128 recycled grains, explicit Euler using frame.dt, downward gravity and a sideways air jet, random launch velocity and lifetime, shrinking radius and evolving colour. | Flight.cpp, spawn / advance; Exhibits.cpp, drawDust |
 | Continuity and reset | Uses the phase-one buildings, walks and seating. F8 resets time, planetary phases, aperture, rail, marker toggles and seeded emission. | MyZone.cpp, reset; Flight.cpp, reset; Site.cpp, drawOrbitingPlanets |
 
-**Actual F12 evidence.** The verification driver sent F12 to CityLab's normal input handler in a headless OpenGL context. [Gate at eye height](report/f12-gate.png), [Original orrery animation](report/f12-orbits.png), [tracking at 7 s](report/f12-mount1.png), [tracking at 12 s](report/f12-mount2.png), [complete Bézier route and handles](report/f12-rail.png), [gold B(0.5) marker](report/f12-guides.png), [comet particles](report/f12-dust.png).
+**Actual F12 evidence.** The verification driver sent F12 to CityLab's normal input handler in a headless OpenGL context. [Gate at eye height](report/f12-gate.png), [Original orrery animation](https://github.com/0alimo0/Computer-Graphics-Fall-2026/blob/c8ee15faafea4dc3d75422a6fa7f175ad492e49a/teams/team01/report/f12-orbits.png), [tracking at 7 s](report/f12-mount1.png), [tracking at 12 s](report/f12-mount2.png), [complete Bézier route and handles](https://github.com/0alimo0/Computer-Graphics-Fall-2026/blob/c8ee15faafea4dc3d75422a6fa7f175ad492e49a/teams/team01/report/f12-rail.png), [gold B(0.5) marker](https://github.com/0alimo0/Computer-Graphics-Fall-2026/blob/c8ee15faafea4dc3d75422a6fa7f175ad492e49a/teams/team01/report/f12-guides.png), [comet particles](report/f12-dust.png).
 
 **Transform tree.** Coordinates are plot-local metres. Each row inherits its parent transform.
 
@@ -221,3 +221,143 @@ The observatory contains three indoor levels and a public sky terrace at 17.2 m.
 | Sun | [Handle-Shaped Prominence, PIA03149](https://science.nasa.gov/photojournal/handle-shaped-prominence/) · ESA, NASA and SOHO |
 
 The posters and comparison screens are classroom exhibit layouts with resized imagery, credits and original summaries. The optics and spectroscopy diagrams are schematics.
+
+## Phase 3 · Observatory after dusk
+
+Start at the street gate in walking mode. Follow the limestone promenade to the warm observatory entrance or the cyan planetarium approach. The tilted solar sculpture is the first prominent object on the west side. The two-patch copper canopy covers the last stretch to the planetarium. The observatory's indoor stair still leads past the optics lab and imaging studio to the roof terrace. The service carrier now has a moving lamp on its front.
+
+### Observatory reception and galleries
+
+The reception wing adds approximately 290 m² of covered ground floor. Two low glazed bays and a raised central roof frame the approach to the existing observatory tower. The open lobby gives a direct view of the **TICKETS** counter on the left and the visitor map and three-seat bench on the right. Two terminals and a lower counter section serve visitors. Floor markings and a low belt guide the ticket queue. The central passage enters **Meridian Hall**, where the brass floor line turns toward the existing indoor stairs.
+
+| Level | Visitor experience |
+|---|---|
+| Ground floor | The reception and waiting bays open onto the main hall. A moving Foucault pendulum demonstrates the changing swing plane with an accelerated bearing. The sky gallery and comet exhibit are beyond the pendulum. |
+| First floor | Low partitions frame the optics bench and separate it from the instrument worktables. Press **L** near the prism to toggle the light path. |
+| Second floor | Partitions separate the image tables from the large comparison screen. Press **C** within 4.75 m of the screen to compare Hubble's visible-light Pillars of Creation image with Webb's near-infrared image. |
+| Roof | Low red markers and a dark-adaptation panel guide visitors to the four public telescope stations. Press **T** at a station marker to inspect its eyepiece view. |
+
+Thirteen visitors follow eight routes with staggered starts. Observatory visitors stop at one of two marked places at the desk before continuing into the gallery or toward the upper floors. The planetarium uses its own reception and theater. The character models include ponytails, buns and loose hair with bows. A shared knee ring joins the trouser mesh, the support foot stays planted during straight steps, and the soles track the observatory stair treads. Distant visitors use simpler trouser and shoe meshes.
+
+The working pendulum takes its cue from the [Griffith Observatory Foucault Pendulum](https://griffithobservatory.lacity.gov/exhibits/w-m-keck-foundation-central-rotunda/foucault-pendulum/). The roof lighting and public telescope stations take their cue from the [Lowell Observatory Open Deck](https://lowell.edu/campus/giovale-open-deck-observatory/). The comparison screen reuses the credited images in the existing Pillars of Creation poster.
+
+From the repository root, `python3 tools/citylab.py run team01 --time 21:30` starts the night visit. On Windows use `py tools\citylab.py`. Press **F6** to hold the city clock, **F7** to advance it an hour and **F8** to reset the plot's animations and diagnostics.
+
+| Key | Phase 3 control |
+|---|---|
+| **N** | Draw sample normals on the beacon, canopy, observatory shell and tracking dome, planetarium dome, and folded pavilion roof |
+| **J** | Switch the two new curved assemblies between smooth vertex normals and triangle face normals |
+| **U** | Compare trilinear mipmapping on the promenade with linear minification at the base level |
+| **I** | Toggle the ambient component of the four plot lights |
+| **K** | Mark the first patch's midpoint and the daylight projection of the canopy's southeast corner |
+| **P** | Cycle the cyan spotlight through the normal setting, wide cutoff, tilted direction and high exponent |
+
+### Minimum requirements
+
+| Requirement | Implementation | Location |
+|---|---|---|
+| Unit normals and consistent faces | Custom planar faces use the normalized edge cross product. Sharp roof folds and arc-wall caps retain their own normals. Shed and dome skins use analytic normals, including the inward dome skin. **N** exposes sampled directions. | `CampusGeometry.h` (`faceNormal`, `ArcWall`), `Observatory.cpp`, `Planetarium.cpp`, `Grounds.cpp`, `PhaseThreeSurfaces.cpp` |
+| Revolved and Bézier surfaces | Turned bronze beacon uses 8 profile points and 18 angular steps. Copper canopy uses two joined bicubic patches with 10 × 10 cells each. | `PhaseThreeSurfaces.cpp` (`revolution`, `patch`) |
+| Lights and moving source | Four attenuated positional sources at night, zero by day. One point follows the Bézier service carrier and one is a spotlight. | `PhaseThree.cpp` (`setLights`, `carrierLamp`) |
+| Ambient components | Each plot light has its own positive ambient RGB below its diffuse RGB. **I** changes only these four ambient terms. | `PhaseThree.cpp` (`applyLight`) |
+| Night readability | Warm observatory entrance, amber Sun and beacon, cool planetarium portal, bright canopy edge and quieter inlaid path markers. The subdivided canopy paving shows the cyan spot. | `PhaseThree.cpp` (`drawWayfinding`, `texturedWalk`), `PhaseThreeSurfaces.cpp` (`drawCanopyLighting`), `Site.cpp` |
+| Materials | Stone, lacquered walnut, polished bronze, coated steel and emissive fittings. The three spheres at the solar garden compare stone, walnut and bronze in the same point light. | `PhaseThree.h` (material constants), `PhaseThreeSurfaces.cpp` (`materialSpecimen`) |
+| Shadows | The observatory, planetarium, canopy and moving service carrier cast directional shadows on the ground. The garden lamp casts the bronze beacon's night shadow. | `PhaseThreeShadows.cpp` |
+| Textures | Four original procedural images, including two on the new curved shapes. The 28.9 m front approach repeats limestone courses in 2 m modules. | `PhaseThree.cpp` (`loadTextures`, `texturedWalk`), `PhaseThreeSurfaces.cpp`, `Site.cpp` |
+| Phase 1–2 compatibility | Observatory tracking, vent, rail, orbital ratios, constellation alignment, sky projection, stairs and telescopes remain live. Visitors now stop at the observatory ticket desk. The canopy supports, beacons, direction signs, entrance bollards and specimen case have collision geometry. All three entry lanes stay clear. | `MyZone.cpp`, `ObservatoryVisit.cpp`, `Visitors.cpp`, `PhaseThree.cpp` (`addWayfindingColliders`), `PhaseThreeSurfaces.cpp` (`addApproachColliders`) |
+
+### Lighting, materials and textures
+
+All coordinates are in plot-local metres. Each row uses unit constant attenuation and the listed linear and quadratic terms. Half-distance is the positive root of `q d² + l d = 1`. For the spotlight it describes radial attenuation only, measured along the spotlight axis. All four sources fade in as `frame.daylight` drops from 0.55 to 0.15, using smoothstep. The city owns its sun and sky lights and the zone host restores their state.
+
+| Light | Position and role | Ambient RGB | Diffuse RGB | Specular RGB | Linear, quadratic | Half-distance |
+|---|---|---|---|---|---|---|
+| GL_LIGHT1 | (−12.4, 7.1, 40.5), fixed garden wash | (.11, .058, .024) | (1, .65, .30) | (1, .83, .52) | .036, .012 | 7.75 m |
+| GL_LIGHT2 | (−19.5, 8.6, 13.65), fixed warm observatory facade | (.105, .080, .044) | (.93, .74, .48) | (1, .90, .72) | .018, .0065 | 11.10 m |
+| GL_LIGHT3 | (20, 3.70, 4.30), cool spot beneath the canopy | (.06, .11, .15) | (.35, .78, 1) | (.60, .84, 1) | .046, .024 | 5.57 m |
+| GL_LIGHT4 | Carrier point + 0.90 m along the instantaneous track tangent + 0.52 m up | (.042, .08, .082) | (.37, .90, .83) | (.64, .96, .91) | .032, .012 | 7.89 m |
+
+| Material | Ambient RGB | Diffuse RGB | Specular RGB | Emission RGB | Shininess | Use |
+|---|---|---|---|---|---|---|
+| Limestone | (.31, .30, .27) | (.77, .73, .64) | (0, 0, 0) | (0, 0, 0) | 0 | Paths, canopy footings, test sphere |
+| Walnut | (.15, .085, .046) | (.29, .17, .09) | (.34, .28, .22) | (0, 0, 0) | 12 | Specimen shelf and sphere |
+| Bronze | (.20, .135, .075) | (.61, .39, .20) | (.96, .86, .80) | (0, 0, 0) | 76 | Revolved western beacon, canopy, sphere |
+| Enamel | (.08, .16, .20) | (.19, .44, .56) | (.30, .39, .45) | (0, 0, 0) | 10 | Canopy legs and edges, sign frame, eastern beacon |
+| Cyan lamp | (.15, .19, .20) | (.32, .46, .49) | (0, 0, 0) | (.20, .79, .91) × dusk | 0 | Canopy inlays and moving carrier lamp |
+| Sun casting | (.56, .31, .071) | (.99, .67, .16) | (.15, .12, .05) | (.86, .36, .044) × 0.69 × dusk | 9 | Solar sculpture's stationary Sun |
+
+Limestone's red diffuse coefficient is 0.77 / 0.29 ≈ 2.66 times walnut's. The same geometry in the three-sphere display makes it easier to compare diffuse brightness and highlight shape.
+
+| Image | Source and permissions | Size | Mapping and scale | Filtering |
+|---|---|---|---|---|
+| Limestone courses | Original procedural RGB image in `texel`, generated for this project | 128 × 128 | World-space x/z divided by 2.0 m. Blocks are 1.0 × 0.50 m in staggered courses. | Repeat, linear magnification, trilinear minification for the long walk |
+| Brushed bronze | Original procedural RGB image in `texel` | 128 × 128 | Three repeats per revolution and one per 0.85 m vertically. Repeating u makes the two seam UVs equivalent. | Repeat, linear magnification, trilinear minification |
+| Copper inlay | Original procedural RGB image in `texel` | 128 × 128 | `(u,(part+v)/2)` across the full 6.2 × 6.5 m canopy. Both patches meet at v-texture 0.5. | Clamp, linear magnification, trilinear minification for shallow views |
+| Quarter-sawn walnut | Original procedural RGB image in `texel` | 128 × 128 | Box face UVs repeat at 1.25 cycles per metre. | Repeat, linear magnification, trilinear minification |
+| Campus gate sign | Existing team-created English graphic [gate-en.png](assets/observatory/gate-en.png) | 1024 × 256 | Clamped UVs project the sign onto a 2.38 × 0.596 m front panel. | Linear magnification, trilinear minification |
+
+The four procedural patterns are uploaded as RGBA images during `init()` via `ctx.createTexture`. They use no external image sources. The team sign is reused as additional wayfinding, outside the four original texture examples. Previous astronomy exhibit image credits remain in [assets/README.md](assets/README.md).
+
+### Math in code
+
+**Face and light.** Choose the upward face of the western beacon's 0.70 m square bronze base in `turnLantern`. Three consecutive vertices are A=(−10, 0.20, 38.75), B=(−9.30, 0.20, 38.75), C=(−9.30, 0.20, 38.05). (B−A) × (C−A) = (0, 0.49, 0), so N=(0, 1, 0). At A, the garden light direction before normalization is (−2.40, 6.90, 1.75). Its length is 7.512 m and max(N·L,0) = 6.90/7.512 = 0.9185. At full night `1/(1+.036d+.012d²)=0.5134`. Multiplying by the bronze and lamp RGB components gives an ambient contribution of (0.01130, 0.00402, 0.00092) and a diffuse contribution of (0.28768, 0.11955, 0.02830), before the sky light and specular term.
+
+**Revolution.** The profile (radius, height) in metres is (0.35, 0), (0.35, 0.12), (0.26, 0.23), (0.18, 0.43), (0.138, 1.18), (0.17, 1.64), (0.26, 1.73), (0.25, 1.88). Per-ring tangents come from a monotone cubic interpolation through the profile. The smooth normal is the normalized vector `(y′ sin θ, −r′, y′ cos θ)`. The 18 angular steps give 144 unique side vertices, 152 samples including the duplicated UV seam, and 252 side triangles. The small top cap and separate square plinth are additional. The wrapped index evaluates the last slice at the same angle as the first, while their texture coordinates differ by an integer repeat.
+
+**Bicubic patches.** For both patches the four x coordinates are −3.10, −1.033333, 1.033333 and 3.10. Each table row gives the four height coordinates at the same z. The table lists every control point. Patch 0 uses the first four rows and patch 1 uses the final four rows.
+
+| z | y at x₀ | y at x₁ | y at x₂ | y at x₃ |
+|---|---:|---:|---:|---:|
+| −3.250000 | 4.95 | 4.12 | 3.98 | 5.08 |
+| −2.166667 | 4.68 | 3.88 | 3.76 | 4.90 |
+| −1.083333 | 4.37 | 3.70 | 3.74 | 4.67 |
+| 0.000000 | 4.28 | 3.59 | 3.83 | 4.52 |
+| 1.083333 | 4.19 | 3.48 | 3.92 | 4.37 |
+| 2.166667 | 4.52 | 3.78 | 4.05 | 4.62 |
+| 3.250000 | 5.12 | 4.16 | 4.38 | 5.37 |
+
+At u=v=1/2, each Bernstein vector is [1,3,3,1]/8. The four unnormalized inner height sums for patch 0 are [34.33,32.50,31.36,31.06]. Hence the height is (34.33+3·32.50+3·31.36+31.06)/64 = 4.01515625. **S(0.5,0.5)=(0,4.01515625,−1.625)** relative to the canopy, or (20,4.01515625,1.975) on the plot. The [midpoint capture](report/p3-midpoint.jpg) shows the gold marker at that sample. The 10 × 10 grid yields 121 samples and 200 triangles per patch skin. The upper normal is normalize(Sᵥ × Sᵤ) for the x-then-z parameter ordering, with reversed winding and normals on the underside.
+
+**C1 bonus.** Along the shared edge, both patches use the z=0 row. The next control row is twice the shared row minus the preceding control row. Across its four points the y differences in the direction of increasing z are [−.09,−.11,.09,−.15] on each side, and the z difference is 1.083333 m on both sides. Multiplying by three gives equal cross-edge derivative control vectors. The derivative along the shared row is identical as well. The original, unrounded values are used in `patch`.
+
+### Projected shadows
+
+The renderer samples silhouettes of the two facades and dome roofs, the canopy's four architectural corners and the rail carriage. It projects the current samples onto a horizontal ground receiver y=0.058 (18 mm above the paving) and clips the resulting convex hull to the lot. With sun vector s pointing *toward* the sun the projection is Q − s (Qᵧ−0.058)/sᵧ. The moving carrier uses its instantaneous Bézier position and tangent. The lamp at L casts away from its own position, giving L + (Q−L)(Lᵧ−0.058)/(Lᵧ−Qᵧ). The beacon is entirely below the garden light. Day opacity falls near the horizon and the day pass is off below it. The night shadow fades with the light. The silhouettes cover the ground and paving. The approximation omits self-shadowing and projection onto walls and upper floors.
+
+At 12:00 on CU-1 (plot yaw 180°), the local solar direction rounds to (0,0.906308,−0.422618). The canopy's outer vertex Q=(23.10,5.37,6.85) lies on the front edge of the second patch. Its ground shadow is approximately **(23.10,0.058,9.327)**. The [shadow-corner capture](report/p3-shadow-corner.jpg) marks that location. A soft perimeter and translucent blue-grey fill preserve visible ambient light.
+
+### Visual comparisons and captures
+
+Each comparison uses the same fixed camera on both sides. The live CityLab F12 path produced the stills. The capture driver supplies the clock, camera and the documented key presses. English labels were added to the comparisons after capture.
+
+| Comparison | Evidence |
+|---|---|
+| Smooth vertex normals and per-triangle normals | [Beacon surface](report/p3-compare-normals.jpg) |
+| Trilinear mipmapping and base-level linear minification | [Oblique promenade](report/p3-compare-mip.jpg) |
+| Plot light ambient enabled and disabled | [Night materials display](report/p3-compare-ambient.jpg) |
+| Daylight shadows, 09:00 and 14:00 | [Five hours apart](report/p3-compare-shadows.jpg) |
+| Day and night from the same view | [Campus overview](report/p3-compare-day-night.jpg) |
+
+| F12 view | Evidence |
+|---|---|
+| Visitor-height street approach at night | [Gate view](report/p3-gate-night.jpg) |
+| **N** on the canopy and legacy geometry | [Normal directions](report/p3-normal-guides.jpg) |
+| Carrier lamp on its nighttime route | [Moving light](report/p3-carrier-light.jpg) |
+| Stone, walnut and bronze under the garden source | [Three materials](report/p3-materials.jpg) |
+| Beacon shadow opposite the garden point light | [Night shadow](report/p3-point-shadow.jpg) |
+| Open lobby from the entrance | [Ticket counter and visitor guide](report/p3-lobby-open.jpg) |
+| Visitor models during a walk, at the counter and climbing stairs | [Three visitor poses](report/p3-visitor-poses.jpg) |
+
+**Glass bonus.** The specimen case has a tinted front glass pane with source-alpha blending. The renderer draws the opaque interior and its three spheres first, then draws the pane with depth testing on and depth writing disabled. This keeps nearer opaque objects in front and transmits the specimen colors behind the pane. The pane is distinct from the original opaque window panels.
+
+**Spotlight bonus.** GL_LIGHT3 defaults to a 39° half-angle, normalized direction (0,−1,−.29), and exponent 3.5. **P** widens the cutoff to 64°, shifts the direction by adding +.82 to x before normalization, and raises the exponent to 18 in separate comparisons. The cutoff controls the footprint boundary, direction moves the pool, and exponent concentrates intensity toward the axis. [Four spotlight states](report/p3-spotlight.jpg) show these changes with the other lights unchanged.
+
+### Contribution and validation
+
+The Phase 3 work was directed by Elnaz Baharvand (blep555). ChatGPT Codex implemented the curved surfaces, lighting, procedural textures, diagnostic controls, shadow projection, reception wing and visitor refinements, and assisted with rendering, testing and documentation. Ali Mohammadi's Phase 1 structures and Phase 2 rail clearance, vent transforms and report revisions remain part of the project. Original astronomy image references are documented in the asset credits. The Phase 3 geometry, texture math and color treatment were produced for CityLab.
+
+The final 90-frame CityLab check passed with 31,918 recorded vertices on software OpenGL, 16 textures out of 16, 399 colliders, zero plot lights by day and four at night. The native Windows check also passed and recorded 77,596 vertices on Intel UHD Graphics 620. Both counts are within the 100,000-vertex budget. The earlier audit also checked the gate, terrace, theater, canopy and observatory lobby with diagnostics enabled. Switching from noon to night and back restored zero active plot lights in every view.
+
+Optimizations reuse mesh display lists for the orbiting sculpture, cache static shadow footprints, and simplify distant vegetation, track and visitor geometry. The last visitor mesh refinement reduced the software checker count by 480 vertices. Two Windows runs averaged 6.40 ms and 5.35 ms. The latter passed without warnings. The software OpenGL result is included in the submission archive. [Native Windows checker report](report/p3-windows-check.json).
+
+The collision replay exercised all eight visitor routes across 15,272 movement samples with zero blocked or unsupported segments. It also checked three clear entry lanes, access to both sides of the open lobby, and collision with the counter and queue belt. The surface check compared 101 paired samples along the canopy seam, verified matching revolution seam normals, and checked the evaluated Bézier midpoint against the hand calculation. It also checked daylight and point-light projections, plot clipping, the twilight fade and spotlight parameter states. [Canopy at night](report/p3-canopy-night.jpg) and [indoor atrium](report/p3-atrium.jpg).

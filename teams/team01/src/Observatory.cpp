@@ -60,18 +60,17 @@ void drawWindowRing(float y, float firstAngle, int count) {
 }
 
 void drawEntrance() {
-    constexpr float porch = PlotLayout::entranceDepth;
     glPushMatrix();
     glTranslatef(0.0f, 0.0f, buildingRadius);
     glColor3f(0.55f, 0.60f, 0.64f);
-    boxAt(0.0f, 0.12f, (porch - 0.65f) * 0.5f, 5.8f, 0.24f, porch + 0.65f);
+    boxAt(0.0f, .05f, -.85f, 4.52f, .10f, 1.7f);
     mesh::tint(mesh::navy);
     for (const float side : {-1.0f, 1.0f}) {
         boxAt(side * 2.45f, 1.78f, -0.02f, 0.54f, 3.32f, 0.73f);
     }
-    boxAt(0.0f, 3.62f, 0.45f, 5.8f, 0.44f, 2.6f);
+    boxAt(0.0f, 3.62f, -.06f, 5.3f, 0.44f, .66f);
     mesh::tint(mesh::bronze);
-    boxAt(0.0f, 3.66f, 1.77f, 5.62f, 0.075f, 0.08f);
+    boxAt(0.0f, 3.66f, .31f, 5.18f, 0.075f, 0.08f);
 
     constexpr float hingeX = -0.84f;
     glPushMatrix();
@@ -103,6 +102,7 @@ void drawBuilding() {
     drawWindowRing(8.02f, 15.0f, 12);
     drawWindowRing(13.71f, 15.0f, 12);
     drawEntrance();
+    observatory::drawReceptionShell();
     observatory::drawAccessStructure();
 }
 
@@ -110,13 +110,27 @@ constexpr float domeRadius = 13.55f;
 constexpr float domeHeight = 11.55f;
 constexpr float shellInner = 0.965f;
 
+constexpr float slitEdge = .32f;
+constexpr int slitRows = 17;
+constexpr int domeSideColumns = 10;
+constexpr int domeBridgeColumns = 6;
+constexpr std::array<int,14> domeRows{0,2,4,6,8,10,12,14,16,17,19,21,23,24};
+
+glm::vec3 domePoint(float across, float along, float shell) {
+    return {shell*domeRadius*std::sin(across), shell*domeHeight*std::cos(across)*std::sin(along),
+            shell*domeRadius*std::cos(across)*std::cos(along)};
+}
+
+glm::vec3 domeNormal(glm::vec3 p) {
+    return glm::normalize(glm::vec3(p.x/(domeRadius*domeRadius),p.y/(domeHeight*domeHeight),
+                                    p.z/(domeRadius*domeRadius)));
+}
+
 void domeVertex(float across, float along, float shell, float normalSign) {
-    const float x = std::sin(across);
-    const float y = std::cos(across) * std::sin(along);
-    const float z = std::cos(across) * std::cos(along);
-    glNormal3f(normalSign * x / domeRadius, normalSign * y / domeHeight,
-               normalSign * z / domeRadius);
-    glVertex3f(shell * domeRadius * x, shell * domeHeight * y, shell * domeRadius * z);
+    const auto p = domePoint(across,along,shell);
+    const auto n = normalSign * domeNormal(p);
+    glNormal3fv(&n.x);
+    glVertex3fv(&p.x);
 }
 
 void drawDomePanel(float left, float right, int firstRow, int columns, bool shutter) {
@@ -129,14 +143,16 @@ void drawDomePanel(float left, float right, int firstRow, int columns, bool shut
         // Adjacent faces share their latitude edge on both skins.
         glColor3f(.87f-shade,.92f-shade,.96f-shade);
         glBegin(GL_QUAD_STRIP);
-        for (int row=firstRow;row<=rows;++row) {
+        for (int row : domeRows) {
+            if (row < firstRow) continue;
             domeVertex(a,row*rowStep,1,1);
             domeVertex(b,row*rowStep,1,1);
         }
         glEnd();
         glColor3f(.21f,.27f,.34f);
         glBegin(GL_QUAD_STRIP);
-        for (int row=firstRow;row<=rows;++row) {
+        for (int row : domeRows) {
+            if (row < firstRow) continue;
             domeVertex(b,row*rowStep,shellInner,-1);
             domeVertex(a,row*rowStep,shellInner,-1);
         }
@@ -145,10 +161,10 @@ void drawDomePanel(float left, float right, int firstRow, int columns, bool shut
         for (const float edge : {firstRow * rowStep, pi}) {
             // The rear shutter edge is shared with the adjacent panels.
             glColor3f(shutter && edge < pi ? 0.35f : 0.49f, 0.59f, 0.67f);
-            domeVertex(a, edge, 1.0f, 1.0f);
-            domeVertex(b, edge, 1.0f, 1.0f);
-            domeVertex(b, edge, shellInner, 1.0f);
-            domeVertex(a, edge, shellInner, 1.0f);
+            const auto ao = domePoint(a,edge,1), bo = domePoint(b,edge,1);
+            const auto ai = domePoint(a,edge,shellInner), bi = domePoint(b,edge,shellInner);
+            if (edge < pi) mesh::face(bo,ao,ai,bi);
+            else mesh::face(ao,bo,bi,ai);
         }
         glEnd();
     }
@@ -163,23 +179,19 @@ void drawSlitRail(float across, int slitRows) {
         const float near = row * rowStep;
         const float far = (row + 1) * rowStep;
         glColor3f(0.23f, 0.36f, 0.46f);
-        domeVertex(across, near, shellInner, 1.0f);
-        domeVertex(across, far, shellInner, 1.0f);
-        domeVertex(across, far, 1.01f, 1.0f);
-        domeVertex(across, near, 1.01f, 1.0f);
-        glColor3f(0.43f, 0.72f, 0.77f);
-        domeVertex(across, near, 1.01f, 1.0f);
-        domeVertex(across, far, 1.01f, 1.0f);
-        domeVertex(outside, far, 1.01f, 1.0f);
-        domeVertex(outside, near, 1.01f, 1.0f);
+        const auto i0 = domePoint(across,near,shellInner), i1 = domePoint(across,far,shellInner);
+        const auto o0 = domePoint(across,near,1.01f), o1 = domePoint(across,far,1.01f);
+        if (across < 0) mesh::face(i1,i0,o0,o1);
+        else mesh::face(i0,i1,o1,o0);
+        glColor3f(.43f,.72f,.77f);
+        const auto rail0 = domePoint(outside,near,1.01f), rail1 = domePoint(outside,far,1.01f);
+        if (across < 0) mesh::face(o0,o1,rail1,rail0);
+        else mesh::face(o1,o0,rail0,rail1);
     }
     glEnd();
 }
 
 void drawDome() {
-    constexpr float slitEdge = 0.32f;
-    constexpr int slitRows = 17;
-
     glColor3f(0.25f, 0.33f, 0.43f);
     mesh::ArcWall{domeRadius + 0.20f, 12.98f, 0.0f, roofY - 0.02f, roofY + 0.52f, 48}.draw();
     glColor3f(0.67f, 0.78f, 0.82f);
@@ -187,9 +199,9 @@ void drawDome() {
 
     glPushMatrix();
     glTranslatef(0.0f, domeBase, 0.0f);
-    drawDomePanel(-0.5f * pi, -slitEdge, 0, 10, false);
-    drawDomePanel(slitEdge, 0.5f * pi, 0, 10, false);
-    drawDomePanel(-slitEdge, slitEdge, slitRows, 6, true);
+    drawDomePanel(-0.5f * pi, -slitEdge, 0, domeSideColumns, false);
+    drawDomePanel(slitEdge, 0.5f * pi, 0, domeSideColumns, false);
+    drawDomePanel(-slitEdge, slitEdge, slitRows, domeBridgeColumns, true);
     drawSlitRail(-slitEdge, slitRows);
     drawSlitRail(slitEdge, slitRows);
     glPopMatrix();
@@ -232,8 +244,8 @@ void drawShutterLeaf() {
         domeVertex(0,b,1.017f,-1); domeVertex(.32f,b,1.017f,-1);
         domeVertex(.32f,a,1.017f,-1); domeVertex(0,a,1.017f,-1);
         mesh::tint(mesh::bronze);
-        domeVertex(0,a,1.017f,1); domeVertex(0,a,1.045f,1);
-        domeVertex(0,b,1.045f,1); domeVertex(0,b,1.017f,1);
+        mesh::face(domePoint(0,a,1.017f),domePoint(0,a,1.045f),
+                   domePoint(0,b,1.045f),domePoint(0,b,1.017f));
     }
     glEnd();
 }
@@ -292,11 +304,50 @@ void drawObjectiveSleeve() {
     glPopMatrix();
 }
 
+float trackingHeading(float time, float deployed) {
+    const float sweep = .5f-.5f*std::cos(time*2*pi/24);
+    return -35.f+50.f*sweep*deployed;
+}
+
 }  // namespace
+
+void drawObservatoryNormals(float time, float shutter) {
+    glPushMatrix();
+    glRotatef(trackingHeading(time,eased((shutter/58.f-.55f)/.45f)),0.f,1.f,0.f);
+    glBegin(GL_LINES);
+    const auto panel = [](float left, float right, int columns, int firstRow) {
+        for (int column = 0; column <= columns; column += 2) {
+            const float across = left + (right-left)*column/columns;
+            for (int row : {4,10,16,19,23}) {
+                if (row < firstRow) continue;
+                const auto p = domePoint(across,pi*row/24,1.f);
+                mesh::normalLine(p + glm::vec3(0,domeBase,0),domeNormal(p),.95f);
+            }
+        }
+    };
+    panel(-.5f*pi,-slitEdge,domeSideColumns,0);
+    panel(slitEdge,.5f*pi,domeSideColumns,0);
+    panel(-slitEdge,slitEdge,domeBridgeColumns,slitRows);
+    glEnd();
+    glPopMatrix();
+    glBegin(GL_LINES);
+    for (int i = 0; i < facade.segments; i += 4) {
+        const float a = facade.angle(i), b = facade.angle(i+1), m = (a+b)*.5f;
+        const glm::vec3 n{std::sin(m),0,std::cos(m)};
+        for (float y : {5.1f, 10.1f, 14.6f}) {
+            const glm::vec3 p = facade.outer*.5f*
+                glm::vec3(std::sin(a)+std::sin(b),0,std::cos(a)+std::cos(b));
+            mesh::normalLine(p+glm::vec3(0,y,0),n,.64f);
+        }
+    }
+    glEnd();
+}
 
 void addObservatoryColliders(citylab::Context& ctx, const PlotLayout& layout) {
     const float x = layout.observatoryX, z = layout.observatoryZ;
-    facade.addColliders(ctx, x, z);
+    auto collisionFacade = facade;
+    collisionFacade.segments = 30;
+    collisionFacade.addColliders(ctx, x, z);
     mesh::collider(ctx, x, z + entryWallZ, 4.52f, .52f, 16.50f, 3.32f);
     mesh::collider(ctx, x - 1.60f, z + buildingRadius + 0.71f, 0.35f, 1.65f, 2.96f);
     observatory::addAccessColliders(ctx, layout);
@@ -318,7 +369,7 @@ void drawTracking(float time,float shutter,GLuint cache) {
     glPushMatrix();
     const float opening=shutter/58.f;
     const float deployed=eased((opening-.55f)/.45f);
-    glRotatef(-35.0f+50*sweep*deployed, 0.0f, 1.0f, 0.0f);
+    glRotatef(trackingHeading(time,deployed), 0.0f, 1.0f, 0.0f);
     auto part=[&](int i) {
         if(cache) glCallList(cache+i);
         else drawTrackingPart(i);

@@ -1,5 +1,7 @@
 #include "Plot.h"
+#include "ObservatoryVisit.h"
 #include "CampusGeometry.h"
+#include "PhaseThree.h"
 
 #include <array>
 #include <cmath>
@@ -76,24 +78,14 @@ void surface(float x, float y, float z, float width, float depth) {
     glPopMatrix();
 }
 
-void paving(float left, float right, float back, float front) {
-    const float centerX = (left + right) * 0.5f;
-    const float width = right - left;
-    constexpr float edge = 0.22f;
-    constexpr float joint = 0.035f;
-    constexpr float slabDepth = 2.0f;
-
-    glColor3f(0.47f, 0.51f, 0.56f);
-    surface(centerX, curbY, (back + front) * 0.5f, width, front - back);
-
-    const int rows = static_cast<int>(std::ceil((front - back) / slabDepth));
-    const float rowDepth = (front - back) / static_cast<float>(rows);
-    for (int row = 0; row < rows; ++row) {
-        const float shade = row % 2 == 0 ? 0.59f : 0.56f;
-        glColor3f(shade, shade + 0.015f, shade - 0.015f);
-        surface(centerX, pavingY, back + (static_cast<float>(row) + 0.5f) * rowDepth,
-                width - 2.0f * edge, rowDepth - joint);
-    }
+void paving(GLuint texture, float left, float right, float back, float front, float cell = 5.5f) {
+    constexpr float border = .16f;
+    glColor3f(.32f,.37f,.40f);
+    surface((left+right)*.5f, curbY,(back+front)*.5f,right-left,front-back);
+    glPushAttrib(GL_LIGHTING_BIT | GL_TEXTURE_BIT | GL_ENABLE_BIT | GL_CURRENT_BIT);
+    night::setMaterial(night::stone);
+    night::texturedWalk(texture, left+border,right-border,back,front,cell);
+    glPopAttrib();
 }
 
 void drawPathLight(float x, float z, float yaw) {
@@ -147,7 +139,7 @@ void placeOrbitPlane() {
     glRotatef(32.0f, 1.0f, 0.0f, 0.0f);
 }
 
-void drawSolarSystemSculpture(float z) {
+void drawSolarSystemSculpture(float z, bool distant) {
     glPushMatrix();
     placeSolarSystem(z);
     glColor3f(0.28f, 0.34f, 0.41f);
@@ -170,11 +162,9 @@ void drawSolarSystemSculpture(float z) {
         glPopMatrix();
     }
 
-    glColor3f(0.99f, 0.67f, 0.16f);
-    shapes::sphere(0.52f, 16, 10);
     glColor3f(0.73f, 0.62f, 0.43f);
     for (const auto& planet : planets) {
-        shapes::torus(planet.orbit, 0.035f, 24, 4);
+        shapes::torus(planet.orbit, 0.035f, 24, distant ? 3 : 4);
     }
     glPopMatrix();
 }
@@ -246,43 +236,50 @@ void drawFountain(float z) {
     glPopMatrix();
 }
 
-void drawShrub(float x, float z) {
+void drawShrub(float x, float z, bool distant) {
     glPushMatrix();
     glTranslatef(x, 0.43f, z);
     glColor3f(0.19f, 0.37f, 0.16f);
-    shapes::sphere(0.52f, 9, 5);
+    shapes::sphere(0.52f, distant ? 6 : 9, distant ? 3 : 5);
     glTranslatef(-0.30f, -0.12f, 0.13f);
     glColor3f(0.25f, 0.46f, 0.20f);
-    shapes::sphere(0.34f, 8, 4);
+    shapes::sphere(0.34f, distant ? 6 : 8, distant ? 3 : 4);
     glTranslatef(0.63f, 0.04f, -0.04f);
     glColor3f(0.29f, 0.49f, 0.21f);
-    shapes::sphere(0.39f, 8, 4);
+    shapes::sphere(0.39f, distant ? 6 : 8, distant ? 3 : 4);
     glPopMatrix();
 }
 
-void drawFlower(float x, float z, float height, const std::array<float, 3>& color) {
+void drawFlower(float x, float z, float height, const std::array<float, 3>& color, bool distant) {
     glPushMatrix();
     glTranslatef(x, curbY, z);
     glColor3f(0.24f, 0.43f, 0.17f);
-    shapes::cylinder(0.025f, height, 5, false);
+    shapes::cylinder(0.025f, height, distant ? 3 : 5, false);
     glTranslatef(0.0f, height, 0.0f);
     glColor3fv(color.data());
-    glBegin(GL_TRIANGLE_FAN);
-    glNormal3f(0.0f, 1.0f, 0.0f);
-    glVertex3f(0.0f, 0.0f, 0.0f);
-    for (int point = 0; point <= 10; ++point) {
-        const float angle = 2.0f * pi * point / 10;
-        const float radius = point % 2 == 0 ? 0.18f : 0.09f;
-        glVertex3f(radius * std::cos(angle), 0.035f, -radius * std::sin(angle));
+    const int petalEdges = distant ? 6 : 10;
+    const auto petal = [petalEdges](int i) {
+        const float a = 2*pi*i/petalEdges;
+        const float radius = i % 2 == 0 ? .18f : .09f;
+        return glm::vec3(radius*std::cos(a),.035f,-radius*std::sin(a));
+    };
+    glBegin(GL_TRIANGLES);
+    for (int i = 0; i < petalEdges; ++i) {
+        const auto a = petal(i), b = petal(i+1);
+        const auto n = mesh::faceNormal({},a,b);
+        glNormal3fv(&n.x);
+        glVertex3f(0,0,0);
+        glVertex3fv(&a.x);
+        glVertex3fv(&b.x);
     }
     glEnd();
     glTranslatef(0.0f, 0.04f, 0.0f);
     glColor3f(0.98f, 0.72f, 0.19f);
-    shapes::disk(0.065f, 8);
+    shapes::disk(0.065f, distant ? 4 : 8);
     glPopMatrix();
 }
 
-void drawFlowerBed(float x, float z, float width, int flowerCount) {
+void drawFlowerBed(float x, float z, float width, int flowerCount, bool distant) {
     constexpr std::array<std::array<float, 3>, 3> colors{{
         {0.92f, 0.34f, 0.49f}, {0.61f, 0.42f, 0.83f}, {1.0f, 0.87f, 0.46f},
     }};
@@ -290,32 +287,32 @@ void drawFlowerBed(float x, float z, float width, int flowerCount) {
     surface(x, pavingY + 0.02f, z, width, 1.62f);
     glColor3f(0.29f, 0.23f, 0.17f);
     surface(x, pavingY + 0.03f, z, width - 0.20f, 1.42f);
-    drawShrub(x - width * 0.5f + 0.88f, z);
-    drawShrub(x + width * 0.5f - 0.88f, z);
+    drawShrub(x - width * 0.5f + 0.88f, z,distant);
+    drawShrub(x + width * 0.5f - 0.88f, z,distant);
     const float flowerWidth = width - 3.4f;
     for (int i = 0; i < flowerCount; ++i) {
         const float fraction = (static_cast<float>(i) + 0.5f) / flowerCount;
         const float flowerX = x + (fraction - 0.5f) * flowerWidth;
         drawFlower(flowerX, z - 0.38f + (i % 5) * 0.19f, 0.29f + (i % 4) * 0.055f,
-                   colors[(i / 2) % colors.size()]);
+                   colors[(i / 2) % colors.size()],distant);
     }
 }
 
-void drawEntranceGarden(const PlotLayout& layout, float entryHalfWidth) {
+void drawEntranceGarden(GLuint texture, const PlotLayout& layout, float entryHalfWidth, bool distant) {
     const float gateZ = layout.halfDepth;
     const float gardenZ = gateZ - gardenSetback;
-    paving(gardenX - gardenHalfWidth, gardenX + gardenHalfWidth,
-           gardenZ - gardenHalfDepth, gardenZ + gardenHalfDepth);
-    paving(gardenX + gardenHalfWidth, -entryHalfWidth,
+    paving(texture, gardenX - gardenHalfWidth, gardenX + gardenHalfWidth,
+           gardenZ - gardenHalfDepth, gardenZ + gardenHalfDepth, 1.7f);
+    paving(texture, gardenX + gardenHalfWidth, -entryHalfWidth,
            gardenZ - gardenPathHalfWidth, gardenZ + gardenPathHalfWidth);
-    drawSolarSystemSculpture(gardenZ);
+    drawSolarSystemSculpture(gardenZ,distant);
     drawFountain(gateZ - fountainSetback);
     constexpr float bedOffsetZ = gardenHalfDepth - 1.05f;
-    drawFlowerBed(gardenX - 5.0f, gardenZ - bedOffsetZ, 9.6f, 24);
-    drawFlowerBed(fountainX, gardenZ + bedOffsetZ, 6.7f, 14);
+    drawFlowerBed(gardenX - 5.0f, gardenZ - bedOffsetZ, 9.6f, 24,distant);
+    drawFlowerBed(fountainX, gardenZ + bedOffsetZ, 6.7f, 14,distant);
 }
 
-void drawCampusPaths(const PlotLayout& layout, float entryHalfWidth,
+void drawCampusPaths(GLuint texture, const PlotLayout& layout, float entryHalfWidth,
                      float junctionBack, float junctionFront, float branchHalfWidth) {
     constexpr float sidePathHalfWidth = 1.25f;
     const float west = -layout.halfWidth + 3.0f;
@@ -325,37 +322,70 @@ void drawCampusPaths(const PlotLayout& layout, float entryHalfWidth,
     const float gardenZ = layout.halfDepth - gardenSetback;
 
     // Central promenade, then the return paths around both buildings.
-    paving(-entryHalfWidth, entryHalfWidth, rearFront, junctionBack);
-    paving(west - sidePathHalfWidth, east + sidePathHalfWidth, rearBack, rearFront);
+    paving(texture, -entryHalfWidth, entryHalfWidth, rearFront, junctionBack);
+    paving(texture, west - sidePathHalfWidth, east + sidePathHalfWidth, rearBack, rearFront);
     for (const float x : {west, east}) {
-        paving(x - sidePathHalfWidth, x + sidePathHalfWidth, rearFront, junctionBack);
+        paving(texture, x - sidePathHalfWidth, x + sidePathHalfWidth, rearFront, junctionBack);
     }
-    paving(west - sidePathHalfWidth, layout.observatoryX - branchHalfWidth, junctionBack, junctionFront);
-    paving(layout.planetariumX + branchHalfWidth, east + sidePathHalfWidth, junctionBack, junctionFront);
+    paving(texture, west - sidePathHalfWidth, layout.observatoryX - branchHalfWidth, junctionBack, junctionFront);
+    paving(texture, layout.planetariumX + branchHalfWidth, east + sidePathHalfWidth, junctionBack, junctionFront);
 
     // Link the front courtyards back into the side walks.
-    paving(west - sidePathHalfWidth, west + sidePathHalfWidth, junctionFront, gardenZ - gardenPathHalfWidth);
-    paving(west - sidePathHalfWidth, gardenX - gardenHalfWidth,
+    paving(texture, west - sidePathHalfWidth, west + sidePathHalfWidth, junctionFront, gardenZ - gardenPathHalfWidth);
+    paving(texture, west - sidePathHalfWidth, gardenX - gardenHalfWidth,
            gardenZ - gardenPathHalfWidth, gardenZ + gardenPathHalfWidth);
-    paving(east - sidePathHalfWidth, east + sidePathHalfWidth, junctionFront,
+    paving(texture, east - sidePathHalfWidth, east + sidePathHalfWidth, junctionFront,
            layout.courtZ - gardenPathHalfWidth);
-    paving(entryHalfWidth, layout.courtX - PlotLayout::courtHalfWidth,
+    paving(texture, entryHalfWidth, layout.courtX - PlotLayout::courtHalfWidth,
            layout.courtZ - gardenPathHalfWidth, layout.courtZ + gardenPathHalfWidth);
-    paving(layout.courtX + PlotLayout::courtHalfWidth, east + sidePathHalfWidth,
+    paving(texture, layout.courtX + PlotLayout::courtHalfWidth, east + sidePathHalfWidth,
            layout.courtZ - gardenPathHalfWidth, layout.courtZ + gardenPathHalfWidth);
 
-    paving(layout.sundialX - 1.12f, layout.sundialX + 1.12f, junctionFront, gardenZ - gardenHalfDepth);
+    paving(texture, layout.sundialX - 1.12f, layout.sundialX + 1.12f, junctionFront, gardenZ - gardenHalfDepth);
     for (const float x : {layout.observatoryX - 7.1f, layout.observatoryX + 4.5f}) {
-        paving(x - 1.12f, x + 1.12f, layout.pavilionZ + 1.78f, rearBack);
+        paving(texture, x - 1.12f, x + 1.12f, layout.pavilionZ + 1.78f, rearBack);
+    }
+}
+
+enum OrreryPart { Sun, PlanetSphere, Ring };
+static_assert(Ring + 1 == orbitingPlanetMeshCount);
+
+void drawOrreryMesh(OrreryPart part) {
+    switch (part) {
+    case Sun: shapes::sphere(.52f,16,10); break;
+    case PlanetSphere: shapes::sphere(1.f,8,5); break;
+    case Ring: shapes::torus(.28f*planetClearanceScale,.032f*planetClearanceScale,20,4); break;
     }
 }
 
 }  // namespace
 
-void drawOrbitingPlanets(const PlotLayout& layout, double elapsedSeconds) {
+GLuint cacheOrbitingPlanetMeshes() {
+    const auto lists = glGenLists(orbitingPlanetMeshCount);
+    if (!lists) return 0;
+    for (const auto part : {Sun,PlanetSphere,Ring}) {
+        glNewList(lists + part,GL_COMPILE);
+        drawOrreryMesh(part);
+        glEndList();
+    }
+    return lists;
+}
+
+void drawOrbitingPlanets(const PlotLayout& layout, double elapsedSeconds, float dusk, GLuint meshes) {
+    const auto draw = [meshes](OrreryPart part) {
+        if (meshes) glCallList(meshes + part);
+        else drawOrreryMesh(part);
+    };
     glPushMatrix();
     placeSolarSystem(layout.halfDepth - gardenSetback);
     placeOrbitPlane();
+    glPushAttrib(GL_LIGHTING_BIT | GL_CURRENT_BIT);
+    constexpr night::Material solar{{.56f,.31f,.071f},{.99f,.67f,.16f},{.15f,.12f,.05f},
+                                     {.86f,.36f,.044f},9};
+    night::setMaterial(solar,dusk*.69f);
+    draw(Sun);
+    glPopAttrib();
+
     for (std::size_t i = 0; i < planets.size(); ++i) {
         const auto& planet = planets[i];
         const double periodSeconds = earthYearSeconds * planet.periodDays / earthYearDays;
@@ -365,12 +395,16 @@ void drawOrbitingPlanets(const PlotLayout& layout, double elapsedSeconds) {
         glRotatef(angle, 0.0f, 1.0f, 0.0f);
         glTranslatef(planet.orbit, 0.0f, 0.0f);
         glColor3fv(planet.color.data());
-        shapes::sphere(planet.radius * planetClearanceScale, 8, 5);
+        glPushMatrix();
+        const float radius = planet.radius * planetClearanceScale;
+        glScalef(radius,radius,radius);
+        draw(PlanetSphere);
+        glPopMatrix();
         if (i == saturnIndex) {
             // The ring moves with Saturn and tilts away from adjacent tracks.
             glRotatef(65.0f, 0.0f, 0.0f, 1.0f);
             glColor3f(0.78f, 0.68f, 0.49f);
-            shapes::torus(0.28f * planetClearanceScale, 0.032f * planetClearanceScale, 20, 4);
+            draw(Ring);
         }
         glPopMatrix();
     }
@@ -397,32 +431,23 @@ void addSiteColliders(citylab::Context& ctx, const PlotLayout& layout) {
                      fountainZ + fountainRadius});
 }
 
-void drawSite(const PlotLayout& layout) {
-    constexpr int grassStripes = 16;
-    const float stripeWidth = 2.0f * layout.halfWidth / grassStripes;
-    for (int i = 0; i < grassStripes; ++i) {
-        const float shade = i % 2 == 0 ? 0.0f : 0.011f;
-        glColor3f(0.235f + shade, 0.382f + shade, 0.24f + shade);
-        surface(-layout.halfWidth + (static_cast<float>(i) + 0.5f) * stripeWidth,
-                grassY, 0.0f, stripeWidth, 2.0f * layout.halfDepth);
-    }
-
+void drawSite(const PlotLayout& layout, GLuint texture, bool distant) {
     constexpr float junctionFront = PlotLayout::junctionZ + junctionHalfDepth;
     constexpr float junctionBack = PlotLayout::junctionZ - junctionHalfDepth;
     const float entryHalfWidth = layout.gateWidth * 0.24f;
-    paving(-entryHalfWidth, entryHalfWidth, junctionFront, layout.halfDepth);
+    paving(texture, -entryHalfWidth, entryHalfWidth, junctionFront, layout.halfDepth, 1.4f);
     constexpr float branchHalfWidth = 1.8f;
-    paving(layout.observatoryX - branchHalfWidth, layout.planetariumX + branchHalfWidth,
+    paving(texture, layout.observatoryX - branchHalfWidth, layout.planetariumX + branchHalfWidth,
            junctionBack, junctionFront);
 
-    paving(layout.observatoryX - branchHalfWidth, layout.observatoryX + branchHalfWidth,
-           layout.observatoryZ + PlotLayout::observatoryRadius + PlotLayout::entranceDepth, junctionBack);
-    paving(layout.planetariumX - branchHalfWidth, layout.planetariumX + branchHalfWidth,
-           layout.planetariumZ + PlotLayout::planetariumHalfDepth, junctionBack);
+    paving(texture, layout.observatoryX - branchHalfWidth, layout.observatoryX + branchHalfWidth,
+           layout.observatoryZ + observatory::receptionFront, junctionBack);
+    paving(texture, layout.planetariumX - 3.35f, layout.planetariumX + 3.35f,
+           layout.planetariumZ + PlotLayout::planetariumHalfDepth, junctionBack, .74f);
 
-    drawCampusPaths(layout, entryHalfWidth, junctionBack, junctionFront, branchHalfWidth);
+    drawCampusPaths(texture, layout, entryHalfWidth, junctionBack, junctionFront, branchHalfWidth);
     drawBoundary(layout);
-    drawEntranceGarden(layout, entryHalfWidth);
+    drawEntranceGarden(texture, layout, entryHalfWidth,distant);
 
     for (const float side : {-1.0f, 1.0f}) {
         for (int i = 1; i <= 3; ++i) {
@@ -431,6 +456,15 @@ void drawSite(const PlotLayout& layout) {
                 : junctionFront + (layout.halfDepth - junctionFront) * (0.25f * i);
             drawPathLight(side * (entryHalfWidth + 0.7f), z, side * 90.0f);
         }
+    }
+
+    constexpr int grassStripes = 16;
+    const float stripeWidth = 2.0f * layout.halfWidth / grassStripes;
+    for (int i = 0; i < grassStripes; ++i) {
+        const float shade = i % 2 == 0 ? 0.0f : 0.011f;
+        glColor3f(0.235f + shade, 0.382f + shade, 0.24f + shade);
+        surface(-layout.halfWidth + (static_cast<float>(i) + 0.5f) * stripeWidth,
+                grassY, 0.0f, stripeWidth, 2.0f * layout.halfDepth);
     }
 }
 

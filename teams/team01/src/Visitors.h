@@ -14,7 +14,7 @@ public:
     void draw(const PlotLayout& layout, const glm::vec3& eye) const;
 
 private:
-    enum class Activity { Browse, LookUp, Telescope };
+    enum class Activity { Browse, LookUp, Telescope, BuyTicket };
     enum class Area { Outside, Observatory, Roof, Planetarium };
 
     struct Stop {

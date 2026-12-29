@@ -34,6 +34,12 @@ constexpr std::array<float, 4> scopeXs{-6.35f, -2.13f, 2.13f, 6.35f};
 constexpr float roofRadius = 18.55f;
 constexpr float deckGap = .501f;
 constexpr float slabRadius = innerRadius + .14f;
+constexpr float receptionPortal = 2.64f;
+constexpr float clerestoryHalf = 6.35f;
+constexpr float pendulumZ = -1.65f;
+constexpr float imagingWallZ = -5.23f;
+constexpr float imagingX = -2.85f;
+constexpr float highRoofBottom = receptionCrown - .40f;
 
 struct Opening { float left, right, back, front; };
 constexpr Opening atrium{stairLeft, stairRight, landingBack, front};
@@ -54,6 +60,65 @@ struct Block {
                         {plot.observatoryX + x1, top, plot.observatoryZ + z1});
     }
 };
+
+constexpr Block receptionFloor{-receptionHalfWidth, receptionHalfWidth, receptionBack,
+                               receptionFront + .67f, 0, levels[0]};
+constexpr Block pendulumBase{-2.15f, 2.15f, pendulumZ - 2.15f, pendulumZ + 2.15f, levels[0], .64f};
+
+constexpr std::array<Block, 5> partitions{{
+    {-11.35f, -7.05f, 3.44f, 3.65f, levels[1], levels[1]+3.76f},
+    {-2.70f, 3.58f, 3.44f, 3.65f, levels[1], levels[1]+3.76f},
+    {-11.35f, -5.70f, 4.12f, 4.36f, levels[2], levels[2]+3.85f},
+    {1.45f, 7.30f, 4.12f, 4.36f, levels[2], levels[2]+3.85f},
+    {-5.65f, -.05f, imagingWallZ-.22f, imagingWallZ, levels[2], levels[2]+4.02f},
+}};
+
+constexpr float queueRailX = ticketDeskX - 2.48f;
+constexpr float queueRailBack = 22.56f;
+constexpr float queueRailFront = 24.91f;
+constexpr float waitingBenchX = 7.30f;
+constexpr float waitingBenchZ = 20.45f;
+constexpr float waitingBenchWidth = 3.86f;
+
+template<class Emit>
+void receptionWallBounds(const Emit& emit, bool frontage) {
+    const float z0 = frontage ? receptionFront - .30f : receptionBack;
+    for (const float side : {-1.f, 1.f}) {
+        const float x0 = side < 0.f ? -receptionHalfWidth : receptionPortal;
+        const float x1 = side < 0.f ? -receptionPortal : receptionHalfWidth;
+        emit(Block{x0, x1, z0, z0 + .30f, levels[0], receptionRoof});
+    }
+}
+
+template<class Emit>
+void receptionSideWalls(const Emit& emit) {
+    emit(Block{-receptionHalfWidth, -receptionHalfWidth + .30f, receptionBack, receptionFront, levels[0], receptionRoof});
+    emit(Block{receptionHalfWidth - .30f, receptionHalfWidth, receptionBack, receptionFront, levels[0], receptionRoof});
+}
+
+template<class Emit>
+void receptionRoofs(const Emit& emit) {
+    emit(Block{-receptionHalfWidth-.38f, -clerestoryHalf, receptionBack-.18f, receptionFront+.44f, receptionRoof-.30f, receptionRoof});
+    emit(Block{clerestoryHalf, receptionHalfWidth+.38f, receptionBack-.18f, receptionFront+.44f, receptionRoof-.30f, receptionRoof});
+    emit(Block{-clerestoryHalf-.32f, clerestoryHalf+.32f, receptionBack-.18f, receptionFront+.74f, highRoofBottom, receptionCrown});
+}
+
+void drawPartition(const Block& p) {
+    tint(ivory);
+    p.draw();
+    const bool across = p.x1 - p.x0 > p.z1 - p.z0;
+    const float x = (p.x1 + p.x0) * .5f;
+    const float z = (p.z1 + p.z0) * .5f;
+    const float w = p.x1 - p.x0;
+    const float d = p.z1 - p.z0;
+    tint(navy);
+    box(x, p.bottom + .16f, z, w + .034f, .32f, d + .034f);
+    tint(bronze);
+    box(x, p.top - .04f, z, w + .045f, .08f, d + .045f);
+    tint(timber);
+    if (across) box(p.x1-.12f, (p.top+p.bottom)*.5f, z, .28f, p.top-p.bottom, d+.062f);
+    else box(x, (p.top+p.bottom)*.5f, p.z1-.12f, w+.062f, p.top-p.bottom, .28f);
+}
 
 // The same tread extents are sent to the renderer and the walking collision engine.
 template<class Emit>
@@ -117,6 +182,65 @@ void rail(glm::vec3 a, glm::vec3 b, float thickness) {
     glRotatef(std::atan2(delta.y, std::hypot(delta.x, delta.z)) * 180.f / pi, 0, 0, 1);
     shapes::box(glm::length(delta), thickness, thickness);
     glPopMatrix();
+}
+
+void drawTicketCounter() {
+    const float y = levels[0];
+    const float left = ticketDeskX - ticketDeskWidth / 2.f;
+    constexpr float lowWidth = 1.10f;
+    const float lowX = left + lowWidth * .5f;
+    const float highX = ticketDeskX + lowWidth * .5f;
+    const float highWidth = ticketDeskWidth - lowWidth;
+    const float frontZ = ticketDeskZ + ticketDeskDepth * .5f;
+
+    tint(graphite);
+    box(ticketDeskX, y + .09f, ticketDeskZ, ticketDeskWidth - .10f, .18f, ticketDeskDepth - .14f);
+    tint(navy);
+    box(highX, y + .57f, ticketDeskZ, highWidth - .06f, 1.14f, ticketDeskDepth - .16f);
+    box(lowX, y + .40f, ticketDeskZ, lowWidth - .05f, .80f, ticketDeskDepth - .16f);
+    tint(timber);
+    box(highX, y + .61f, frontZ - .077f, highWidth - .28f, .87f, .06f);
+    box(lowX, y + .45f, frontZ - .077f, lowWidth - .18f, .57f, .06f);
+    tint({.66f,.49f,.31f});
+    for (int panel = 1; panel < 12; ++panel)
+        box(highX + (static_cast<float>(panel)/12.f-.5f)*(highWidth-.28f), y + .61f,
+            frontZ - .039f, .018f, .82f, .022f);
+    tint(ivory);
+    box(highX, y + 1.11f, ticketDeskZ, highWidth, .14f, ticketDeskDepth);
+    box(lowX, y + .82f, ticketDeskZ, lowWidth, .12f, ticketDeskDepth);
+    tint(bronze);
+    box(highX, y + 1.025f, frontZ - .009f, highWidth - .06f, .024f, .028f);
+
+    for (const float side : {-1.f, 1.f}) {
+        const float serviceX = ticketDeskX + side * .82f;
+        const float terminalX = serviceX + .36f;
+        tint(graphite);
+        box(terminalX, y + 1.205f, ticketDeskZ - .30f, .42f, .05f, .28f);
+        box(terminalX, y + 1.35f, ticketDeskZ - .34f, .088f, .24f, .083f);
+        glPushMatrix();
+        glTranslatef(terminalX, y + 1.56f, ticketDeskZ - .34f);
+        glRotatef(11.f, 1, 0, 0);
+        box(0, 0, 0, .48f, .30f, .065f);
+        tint(teal);
+        box(0, .004f, -.035f, .424f, .247f, .009f);
+        glPopMatrix();
+        tint(steel);
+        box(terminalX, y + 1.228f, frontZ - .22f, .145f, .095f, .22f);
+        tint(teal);
+        box(terminalX, y + 1.277f, frontZ - .25f, .102f, .008f, .072f);
+    }
+
+    tint(bronze);
+    for (const float z : {queueRailBack, queueRailFront}) {
+        box(queueRailX, y + .38f, z, .065f, .74f, .065f);
+        box(queueRailX, y + .77f, z, .093f, .075f, .093f);
+        tint(graphite);
+        box(queueRailX, y + .024f, z, .26f, .048f, .26f);
+        tint(bronze);
+    }
+    tint(navy);
+    box(queueRailX, y + .75f, (queueRailBack + queueRailFront) * .5f,
+        .036f, .065f, queueRailFront - queueRailBack);
 }
 
 void stairSoffit(float left, float right, float backY, float frontY) {
@@ -267,6 +391,14 @@ UV tile(int index, int rows) {
     return {u + gap, v + gap, u + .5f - gap, v + dv - gap};
 }
 
+UV guideTitle(int index) {
+    auto uv = tile(index,4);
+    const float height = uv.v1-uv.v0;
+    uv.v0 = uv.v1-.377f*height;
+    uv.v1 -= .211f*height;
+    return uv;
+}
+
 void panel(GLuint texture, float width, float height, UV uv = {0, 0, 1, 1}) {
     tint(graphite);
     box(0, 0, 0, width + .13f, height + .13f, .10f);
@@ -277,6 +409,7 @@ void panel(GLuint texture, float width, float height, UV uv = {0, 0, 1, 1}) {
     glBindTexture(GL_TEXTURE_2D, texture);
     glColor3f(1, 1, 1);
     glBegin(GL_QUADS);
+    glNormal3f(0,0,1);
     glTexCoord2f(uv.u0, uv.v0); glVertex3f(-width / 2, -height / 2, .055f);
     glTexCoord2f(uv.u1, uv.v0); glVertex3f( width / 2, -height / 2, .055f);
     glTexCoord2f(uv.u1, uv.v1); glVertex3f( width / 2,  height / 2, .055f);
@@ -411,7 +544,84 @@ void scopeStation(GLuint atlas, int index, bool viewing) {
     }
 }
 
+void drawPendulum(double elapsed) {
+    constexpr float pivotY = 5.53f;
+    constexpr float length = 4.45f;
+    const double period = 2.0 * pi * std::sqrt(length / 9.81);
+    const float sweep = .33f * std::sin(2.0 * pi * std::fmod(elapsed, period) / period);
+    const float bearing = .24f + 2.0f * pi * std::fmod(elapsed, 95.0) / 95.0;
+    const float displacement = length * std::sin(sweep);
+    const glm::vec3 pivot{0, pivotY, pendulumZ};
+    const glm::vec3 bob{displacement * std::cos(bearing), pivotY - length * std::cos(sweep),
+                        pendulumZ + displacement * std::sin(bearing)};
+    tint(ivory);
+    rail(pivot, bob, .022f);
+    glPushMatrix();
+    glTranslatef(bob.x, bob.y, bob.z);
+    const GLfloat specular[] = {.82f, .68f, .43f, 1};
+    glPushAttrib(GL_LIGHTING_BIT);
+    glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, specular);
+    glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, 46.f);
+    tint(amber);
+    shapes::sphere(.27f, 16, 10);
+    glPopAttrib();
+    glPopMatrix();
+}
+
 }  // namespace
+
+bool inReception(const glm::vec3& eye) {
+    return std::abs(eye.x) < receptionHalfWidth + 1.1f &&
+           eye.z > receptionBack - 1.f && eye.z < receptionFront + 4.2f &&
+           eye.y < highRoofBottom;
+}
+
+void drawReceptionShell() {
+    tint(limestone);
+    receptionFloor.draw();
+    receptionWallBounds([](const Block& wall) { wall.draw(); }, false);
+    receptionSideWalls([](const Block& wall) { wall.draw(); });
+    const float paneZ = receptionFront - .15f;
+    receptionWallBounds([&](const Block& bay) {
+        const float width = bay.x1-bay.x0;
+        const float x = (bay.x0+bay.x1)*.5f;
+        tint(limestone);
+        box(x, .54f, paneZ, width, .88f, .30f);
+        box(x, 4.74f, paneZ, width, 1.24f, .30f);
+        tint({.28f,.47f,.54f});
+        box(x, 2.55f, paneZ, width, 3.17f, .17f);
+        tint(navy);
+        for (int mullion = 0; mullion <= 5; ++mullion)
+            box(bay.x0+.09f+mullion*(width-.18f)/5.f, 2.55f, paneZ, .16f, 3.25f, .32f);
+        tint(bronze);
+        box(x, 1.98f, paneZ+.082f, width, .09f, .16f);
+        box(x, 3.55f, paneZ+.082f, width, .09f, .16f);
+    }, true);
+
+    tint(navy);
+    receptionRoofs([](const Block& slab) { slab.draw(); });
+    for (const float side : {-1.f,1.f}) {
+        const float x = side*clerestoryHalf;
+        tint({.26f,.43f,.52f});
+        box(x, 6.29f, (receptionFront+receptionBack)*.5f, .20f, 1.96f, receptionFront-receptionBack);
+        box(side*clerestoryHalf*.5f, 6.29f, receptionFront-.12f, clerestoryHalf, 1.96f, .20f);
+        box(side*clerestoryHalf*.5f, 6.29f, receptionBack+.12f, clerestoryHalf, 1.96f, .20f);
+        tint(limestone);
+        box(side*(receptionPortal+.17f), 2.62f, receptionFront+.07f, .34f, 5.04f, .46f);
+        box(side*(receptionHalfWidth-.22f), 2.62f, receptionFront+.02f, .43f, 5.04f, .45f);
+        tint(bronze);
+        for (int bay = 0; bay < 5; ++bay) {
+            const float dx = -clerestoryHalf + 2.f*clerestoryHalf*(bay+.5f)/5.f;
+            box(dx, 6.29f, receptionFront+.01f, .10f, 1.96f, .17f);
+            box(x, 6.29f, receptionBack + (receptionFront-receptionBack)*(bay+.5f)/5.f, .28f, 1.96f, .09f);
+        }
+    }
+    tint(navy);
+    box(0, 4.59f, receptionFront+.12f, 2.f*receptionPortal+.62f, 1.50f, .66f);
+    tint(bronze);
+    box(0, 3.88f, receptionFront+.49f, 2.f*receptionPortal+.56f, .082f, .06f);
+    box(0, receptionCrown-.16f, receptionFront+.77f, 2.f*clerestoryHalf+.54f, .12f, .08f);
+}
 
 std::array<glm::vec3, 8> stairWalk(std::size_t level) {
     const float lowerLane = (stairLeft + centerLeft) * .5f;
@@ -431,10 +641,10 @@ glm::vec3 telescopeVisitorSpot() {
 
 
 void drawAccessStructure() {
-    for (std::size_t i = 0; i < levels.size(); ++i) {
-        tint(i == 3 ? steel : Color{.52f, .56f, .57f});
-        slab(i == 3 ? roofRadius : slabRadius, levels[i], floorOpening(i));
-    }
+    tint({.52f,.56f,.57f});
+    slab(slabRadius,levels[0],nullptr);
+    tint(steel);
+    slab(roofRadius,roof,&roofOpening);
     tint(ivory);
     rooftopLobby([](const Block& wall) { wall.draw(); });
     tint(navy);
@@ -445,9 +655,19 @@ void drawAccessStructure() {
     Block{-terraceHalf, terraceHalf, terraceBack, terraceFront, roof - .43f, roof + .025f}.draw();
     tint(navy);
     for (const float x : {-8.65f, 8.65f}) {
-        box(x, roof / 2, 21.76f, .52f, roof, .55f);
+        box(x, (receptionRoof+roof)/2, 21.76f, .52f, roof-receptionRoof, .55f);
         rail({x, roof - 4.35f, 21.76f}, {x, roof - .41f, 16.03f}, .26f);
     }
+    flatGuards([](const Block& block) {
+        if (block.bottom >= roof) drawFlatGuard(block);
+    });
+    tint(steel);
+    roofGuards([](const ArcWall& wall) { wall.draw(); });
+}
+
+void drawAtrium() {
+    tint({.52f,.56f,.57f});
+    for (int level : {1,2}) slab(slabRadius,levels[level],floorOpening(level));
     stairGeometry([](const Block& block, bool step) {
         if (step) drawTread(block, block.x0 == stairLeft);
         else {
@@ -473,9 +693,9 @@ void drawAccessStructure() {
                 box(x, lo + (hi - lo) * t + .60f, back + (front - back) * t, .085f, .89f, .085f);
         }
     }
-    flatGuards(drawFlatGuard);
-    tint(steel);
-    roofGuards([](const ArcWall& wall) { wall.draw(); });
+    flatGuards([](const Block& block) {
+        if (block.bottom < roof) drawFlatGuard(block);
+    });
 }
 
 void addAccessColliders(Context& ctx, const PlotLayout& plot) {
@@ -486,7 +706,11 @@ void addAccessColliders(Context& ctx, const PlotLayout& plot) {
     stairGeometry([&](const Block& block, bool) { block.collide(ctx, plot); });
     flatGuards([&](const Block& block) { block.collide(ctx, plot); });
     roofGuards([&](const ArcWall& wall) { wall.addColliders(ctx, plot.observatoryX, plot.observatoryZ); });
-    mesh::ArcWall{13.82f, 13.0f, 0.f, roof, roof + 1.9f, 24}
+    // Keep fine collision bands on both sides of the narrow route from the
+    // stair hatch to the front terrace. The remaining roof is wider.
+    wallSpan(0.f, .5f*pi, 13.f, 13.82f, roof, roof+1.9f, 6)
+        .addColliders(ctx, plot.observatoryX, plot.observatoryZ);
+    wallSpan(.5f*pi, 2.f*pi, 13.f, 13.82f, roof, roof+1.9f, 8)
         .addColliders(ctx, plot.observatoryX, plot.observatoryZ);
     for (std::size_t i = 0; i + 1 < levels.size(); ++i) {
         const float y = levels[i], top = levels[i + 1], mid = (y + top) / 2;
@@ -497,9 +721,22 @@ void addAccessColliders(Context& ctx, const PlotLayout& plot) {
     const auto solid = [&](float x, float y, float z, float w, float d, float h) {
         collider(ctx, plot.observatoryX + x, plot.observatoryZ + z, w, d, y + h, y);
     };
-    solid(-5.4f, levels[0], 10.1f, 4.4f, 1.36f, 1.18f);
+    const auto add = [&](const Block& block) { block.collide(ctx, plot); };
+    add(receptionFloor);
+    receptionWallBounds(add, false);
+    receptionWallBounds(add, true);
+    receptionSideWalls(add);
+    receptionRoofs(add);
+    for (const auto& partition : partitions) add(partition);
+    add(pendulumBase);
+    solid(-3.75f, levels[0], pendulumZ + 1.02f, .22f, .24f, 1.09f);
+    solid(-6.30f, roof + .025f, 14.86f, 3.43f, .19f, 1.97f);
+    solid(waitingBenchX, levels[0], waitingBenchZ, waitingBenchWidth, .93f, .94f);
+    solid(queueRailX, levels[0], (queueRailBack + queueRailFront) * .5f, .16f,
+          queueRailFront - queueRailBack + .16f, .82f);
+    solid(ticketDeskX, levels[0], ticketDeskZ, ticketDeskWidth, ticketDeskDepth, 1.18f);
     solid(9.8f, levels[0], -8.42f, 2.45f, 1.75f, 1.18f);
-    for (const float x : {-8.65f, 8.65f}) solid(x, 0, 21.76f, .45f, .48f, roof);
+    for (const float x : {-8.65f, 8.65f}) solid(x, receptionRoof, 21.76f, .52f, .55f, roof-receptionRoof);
     for (const auto& seat : {glm::vec2{0, -10.6f}, glm::vec2{6.5f, -8.5f}})
         solid(seat.x, levels[0], seat.y, 2.12f, .60f, .54f);
     solid(-4.4f, levels[1], -.4f, 7.4f, 1.55f, .99f);
@@ -510,7 +747,7 @@ void addAccessColliders(Context& ctx, const PlotLayout& plot) {
 }
 
 Visit::~Visit() {
-    if (rooms_) glDeleteLists(rooms_, 4);
+    if (rooms_) glDeleteLists(rooms_, 6);
 }
 
 void Visit::init(Context& ctx) {
@@ -521,14 +758,72 @@ void Visit::init(Context& ctx) {
         exhibitions_[i] = ctx.loadTexture(std::string("assets/observatory/") + filenames[i] + ".jpg", posterOptions);
     signage_ = ctx.loadTexture("assets/observatory/signs.jpg", posterOptions);
     views_ = ctx.loadTexture("assets/observatory/eyepieces.jpg", posterOptions);
-    rooms_ = glGenLists(4);
+    guide_ = ctx.loadTexture("assets/observatory/visitor-guide.png", posterOptions);
+    rooms_ = glGenLists(6);
     if (!rooms_) return;
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < 6; ++i) {
         glNewList(rooms_ + i, GL_COMPILE);
-        if (i == 3) drawRoof();
+        if (i == 5) drawReception();
+        else if (i == 4) drawAtrium();
+        else if (i == 3) drawRoof();
         else drawLevel(i);
         glEndList();
     }
+}
+
+void Visit::drawReception() const {
+    const float y = levels[0];
+    tint(navy);
+    box(0, y+.018f, (receptionBack+receptionFront)*.5f, 4.25f, .036f, receptionFront-receptionBack);
+    tint(bronze);
+    for (const float x : {-2.15f, 2.15f})
+        stroke(x, receptionFront-.05f, x, receptionBack+.12f, y+.047f, .07f);
+
+    tint({.52f,.49f,.43f});
+    box(ticketDeskX, y+.008f, 22.92f, 4.76f, .016f, 4.42f);
+    tint(bronze);
+    stroke(-2.15f, 24.5f, ticketDeskX, 24.5f, y+.047f, .09f);
+    stroke(ticketDeskX, 24.5f, ticketDeskX, 23.40f, y+.047f, .09f);
+    stroke(ticketDeskX, 23.40f, ticketDeskX-.27f, 23.71f, y+.047f, .082f);
+    stroke(ticketDeskX, 23.40f, ticketDeskX+.27f, 23.71f, y+.047f, .082f);
+    for (const float x : {ticketDeskX-.82f,ticketDeskX+.82f})
+        stroke(x-.31f, ticketCustomerZ+.24f, x+.31f, ticketCustomerZ+.24f, y+.047f, .054f);
+    drawTicketCounter();
+
+    // Keep the visitor guide visible from the entrance above three seats.
+    tint(timber);
+    box(waitingBenchX, y+.24f, waitingBenchZ, waitingBenchWidth, .48f, .93f);
+    tint(navy);
+    for (const float offset : {-1.25f, 0.f, 1.25f}) {
+        const float x = waitingBenchX + offset;
+        box(x, y+.50f, waitingBenchZ+.018f, 1.17f, .12f, .80f);
+        box(x, y+.72f, waitingBenchZ-.374f, 1.17f, .44f, .18f);
+    }
+    mountedPanel(signage_, {ticketDeskX, y+2.94f, receptionBack+.40f}, 0, 5.06f, 2.34f, tile(1,4));
+    mountedPanel(guide_, {0, 4.58f, receptionBack+1.12f}, 0, 4.72f, .46f, guideTitle(0));
+    mountedPanel(guide_, {waitingBenchX, y+2.70f, receptionBack+.37f}, 0, 5.45f, 2.54f, tile(1,4));
+
+    const float pendantZ = ticketDeskZ+.14f;
+    const float ceiling = receptionRoof-.30f;
+    tint(bronze);
+    for (const float x : {ticketDeskX-1.48f,ticketDeskX+1.48f}) {
+        // The inner suspension is under the edge of the raised central roof.
+        const float mountY = std::abs(x) < clerestoryHalf ? highRoofBottom : ceiling;
+        box(x, (mountY+3.82f)*.5f, pendantZ, .033f, mountY-3.82f, .033f);
+    }
+    tint(graphite);
+    box(ticketDeskX, 3.81f, pendantZ, 3.52f, .105f, .19f);
+    glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT);
+    glDisable(GL_LIGHTING);
+    tint({.94f,.83f,.60f});
+    box(ticketDeskX, 3.754f, pendantZ, 3.34f, .012f, .135f);
+    tint({.83f,.68f,.44f});
+    for (const float x : {-9.8f,-6.04f,6.04f,9.8f})
+        box(x, receptionRoof-.38f, 22.95f, .086f, .038f, 9.84f);
+    tint({.55f,.83f,.86f});
+    for (const float x : {-1.85f,1.85f})
+        box(x, highRoofBottom-.04f, 23.03f, .085f, .036f, 9.95f);
+    glPopAttrib();
 }
 
 void Visit::drawLevel(int level) const {
@@ -561,6 +856,7 @@ void Visit::drawLevel(int level) const {
     glDisable(GL_LIGHTING);
     glColor3f(.83f, .75f, .59f);
     glBegin(GL_QUADS);
+    glNormal3f(0,-1,0);
     for (const float x : {-8.7f, -4.4f, 0.f, 4.4f, 8.7f}) {
         glVertex3f(x - .10f, ceiling, -5.95f);
         glVertex3f(x + .10f, ceiling, -5.95f);
@@ -569,20 +865,35 @@ void Visit::drawLevel(int level) const {
     }
     glEnd();
     glPopAttrib();
+    for (const auto& partition : partitions)
+        if (partition.bottom == y) drawPartition(partition);
 
     if (level == 0) {
-        tint(timber);
-        box(-5.4f, y + .55f, 10.1f, 4.3f, 1.10f, 1.23f);
-        tint(ivory);
-        box(-5.4f, y + 1.11f, 10.1f, 4.4f, .14f, 1.36f);
         tint(navy);
-        box(-5.4f, y + .62f, 10.73f, 3.86f, .47f, .09f);
-        box(-6.65f, y + 1.43f, 10.18f, .66f, .43f, .14f);
-        for (const float x : {-7.44f, -3.36f})
-            box(x, y + 2.26f, 9.56f, .14f, 2.32f, .14f);
+        pendulumBase.draw();
+        box(0, 5.65f, pendulumZ, 1.48f, .15f, 1.48f);
+        tint(teal);
+        disk(0, .645f, pendulumZ, 1.83f, 40);
         tint(amber);
-        box(-5.4f, y + .88f, 10.78f, 4.03f, .05f, .04f);
-        mountedPanel(signage_, {-5.4f, y + 2.90f, 9.67f}, 0, 3.93f, 1.62f, tile(1, 4));
+        for (int tick = 0; tick < 24; ++tick) {
+            const float a = tick*2.f*pi/24;
+            const float x = std::sin(a), z = std::cos(a);
+            stroke(1.59f*x, pendulumZ+1.59f*z, 1.79f*x, pendulumZ+1.79f*z, .648f,
+                   tick%6 == 0 ? .045f : .024f);
+        }
+        stroke(0, 13.5f, 0, 8.35f, y+.026f, .095f);
+        stroke(0, 8.35f, 10.97f, 8.35f, y+.026f, .095f);
+        stroke(10.97f, 8.35f, 10.97f, 5.84f, y+.026f, .095f);
+        tint(timber);
+        for (const float x : {stairLeft-.03f, centerLeft+.03f})
+            box(x, y+2.16f, front-.04f, .20f, 4.32f, .24f);
+        tint(navy);
+        box((stairLeft+centerLeft)*.5f, y+4.18f, front-.04f, 3.58f, .43f, .26f);
+        tint(bronze);
+        box((stairLeft+centerLeft)*.5f, y+3.99f, front+.10f, 3.50f, .071f, .078f);
+        mountedPanel(guide_, {-3.75f, y+1.54f, pendulumZ+1.02f}, 8, 2.80f, 1.32f, tile(2,4));
+        tint(steel);
+        box(-3.75f, y+.54f, pendulumZ+1.02f, .18f, 1.08f, .23f);
         mountedPanel(signage_, {0, y + 3.08f, -13.3f}, 0, 4.5f, 1.86f, tile(2, 4));
         for (int i = 0; i < 4; ++i)
             exhibit(exhibitions_[i], y, std::array<float, 4>{312, 265, 221, 130}[i]);
@@ -597,6 +908,7 @@ void Visit::drawLevel(int level) const {
         exhibit(exhibitions_[4], y, 233.f);
         exhibit(exhibitions_[5], y, 126.f);
         opticsBench(y);
+        mountedPanel(guide_, {-9.23f, y+2.14f, 3.72f}, 0, 3.76f, 1.72f, tile(3,4));
         worktable(5.3f, y, -4.8f, 3.4f, 1.30f);
         for (const float x : {4.61f, 5.95f}) {
             tint(ivory);
@@ -610,6 +922,7 @@ void Visit::drawLevel(int level) const {
         mountedPanel(signage_, {0, y + 3.10f, -13.30f}, 0, 4.5f, 1.86f, tile(4, 4));
         exhibit(exhibitions_[6], y, 230.f);
         exhibit(exhibitions_[7], y, 126.f);
+        mountedPanel(guide_, {4.43f, y+2.16f, 4.43f}, 0, 4.85f, 2.12f, tile(4,4));
         for (const float z : {-6.2f, -3.2f, -.2f}) {
             worktable(-5.5f, y, z, 3.5f, 1.28f);
             mountedPanel(exhibitions_[7], {-5.98f, y + 1.65f, z}, 0, .90f, .62f,
@@ -622,6 +935,15 @@ void Visit::drawLevel(int level) const {
         worktable(4.5f, y, -5.4f, 4.0f, 1.32f);
         bench(4.5f, y, -3.30f);
     }
+}
+
+void Visit::drawImagingDisplay() const {
+    const UV hubble{.032f, .292f, .346f, .723f};
+    const UV webb{.350f, .292f, .663f, .723f};
+    mountedPanel(exhibitions_[7], {imagingX, levels[2]+2.11f, imagingWallZ+.072f}, 0,
+                 3.05f, 2.77f, infrared_ ? webb : hubble);
+    mountedPanel(guide_, {imagingX, levels[2]+3.71f, imagingWallZ+.072f}, 0, 3.05f, .28f,
+                 guideTitle(infrared_ ? 7 : 6));
 }
 
 void Visit::drawRoof() const {
@@ -640,10 +962,21 @@ void Visit::drawRoof() const {
         scopeStation(views_, i, false);
     }
     mountedPanel(signage_, {7.54f, roof + 1.02f, 14.96f}, -45, 2.24f, .93f, tile(5, 4));
+    mountedPanel(guide_, {-6.30f, roof+1.22f, 14.86f}, 14, 3.38f, 1.55f, tile(5,4));
+    tint(steel);
+    for (const float x : {-7.44f,-5.22f})
+        box(x, roof+.52f, 14.80f, .09f, 1.04f, .14f);
+    glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT);
+    glDisable(GL_LIGHTING);
+    tint({.75f,.18f,.12f});
+    for (const float x : {-7.4f,-3.7f,0.f,3.7f,7.4f})
+        box(x, roof+.052f, 16.77f, .21f, .045f, .075f);
+    glPopAttrib();
 }
 
 void Visit::update(const Frame& frame, const PlotLayout& layout) {
     eye_ = frame.cameraPosition - glm::vec3{layout.observatoryX, 0.f, layout.observatoryZ};
+    elapsed_ += frame.dt;
     if (selected_ >= 0 &&
         (std::abs(eye_.y - (roof + 1.6f)) > 1.4f ||
          std::hypot(eye_.x - scopeXs[selected_], eye_.z - viewerZ) > 2.0f))
@@ -652,7 +985,8 @@ void Visit::update(const Frame& frame, const PlotLayout& layout) {
 
 bool Visit::galleryVisible() const {
     return eye_.y < levels[1] &&
-        (std::hypot(eye_.x, eye_.z) < PlotLayout::observatoryRadius + 1.f || (std::abs(eye_.x) < 8.0f && eye_.z > 13.f && eye_.z < 24.f));
+        (std::hypot(eye_.x, eye_.z) < PlotLayout::observatoryRadius + 1.f ||
+         (std::abs(eye_.x) < 3.4f && eye_.z > 13.f && eye_.z < receptionFront));
 }
 
 void Visit::draw() const {
@@ -660,20 +994,41 @@ void Visit::draw() const {
     const float middle = (fascia.v0 + fascia.v1) / 2;
     fascia.v0 = middle - .026f;
     fascia.v1 = middle + .026f;
-    mountedPanel(signage_, {0, 3.89f, PlotLayout::observatoryRadius + 1.80f}, 0, 5.40f, .57f, fascia);
+    mountedPanel(signage_, {0, 4.65f, receptionFront+.48f}, 0, 5.42f, .64f, fascia);
+    const bool showReception = inReception(eye_);
+    if (showReception) {
+        if (rooms_) glCallList(rooms_ + 5);
+        else drawReception();
+    }
     const bool showGallery = galleryVisible();
     const bool showUpperRoom = eye_.y >= levels[1] && eye_.y < roof &&
                                std::hypot(eye_.x, eye_.z) < 22.f;
+    // The solid facade hides the atrium from the street. Keep its independent
+    // geometry when the eye is inside, above the roof hatch or near the open porch.
+    if (std::hypot(eye_.x,eye_.z) < 20.25f ||
+        (std::abs(eye_.x) < 9.f && eye_.z > 13.f && eye_.z < 29.f)) {
+        if (rooms_) glCallList(rooms_ + 4);
+        else drawAtrium();
+    }
     if (showGallery || showUpperRoom) {
         const int room = eye_.y >= levels[2] ? 2 : eye_.y >= levels[1] ? 1 : 0;
         if (rooms_) glCallList(rooms_ + room);
         else drawLevel(room);
+        if (room == 0) drawPendulum(elapsed_);
         if (room == 1 && spectrumOn_) traceSpectrum(levels[1]);
-    } else {
+        if (room == 2) drawImagingDisplay();
+    }
+    if (!showGallery && !showUpperRoom) {
         if (rooms_) glCallList(rooms_ + 3);
         else drawRoof();
     }
     if (selected_ >= 0) scopeStation(views_, selected_, true);
+}
+
+void Visit::toggleImaging() {
+    if (eye_.y >= levels[2] && eye_.y < roof &&
+        std::hypot(eye_.x - imagingX, eye_.z - imagingWallZ) < 4.75f)
+        infrared_ = !infrared_;
 }
 
 void Visit::toggleSpectrum() {

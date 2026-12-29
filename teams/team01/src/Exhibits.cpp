@@ -148,6 +148,7 @@ void drawDust(const Flight& f) {
     glPushAttrib(GL_LIGHTING_BIT);
     glDisable(GL_LIGHTING);
     glBegin(GL_TRIANGLES);
+    glNormal3f(0,0,1);
     for (const auto& d : f.dust) {
         float u = d.age / d.life, r = .019f - .012f * u;
         glColor3f(.97f - .51f * u, .81f - .25f * u, .59f + .24f * u);
